@@ -1,0 +1,112 @@
+{
+  "394 đinh tiên hoàng, phường phú xuân, thành phố huế, việt nam": {
+    "address_query": "394 Đinh Tiên Hoàng, phường Phú Xuân, Thành phố Huế, Việt Nam",
+    "matched_query": "394 Đinh Tiên Hoàng, phường Phú Xuân, Thành phố Huế, Việt Nam",
+    "lon": 107.575809,
+    "lat": 16.484416,
+    "display_name": "Quận ủy - HĐND - UBND quận Phú Xuân, Đinh Tiên Hoàng, Phú Xuân, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:33:59.839598+00:00",
+    "inside_province": true
+  },
+  "87 phạm thị liên, phường kim long, thành phố huế, việt nam": {
+    "address_query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
+    "matched_query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
+    "lon": 106.782623,
+    "lat": 10.80617,
+    "display_name": "Trường Cao đẳng Sư phạm Trung ương 2, Liên Phường, Phước Long, Thành phố Hồ Chí Minh, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "out_of_bounds",
+    "geocoded_at": "2026-12-18T05:34:01.248925+00:00",
+    "inside_province": false
+  },
+  "20 lâm hoằng, phường vỹ dạ, thành phố huế, việt nam": {
+    "address_query": "20 Lâm Hoằng, phường Vỹ Dạ, Thành phố Huế, Việt Nam",
+    "matched_query": "20 Lâm Hoằng, phường Vỹ Dạ, Thành phố Huế, Việt Nam",
+    "lon": 107.599758,
+    "lat": 16.479274,
+    "display_name": "Trung tâm Hoạt động Thanh thiếu nhi tỉnh Thừa Thiên-Huế, Lâm Hoàng, Vỹ Dạ, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:03.601948+00:00",
+    "inside_province": true
+  },
+  "2 lê hồng phong, phường thuận hóa, thành phố huế, việt nam": {
+    "address_query": "2 Lê Hồng Phong, phường Thuận Hóa, Thành phố Huế, Việt Nam",
+    "matched_query": "2 Lê Hồng Phong, phường Thuận Hóa, Thành phố Huế, Việt Nam",
+    "lon": 107.595627,
+    "lat": 16.460303,
+    "display_name": "Lê Hồng Phong, Thuận Hóa, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:05.225911+00:00",
+    "inside_province": true
+  },
+  "143 nguyễn văn linh, phường hương an, thành phố huế, việt nam": {
+    "address_query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
+    "matched_query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
+    "lon": 106.710208,
+    "lat": 10.729375,
+    "display_name": "Trạm Y tế phường Tân Phong, Nguyễn Văn Linh, Tân Hưng, Thành phố Hồ Chí Minh, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "out_of_bounds",
+    "geocoded_at": "2026-12-18T05:34:06.666298+00:00",
+    "inside_province": false
+  },
+  "38 lê ngô cát, phường thủy xuân, thành phố huế, việt nam": {
+    "address_query": "38 Lê Ngô Cát, phường Thủy Xuân, Thành phố Huế, Việt Nam",
+    "matched_query": "38 Lê Ngô Cát, phường Thủy Xuân, Thành phố Huế, Việt Nam",
+    "lon": 107.564579,
+    "lat": 16.436178,
+    "display_name": "Phong Nha, Lê Ngô Cát, Thủy Xuân, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:07.987461+00:00",
+    "inside_province": true
+  },
+  "67a hoàng quốc việt, phường an cựu, thành phố huế, việt nam": {
+    "address_query": "67A Hoàng Quốc Việt, phường An Cựu, Thành phố Huế, Việt Nam",
+    "matched_query": "67A Hoàng Quốc Việt, phường An Cựu, Thành phố Huế, Việt Nam",
+    "lon": 107.617387,
+    "lat": 16.462229,
+    "display_name": "An Hiếu Wedding, Đường B, khu đô thị Phú Mỹ An, An Cựu, Phường An Đông, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:09.253994+00:00",
+    "inside_province": true
+  },
+  "31 phò trạch, phường phong điền, thành phố huế, việt nam": {
+    "address_query": "31 Phò Trạch, phường Phong Điền, Thành phố Huế, Việt Nam",
+    "matched_query": "31 Phò Trạch, phường Phong Điền, Thành phố Huế, Việt Nam",
+    "lon": 107.37541,
+    "lat": 16.573401,
+    "display_name": "Đường Phò Trạch, Phong Điền, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:10.596193+00:00",
+    "inside_province": true
+  },
+  "tổ dân phố nhất tây, phường phong phú, thành phố huế, việt nam": {
+    "address_query": "Tổ dân phố Nhất Tây, phường Phong Phú, Thành phố Huế, Việt Nam",
+    "matched_query": "Tổ dân phố Nhất Tây, phường Phong Phú, Thành phố Huế, Việt Nam",
+    "lon": 107.585256,
+    "lat": 16.461938,
+    "display_name": "Ủy ban nhân dân thành phố Huế, Lê Lợi, Thuận Hóa, Huế, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-18T05:34:12.034297+00:00",
+    "inside_province": true
+  },
+  "168 phò trạch đệm, phường phong dinh, thành phố huế, việt nam": {
+    "address_query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
+    "matched_query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
+    "lon": 106.137758,
+    "lat": 21.154139,
+    "display_name": "Ban Chỉ huy Quân sự phường Phương Liễu, Phố Nguyễn Đình Trạch, Phương Liễu, Thành phố Bắc Ninh, Việt Nam",
+    "method": "photon_osm",
+    "accuracy": "out_of_bounds",
+    "geocoded_at": "2026-12-18T05:34:13.736153+00:00",
+    "inside_province": false
+  }
+}

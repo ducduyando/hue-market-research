@@ -1,0 +1,462 @@
+{
+  "collected_at": "2026-12-18T05:11:16.481677+00:00",
+  "province_code": "46",
+  "province_gis_id": "diaphanhanhchinhcaptinh_sn.134",
+  "sources": [
+    {
+      "name": "sapnhap.bando.com.vn (Cục Đo đạc, Bản đồ và Thông tin địa lý VN)",
+      "url": "https://sapnhap.bando.com.vn/pread_json",
+      "license": "Dữ liệu công khai của cơ quan Nhà nước (Nghị quyết 1675/NQ-UBTVQH15)"
+    },
+    {
+      "name": "thanglequoc/vietnamese-provinces-database",
+      "url": "https://github.com/thanglequoc/vietnamese-provinces-database",
+      "license": "MIT License"
+    }
+  ],
+  "wards_count": 40,
+  "sapnhap_enriched_count": 40,
+  "official_population_count": 40,
+  "wards": [
+    {
+      "file": "19753_phu_xuan.geojson",
+      "code": "19753",
+      "name": "Phường Phú Xuân",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1686",
+      "sapnhap_ok": true,
+      "official_area_km2": "10.38",
+      "official_population": "130247",
+      "merged_from": "Phường Gia Hội, Phường Phú Hậu, Phường Tây Lộc, Phường Thuận Lộc, Phường Thuận Hòa, Phường Đông Ba",
+      "admin_center": "394 Đinh Tiên Hoàng, phường Phú Xuân"
+    },
+    {
+      "file": "19774_kim_long.geojson",
+      "code": "19774",
+      "name": "Phường Kim Long",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1711",
+      "sapnhap_ok": true,
+      "official_area_km2": "90.14",
+      "official_population": "48999",
+      "merged_from": "Phường Long Hồ, Phường Hương Long, Phường Kim Long",
+      "admin_center": "87 Phạm Thị Liên, phường Kim Long"
+    },
+    {
+      "file": "19777_vy_da.geojson",
+      "code": "19777",
+      "name": "Phường Vỹ Dạ",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1687",
+      "sapnhap_ok": true,
+      "official_area_km2": "8.93",
+      "official_population": "49684",
+      "merged_from": "Phường Thủy Vân, Phường Xuân Phú, Phường Vỹ Dạ",
+      "admin_center": "20 Lâm Hoằng, phường Vỹ Dạ"
+    },
+    {
+      "file": "19789_thuan_hoa.geojson",
+      "code": "19789",
+      "name": "Phường Thuận Hoá",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1688",
+      "sapnhap_ok": true,
+      "official_area_km2": "7.57",
+      "official_population": "98923",
+      "merged_from": "Phường Phú Hội, Phường Phú Nhuận, Phường Đúc, Phường Vĩnh Ninh, Phường Phước Vĩnh, Phường Trường An",
+      "admin_center": "2 Lê Hồng Phong, phường Thuận Hóa"
+    },
+    {
+      "file": "19804_huong_an.geojson",
+      "code": "19804",
+      "name": "Phường Hương An",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1690",
+      "sapnhap_ok": true,
+      "official_area_km2": "19.43",
+      "official_population": "35885",
+      "merged_from": "Phường An Hòa, Phường Hương Sơ, Phường Hương An",
+      "admin_center": "143 Nguyễn Văn Linh, phường Hương An"
+    },
+    {
+      "file": "19813_thuy_xuan.geojson",
+      "code": "19813",
+      "name": "Phường Thuỷ Xuân",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1691",
+      "sapnhap_ok": true,
+      "official_area_km2": "37.03",
+      "official_population": "43373",
+      "merged_from": "Phường Thủy Biều, Phường Thủy Bằng, Phường Thủy Xuân",
+      "admin_center": "38 Lê Ngô Cát, phường Thủy Xuân"
+    },
+    {
+      "file": "19815_an_cuu.geojson",
+      "code": "19815",
+      "name": "Phường An Cựu",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1689",
+      "sapnhap_ok": true,
+      "official_area_km2": "16.71",
+      "official_population": "55305",
+      "merged_from": "Phường An Đông, Phường An Tây, Phường An Cựu",
+      "admin_center": "67A Hoàng Quốc Việt, phường An Cựu"
+    },
+    {
+      "file": "19819_phong_dien.geojson",
+      "code": "19819",
+      "name": "Phường Phong Điền",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1696",
+      "sapnhap_ok": true,
+      "official_area_km2": "592.48",
+      "official_population": "27862",
+      "merged_from": "Phường Phong Thu, Xã Phong Mỹ, Xã Phong Xuân",
+      "admin_center": "31 Phò Trạch, phường Phong Điền"
+    },
+    {
+      "file": "19828_phong_phu.geojson",
+      "code": "19828",
+      "name": "Phường Phong Phú",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1693",
+      "sapnhap_ok": true,
+      "official_area_km2": "60.85",
+      "official_population": "19057",
+      "merged_from": "Phường Phong Phú, Xã Phong Thạnh",
+      "admin_center": "Tổ dân phố Nhất Tây, phường Phong Phú"
+    },
+    {
+      "file": "19831_phong_dinh.geojson",
+      "code": "19831",
+      "name": "Phường Phong Dinh",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1694",
+      "sapnhap_ok": true,
+      "official_area_km2": "87.17",
+      "official_population": "28012",
+      "merged_from": "Phường Phong Hòa, Xã Phong Bình, Xã Phong Chương",
+      "admin_center": "168 Phò Trạch Đệm, phường Phong Dinh"
+    },
+    {
+      "file": "19858_phong_thai.geojson",
+      "code": "19858",
+      "name": "Phường Phong Thái",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1725",
+      "sapnhap_ok": true,
+      "official_area_km2": "187.02",
+      "official_population": "37406",
+      "merged_from": "Phường Phong An, Phường Phong Hiền, Xã Phong Sơn",
+      "admin_center": "Tổ dân phố Bồ Điền, phường Phong Thái"
+    },
+    {
+      "file": "19867_quang_dien.geojson",
+      "code": "19867",
+      "name": "Xã Quảng Điền",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1699",
+      "sapnhap_ok": true,
+      "official_area_km2": "45.93",
+      "official_population": "41798",
+      "merged_from": "Thị trấn Sịa, Xã Quảng Phước, Xã Quảng An, Xã Quảng Thọ",
+      "admin_center": "1 Trần Quang Nợ, xã Quảng Điền"
+    },
+    {
+      "file": "19873_phong_quang.geojson",
+      "code": "19873",
+      "name": "Phường Phong Quảng",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1695",
+      "sapnhap_ok": true,
+      "official_area_km2": "41.7",
+      "official_population": "25728",
+      "merged_from": "Phường Phong Hải, Xã Quảng Công, Xã Quảng Ngạn",
+      "admin_center": "Thôn 2, phường Phong Quảng"
+    },
+    {
+      "file": "19885_dan_dien.geojson",
+      "code": "19885",
+      "name": "Xã Đan Điền",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1697",
+      "sapnhap_ok": true,
+      "official_area_km2": "82.62",
+      "official_population": "40389",
+      "merged_from": "Xã Quảng Thái, Xã Quảng Lợi, Xã Quảng Vinh, Xã Quảng Phú",
+      "admin_center": "Thôn Lai Trung, xã Đan Điền"
+    },
+    {
+      "file": "19900_thuan_an.geojson",
+      "code": "19900",
+      "name": "Phường Thuận An",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1700",
+      "sapnhap_ok": true,
+      "official_area_km2": "36.48",
+      "official_population": "54846",
+      "merged_from": "Phường Thuận An, Xã Phú Hải, Xã Phú Thuận",
+      "admin_center": "164 Kinh Dương Vương, phường Thuận An"
+    },
+    {
+      "file": "19909_duong_no.geojson",
+      "code": "19909",
+      "name": "Phường Dương Nỗ",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1701",
+      "sapnhap_ok": true,
+      "official_area_km2": "20.63",
+      "official_population": "31692",
+      "merged_from": "giữ nguyên",
+      "admin_center": "Tổ dân phố Mậu Tài, phường Dương Nỗ"
+    },
+    {
+      "file": "19918_phu_ho.geojson",
+      "code": "19918",
+      "name": "Xã Phú Hồ",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1704",
+      "sapnhap_ok": true,
+      "official_area_km2": "57.72",
+      "official_population": "2355",
+      "merged_from": "Xã Phú Xuân, Xã Phú Lương, Xã Phú Hồ",
+      "admin_center": "Thôn Quảng Xuyên, xã Phú Hồ"
+    },
+    {
+      "file": "19930_my_thuong.geojson",
+      "code": "19930",
+      "name": "Phường Mỹ Thượng",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1702",
+      "sapnhap_ok": true,
+      "official_area_km2": "28.83",
+      "official_population": "44736",
+      "merged_from": "Phường Phú Thượng, Xã Phú An, Xã Phú Mỹ",
+      "admin_center": "449 Phạm Văn Đồng, phường Mỹ Thượng"
+    },
+    {
+      "file": "19942_phu_vang.geojson",
+      "code": "19942",
+      "name": "Xã Phú Vang",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1705",
+      "sapnhap_ok": true,
+      "official_area_km2": "86.19",
+      "official_population": "3925",
+      "merged_from": "Thị trấn Phú Đa, Xã Phú Gia, Xã Vinh Hà",
+      "admin_center": "26 Đỗ Tram, thôn Hòa Tây, xã Phú Vang"
+    },
+    {
+      "file": "19945_phu_vinh.geojson",
+      "code": "19945",
+      "name": "Xã Phú Vinh",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1703",
+      "sapnhap_ok": true,
+      "official_area_km2": "57.95",
+      "official_population": "47674",
+      "merged_from": "Xã Phú Diên, Xã Vinh Xuân, Xã Vinh An, Xã Vinh Thanh",
+      "admin_center": "Thôn 3, xã Phú Vinh"
+    },
+    {
+      "file": "19960_phu_bai.geojson",
+      "code": "19960",
+      "name": "Phường Phú Bài",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1706",
+      "sapnhap_ok": true,
+      "official_area_km2": "344.63",
+      "official_population": "3841",
+      "merged_from": "Phường Phú Bài, Xã Thủy Phù, Xã Phú Sơn, Xã Dương Hòa",
+      "admin_center": "1.297 Nguyễn Tất Thành, phường Phú Bài"
+    },
+    {
+      "file": "19969_thanh_thuy.geojson",
+      "code": "19969",
+      "name": "Phường Thanh Thuỷ",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1692",
+      "sapnhap_ok": true,
+      "official_area_km2": "48.92",
+      "official_population": "43569",
+      "merged_from": "Phường Thủy Dương, Phường Thủy Phương, Xã Thủy Thanh",
+      "admin_center": "555 Nguyễn Tất Thành, phường Thanh Thủy"
+    },
+    {
+      "file": "19975_huong_thuy.geojson",
+      "code": "19975",
+      "name": "Phường Hương Thuỷ",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1707",
+      "sapnhap_ok": true,
+      "official_area_km2": "33.93",
+      "official_population": "29192",
+      "merged_from": "Phường Thủy Lương, Phường Thủy Châu, Xã Thủy Tân",
+      "admin_center": "749 Nguyễn Tất Thành, phường Hương Thủy"
+    },
+    {
+      "file": "19996_huong_tra.geojson",
+      "code": "19996",
+      "name": "Phường Hương Trà",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1709",
+      "sapnhap_ok": true,
+      "official_area_km2": "83.28",
+      "official_population": "29979",
+      "merged_from": "Phường Tứ Hạ, Phường Hương Văn, Phường Hương Vân",
+      "admin_center": "107 Cách mạng tháng 8, phường Hương Trà"
+    },
+    {
+      "file": "20014_hoa_chau.geojson",
+      "code": "20014",
+      "name": "Phường Hoá Châu",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1698",
+      "sapnhap_ok": true,
+      "official_area_km2": "34.6",
+      "official_population": "41328",
+      "merged_from": "Phường Hương Phong, Phường Hương Vinh, Xã Quảng Thành",
+      "admin_center": "đường Thanh Hà, phường Hóa Châu"
+    },
+    {
+      "file": "20017_kim_tra.geojson",
+      "code": "20017",
+      "name": "Phường Kim Trà",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1708",
+      "sapnhap_ok": true,
+      "official_area_km2": "42.8",
+      "official_population": "36296",
+      "merged_from": "Phường Hương Xuân, Phường Hương Chữ, Xã Hương Toàn",
+      "admin_center": "232 Lý Nhân Tông, phường Kim Trà"
+    },
+    {
+      "file": "20035_binh_dien.geojson",
+      "code": "20035",
+      "name": "Xã Bình Điền",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1710",
+      "sapnhap_ok": true,
+      "official_area_km2": "266.5",
+      "official_population": "15229",
+      "merged_from": "Xã Hương Bình, Xã Bình Thành, Xã Bình Tiến",
+      "admin_center": "1 Phú Lợi, xã Bình Điền"
+    },
+    {
+      "file": "20044_a_luoi_2.geojson",
+      "code": "20044",
+      "name": "Xã A Lưới 2",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1712",
+      "sapnhap_ok": true,
+      "official_area_km2": "97.62",
+      "official_population": "20496",
+      "merged_from": "Thị trấn A Lưới, Xã Hồng Bắc, Xã Quảng Nhâm, Xã A Ngo",
+      "admin_center": "195 Hồ Chí Minh, xã A Lưới 2"
+    },
+    {
+      "file": "20050_a_luoi_5.geojson",
+      "code": "20050",
+      "name": "Xã A Lưới 5",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1714",
+      "sapnhap_ok": true,
+      "official_area_km2": "464.4",
+      "official_population": "376",
+      "merged_from": "Xã Hương Nguyên, Xã Hồng Hạ",
+      "admin_center": "Thôn Pa Hy, xã A Lưới 5"
+    },
+    {
+      "file": "20056_a_luoi_1.geojson",
+      "code": "20056",
+      "name": "Xã A Lưới 1",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1713",
+      "sapnhap_ok": true,
+      "official_area_km2": "198.59",
+      "official_population": "12403",
+      "merged_from": "Xã Hồng Thủy, Xã Hồng Vân, Xã Trung Sơn, Xã Hồng Kim",
+      "admin_center": "Thôn A Niêng - Lê Triêng 1, xã A Lưới 1"
+    },
+    {
+      "file": "20071_a_luoi_3.geojson",
+      "code": "20071",
+      "name": "Xã A Lưới 3",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1715",
+      "sapnhap_ok": true,
+      "official_area_km2": "154.23",
+      "official_population": "8976",
+      "merged_from": "Xã Sơn Thủy, Xã Hồng Thượng, Xã Phú Vinh, Xã Hồng Thái",
+      "admin_center": "Thôn Quảng Phú, xã A Lưới 3"
+    },
+    {
+      "file": "20101_a_luoi_4.geojson",
+      "code": "20101",
+      "name": "Xã A Lưới 4",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1716",
+      "sapnhap_ok": true,
+      "official_area_km2": "233.65",
+      "official_population": "10752",
+      "merged_from": "Xã Hương Phong, Xã A Roàng, Xã Đông Sơn, Xã Lâm Đớt",
+      "admin_center": "Thôn Chi Lanh - A Rom, xã A Lưới 4"
+    },
+    {
+      "file": "20107_phu_loc.geojson",
+      "code": "20107",
+      "name": "Xã Phú Lộc",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1717",
+      "sapnhap_ok": true,
+      "official_area_km2": "119.3",
+      "official_population": "28273",
+      "merged_from": "Thị trấn Phú Lộc, Xã Lộc Trì, Xã Lộc Bình",
+      "admin_center": "134 Lý Thánh Tông, xã Phú Lộc"
+    },
+    {
+      "file": "20122_vinh_loc.geojson",
+      "code": "20122",
+      "name": "Xã Vinh Lộc",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1719",
+      "sapnhap_ok": true,
+      "official_area_km2": "66.53",
+      "official_population": "3635",
+      "merged_from": "Xã Vinh Hưng, Xã Vinh Mỹ, Xã Giang Hải, Xã Vinh Hiền",
+      "admin_center": "Thôn Giang Chế, xã Vinh Lộc"
+    },
+    {
+      "file": "20131_hung_loc.geojson",
+      "code": "20131",
+      "name": "Xã Hưng Lộc",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1721",
+      "sapnhap_ok": true,
+      "official_area_km2": "95.62",
+      "official_population": "32586",
+      "merged_from": "Thị trấn Lộc Sơn, Xã Lộc Bổn, Xã Xuân Lộc",
+      "admin_center": "Thôn La Sơn, xã Hưng Lộc"
+    },
+    {
+      "file": "20137_chan_may_lang_co.geojson",
+      "code": "20137",
+      "name": "Xã Chân Mây - Lăng Cô",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1718",
+      "sapnhap_ok": true,
+      "official_area_km2": "261.38",
+      "official_population": "50831",
+      "merged_from": "Thị trấn Lăng Cô, Xã Lộc Tiến, Xã Lộc Vĩnh, Xã Lộc Thủy",
+      "admin_center": "Thôn Bình An, xã Chân Mây - Lăng Cô"
+    },
+    {
+      "file": "20140_loc_an.geojson",
+      "code": "20140",
+      "name": "Xã Lộc An",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1720",
+      "sapnhap_ok": true,
+      "official_area_km2": "177.58",
+      "official_population": "39217",
+      "merged_from": "Xã Lộc Hòa, Xã Lộc Điền, Xã Lộc An",
+      "admin_center": "Thôn An Lại, xã Lộc An"
+    },
+    {
+      "file": "20161_khe_tre.geojson",
+      "code": "20161",
+      "name": "Xã Khe Tre",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1722",
+      "sapnhap_ok": true,
+      "official_area_km2": "256.02",
+      "official_population": "12882",
+      "merged_from": "Thị trấn Khe Tre, Xã Hương Phú, Xã Hương Lộc, Xã Thượng Lộ",
+      "admin_center": "189 Khe Tre, xã Khe Tre"
+    },
+    {
+      "file": "20179_nam_dong.geojson",
+      "code": "20179",
+      "name": "Xã Nam Đông",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1723",
+      "sapnhap_ok": true,
+      "official_area_km2": "175.95",
+      "official_population": "9158",
+      "merged_from": "Xã Hương Xuân, Xã Thượng Nhật, Xã Hương Sơn",
+      "admin_center": "Thôn Phú Nhuận, xã Nam Đông"
+    },
+    {
+      "file": "20182_long_quang.geojson",
+      "code": "20182",
+      "name": "Xã Long Quảng",
+      "gisServerId": "diaphanhanhchinhcapxa_2025.1724",
+      "sapnhap_ok": true,
+      "official_area_km2": "215.85",
+      "official_population": "8883",
+      "merged_from": "Xã Thượng Quảng, Xã Thượng Long, Xã Hương Hữu",
+      "admin_center": "Thôn A Chiếu, xã Long Quảng"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "collected_at": "2026-12-18T05:31:11.175264+00:00",
+  "source_name": "OpenStreetMap via Geofabrik Vietnam Daily Extract",
+  "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
+  "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
+  "bbox_prefilter": [
+    106.95,
+    15.95,
+    108.25,
+    16.8
+  ],
+  "extraction_seconds": 147.86,
+  "raw_counts": {
+    "roads": 60782,
+    "pois": 8037,
+    "companies": 1451
+  }
+}

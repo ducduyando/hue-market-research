@@ -1,0 +1,31 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend build
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Environment secrets (NEVER commit real API keys or DB credentials)
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+
+# Large raw upstream PBF archive (>100 MB GitHub file limit; re-downloaded by pipeline/02_collect_osm.py)
+data/raw/osm/*.pbf
+data/raw/osm/*.part*
+
+# Intermediate ETL staging files
+data/processed/_staging/
+
+# OS & Editor files
+.DS_Store
+.idea/
+.vscode/

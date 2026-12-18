@@ -1,0 +1,223 @@
+"""
+Step 5: Spatial Join (POIs & Companies -> 40 Hue 2025 Wards), Data Integrity Validation,
+Ward-level Market Metrics Aggregation, and Final Processed Dataset Export.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import geopandas as gpd
+import pandas as pd
+
+from config import PROCESSED_DIR, RAW_BOUNDARIES_DIR, RAW_OSM_DIR
+
+STAGING_DIR = PROCESSED_DIR / "_staging"
+
+
+def spatial_join_points_to_wards(points_gdf: gpd.GeoDataFrame, wards_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    ward_lookup = wards_gdf[["ward_code", "name", "geometry"]].rename(columns={"name": "ward_name"})
+    joined = gpd.sjoin(points_gdf, ward_lookup, how="left", predicate="within")
+    joined = joined.drop(columns=["index_right"], errors="ignore")
+    # Remove any accidental duplicate matches on shared ward boundaries
+    joined = joined.drop_duplicates(subset=["id"]).reset_index(drop=True)
+
+    # For points landing right on a boundary edge, assign nearest ward within 150m
+    missing_mask = joined["ward_code"].isna()
+    if missing_mask.any():
+        missing_utm = (
+            joined.loc[missing_mask]
+            .drop(columns=["ward_code", "ward_name"], errors="ignore")
+            .to_crs("EPSG:32648")
+        )
+        wards_utm = ward_lookup.to_crs("EPSG:32648")
+        nearest = gpd.sjoin_nearest(missing_utm, wards_utm, how="left", max_distance=150)
+        nearest = nearest.drop_duplicates(subset=["id"]).set_index("id")
+        for idx, row in joined.loc[missing_mask].iterrows():
+            pid = row["id"]
+            if pid in nearest.index and pd.notna(nearest.loc[pid, "ward_code"]):
+                joined.at[idx, "ward_code"] = nearest.loc[pid, "ward_code"]
+                joined.at[idx, "ward_name"] = nearest.loc[pid, "ward_name"]
+
+    return joined
+
+
+def compute_road_length_per_ward(roads_gdf: gpd.GeoDataFrame, wards_gdf: gpd.GeoDataFrame) -> dict[str, float]:
+    """Compute approximate road km per ward via spatial overlay intersection."""
+    roads_utm = roads_gdf[["road_id", "geometry"]].to_crs("EPSG:32648")
+    wards_utm = wards_gdf[["ward_code", "geometry"]].to_crs("EPSG:32648")
+    inter = gpd.overlay(roads_utm, wards_utm, how="intersection", keep_geom_type=False)
+    inter["seg_km"] = inter.geometry.length / 1000.0
+    by_ward = inter.groupby("ward_code")["seg_km"].sum().to_dict()
+    return {str(k): round(float(v), 2) for k, v in by_ward.items()}
+
+
+def main():
+    print("Running Step 5: Spatial Join, Market Metrics Aggregation & Full Data Validation...")
+    prov_gdf = gpd.read_file(STAGING_DIR / "province.geojson")
+    wards_gdf = gpd.read_file(STAGING_DIR / "wards.geojson")
+    roads_gdf = gpd.read_file(STAGING_DIR / "roads.geojson")
+    pois_gdf = gpd.read_file(STAGING_DIR / "pois.geojson")
+    comp_gdf = gpd.read_file(STAGING_DIR / "companies.geojson")
+
+    # 1. Spatial Join POIs & Companies -> 40 Wards
+    pois_joined = spatial_join_points_to_wards(pois_gdf, wards_gdf)
+    comp_joined = spatial_join_points_to_wards(comp_gdf, wards_gdf)
+
+    # Keep only points assigned to a valid 2025 Hue ward
+    pois_unmatched = int(pois_joined["ward_code"].isna().sum())
+    comp_unmatched = int(comp_joined["ward_code"].isna().sum())
+    pois_joined = pois_joined[pois_joined["ward_code"].notna()].reset_index(drop=True)
+    comp_joined = comp_joined[comp_joined["ward_code"].notna()].reset_index(drop=True)
+
+    # 2. Compute per-ward market & infrastructure metrics
+    poi_counts = pois_joined.groupby("ward_code").size().to_dict()
+    comp_counts = comp_joined.groupby("ward_code").size().to_dict()
+    road_km_by_ward = compute_road_length_per_ward(roads_gdf, wards_gdf)
+
+    wards_gdf["poi_count"] = wards_gdf["ward_code"].map(lambda c: int(poi_counts.get(c, 0)))
+    wards_gdf["company_count"] = wards_gdf["ward_code"].map(lambda c: int(comp_counts.get(c, 0)))
+    wards_gdf["road_length_km"] = wards_gdf["ward_code"].map(lambda c: float(road_km_by_ward.get(c, 0.0)))
+    wards_gdf["road_density_km_per_km2"] = (
+        wards_gdf["road_length_km"] / wards_gdf["area_km2"].replace(0, 1)
+    ).round(3)
+    wards_gdf["companies_per_km2"] = (
+        wards_gdf["company_count"] / wards_gdf["area_km2"].replace(0, 1)
+    ).round(3)
+    wards_gdf["companies_per_1k_pop"] = (
+        (wards_gdf["company_count"] * 1000.0) / wards_gdf["population"].replace(0, 1)
+    ).round(3)
+    wards_gdf["pois_per_1k_pop"] = (
+        (wards_gdf["poi_count"] * 1000.0) / wards_gdf["population"].replace(0, 1)
+    ).round(3)
+
+    # Update province summary attributes
+    prov_gdf["poi_count"] = int(len(pois_joined))
+    prov_gdf["company_count"] = int(len(comp_joined))
+    prov_gdf["road_count"] = int(len(roads_gdf))
+    prov_gdf["road_length_km"] = round(float(roads_gdf["length_km"].sum()), 2)
+
+    # 3. Export final processed datasets (GeoJSON + CSV)
+    prov_gdf.to_file(PROCESSED_DIR / "province.geojson", driver="GeoJSON")
+    wards_gdf.to_file(PROCESSED_DIR / "wards.geojson", driver="GeoJSON")
+    roads_gdf.to_file(PROCESSED_DIR / "roads.geojson", driver="GeoJSON")
+    pois_joined.to_file(PROCESSED_DIR / "pois.geojson", driver="GeoJSON")
+    comp_joined.to_file(PROCESSED_DIR / "companies.geojson", driver="GeoJSON")
+
+    # Export tabular CSVs for analytics & reporting
+    wards_csv = wards_gdf.drop(columns=["geometry"])
+    wards_csv.to_csv(PROCESSED_DIR / "wards_summary.csv", index=False, encoding="utf-8-sig")
+    pois_joined.drop(columns=["geometry"]).to_csv(PROCESSED_DIR / "pois.csv", index=False, encoding="utf-8-sig")
+    comp_joined.drop(columns=["geometry"]).to_csv(PROCESSED_DIR / "companies.csv", index=False, encoding="utf-8-sig")
+
+    # 4. Run formal Data Quality & Integrity Checks
+    prov_geom = prov_gdf.geometry.iloc[0]
+    pop_df = pd.read_csv(PROCESSED_DIR / "population.csv", dtype={"ward_code": str})
+    clean_summary = json.loads((STAGING_DIR / "clean_summary.json").read_text(encoding="utf-8"))
+    geocode_report = json.loads((STAGING_DIR / "geocoding_report.json").read_text(encoding="utf-8"))
+    bnd_manifest = json.loads((RAW_BOUNDARIES_DIR / "collection_manifest.json").read_text(encoding="utf-8"))
+    osm_manifest = json.loads((RAW_OSM_DIR / "osm_manifest.json").read_text(encoding="utf-8"))
+
+    checks = {
+        "ward_count_equals_40": len(wards_gdf) == 40,
+        "all_province_geoms_valid": bool(prov_gdf.geometry.is_valid.all()),
+        "all_ward_geoms_valid": bool(wards_gdf.geometry.is_valid.all()),
+        "all_road_geoms_valid": bool(roads_gdf.geometry.is_valid.all()),
+        "all_pois_inside_province": bool(pois_joined.geometry.apply(lambda g: prov_geom.covers(g)).all()),
+        "all_companies_inside_province": bool(comp_joined.geometry.apply(lambda g: prov_geom.covers(g)).all()),
+        "all_wards_have_official_population": bool((wards_gdf["population"] > 0).all() and (wards_gdf["data_type"] == "official").all()),
+        "ward_population_code_consistency": set(wards_gdf["ward_code"]) == set(pop_df["ward_code"]),
+        "pois_zero_duplicate_ids": int(pois_joined["id"].duplicated().sum()) == 0,
+        "companies_zero_duplicate_ids": int(comp_joined["id"].duplicated().sum()) == 0,
+    }
+
+    quality_report = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "province": {
+            "code": "46",
+            "name": "Thành phố Huế",
+            "decree": "Nghị quyết 202/2025/QH15 & 1675/NQ-UBTVQH15",
+            "area_km2": float(prov_gdf["area_km2"].iloc[0]),
+            "population": int(prov_gdf["population"].iloc[0]),
+            "density": float(prov_gdf["density"].iloc[0]),
+            "ward_count": int(len(wards_gdf)),
+        },
+        "integrity_checks": checks,
+        "all_checks_passed": all(checks.values()),
+        "layers": {
+            "layer_1_province": {
+                "source_url": bnd_manifest["sources"][0]["url"],
+                "license": bnd_manifest["sources"][0]["license"],
+                "collected_at": bnd_manifest["collected_at"],
+                "raw_records": 1,
+                "processed_records": int(len(prov_gdf)),
+            },
+            "layer_2_wards": {
+                "source_url": bnd_manifest["sources"][0]["url"],
+                "license": bnd_manifest["sources"][0]["license"],
+                "collected_at": bnd_manifest["collected_at"],
+                "raw_records": bnd_manifest["wards_count"],
+                "processed_records": int(len(wards_gdf)),
+                "phuong_count": int((wards_gdf["unit_type"] == "Phường").sum()),
+                "xa_count": int((wards_gdf["unit_type"] == "Xã").sum()),
+            },
+            "layer_3_roads": {
+                "source_url": osm_manifest["source_url"],
+                "license": osm_manifest["license"],
+                "collected_at": osm_manifest["collected_at"],
+                "raw_records": clean_summary["roads"]["raw_count"],
+                "processed_records": int(len(roads_gdf)),
+                "total_length_km": clean_summary["roads"]["total_km"],
+                "by_class": clean_summary["roads"]["by_class"],
+            },
+            "layer_4_pois": {
+                "source_url": osm_manifest["source_url"],
+                "license": osm_manifest["license"],
+                "collected_at": osm_manifest["collected_at"],
+                "raw_records": clean_summary["pois"]["raw_count"],
+                "processed_records": int(len(pois_joined)),
+                "duplicates_removed": clean_summary["pois"]["duplicates_removed"],
+                "unmatched_boundary_dropped": pois_unmatched,
+                "wards_with_pois": int((wards_gdf["poi_count"] > 0).sum()),
+                "by_category": pois_joined["category"].value_counts().to_dict(),
+            },
+            "layer_5_population": {
+                "source_url": bnd_manifest["sources"][0]["url"],
+                "license": bnd_manifest["sources"][0]["license"],
+                "collected_at": bnd_manifest["collected_at"],
+                "raw_records": bnd_manifest["official_population_count"],
+                "processed_records": int(len(pop_df)),
+                "data_type_breakdown": {"official": int(len(pop_df)), "aggregated": 0, "estimated": 0},
+                "total_population": int(pop_df["population"].sum()),
+                "min_ward_population": int(pop_df["population"].min()),
+                "max_ward_population": int(pop_df["population"].max()),
+            },
+            "layer_6_companies": {
+                "source_url": osm_manifest["source_url"],
+                "license": osm_manifest["license"],
+                "collected_at": osm_manifest["collected_at"],
+                "raw_records": clean_summary["companies"]["raw_count"],
+                "processed_records": int(len(comp_joined)),
+                "duplicates_removed": clean_summary["companies"]["duplicates_removed"],
+                "unmatched_boundary_dropped": comp_unmatched,
+                "wards_with_companies": int((wards_gdf["company_count"] > 0).sum()),
+                "by_industry": comp_joined["industry"].value_counts().to_dict(),
+                "geocoding": geocode_report,
+            },
+        },
+    }
+
+    (PROCESSED_DIR / "data_quality_report.json").write_text(
+        json.dumps(quality_report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"  ✓ Spatial Join & Validation complete. All checks passed: {quality_report['all_checks_passed']}")
+    print(f"    - Wards: {len(wards_gdf)} (40/40 official population)")
+    print(f"    - Roads: {len(roads_gdf):,} ({clean_summary['roads']['total_km']:,.1f} km)")
+    print(f"    - POIs:  {len(pois_joined):,} across {(wards_gdf['poi_count'] > 0).sum()}/40 wards")
+    print(f"    - Companies: {len(comp_joined):,} across {(wards_gdf['company_count'] > 0).sum()}/40 wards")
+
+
+if __name__ == "__main__":
+    main()

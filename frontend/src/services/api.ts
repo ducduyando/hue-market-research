@@ -1,0 +1,67 @@
+import type {
+  CompanyProperties,
+  FilterOptions,
+  GeoJSONFeatureCollection,
+  PoiProperties,
+  SearchResultItem,
+  WardProperties,
+} from '../types/gis';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+async function request<T>(path: string, params?: Record<string, string | number | undefined | null>): Promise<T> {
+  const url = new URL(`${API_BASE}${path}`, window.location.origin);
+  if (params) {
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        url.searchParams.set(k, String(v));
+      }
+    });
+  }
+  const resp = await fetch(url.toString());
+  if (!resp.ok) {
+    let msg = `HTTP ${resp.status}`;
+    try {
+      const body = await resp.json();
+      msg = body.detail || body.error || msg;
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(msg);
+  }
+  return resp.json();
+}
+
+export const api = {
+  getHealth: () => request<any>('/api/health'),
+  getProvince: () => request<GeoJSONFeatureCollection>('/api/province'),
+  getWards: (params?: { unit_type?: string; search?: string }) =>
+    request<GeoJSONFeatureCollection<WardProperties>>('/api/wards', params),
+  getWardDetail: (wardCode: string) => request<any>(`/api/wards/${wardCode}`),
+  getRoads: (params?: { road_class?: string; bbox?: string; zoom?: number; page_size?: number }) =>
+    request<GeoJSONFeatureCollection>('/api/roads', { page_size: 8000, ...params }),
+  getPois: (params?: { ward_code?: string; category?: string; search?: string; bbox?: string; page_size?: number }) =>
+    request<GeoJSONFeatureCollection<PoiProperties>>('/api/pois', { page_size: 10000, ...params }),
+  getCompanies: (params?: { ward_code?: string; industry?: string; search?: string; bbox?: string; page_size?: number }) =>
+    request<GeoJSONFeatureCollection<CompanyProperties>>('/api/companies', { page_size: 10000, ...params }),
+  getPopulation: (params?: { sort_by?: string; order?: string; unit_type?: string }) =>
+    request<any>('/api/population', params),
+  getStatistics: () => request<any>('/api/statistics'),
+  getWardStatistics: (wardCode: string) => request<any>(`/api/statistics/wards/${wardCode}`),
+  getFilterOptions: () => request<FilterOptions>('/api/metadata/filters'),
+  getDataQuality: () => request<any>('/api/data-quality'),
+  getBusinessConcentration: () => request<any>('/api/analysis/business-concentration'),
+  getCompetitors: (businessType: string, wardCode?: string) =>
+    request<any>('/api/analysis/competitors', { business_type: businessType, ward_code: wardCode }),
+  getRadiusAnalysis: (lat: number, lon: number, radiusM: number, businessType?: string) =>
+    request<any>('/api/analysis/radius', { lat, lon, radius_m: radiusM, business_type: businessType }),
+  getMarketPotential: (params: {
+    business_type: string;
+    w_pop_density: number;
+    w_poi_density: number;
+    w_low_competition: number;
+    w_road_access: number;
+    w_business_activity: number;
+  }) => request<any>('/api/analysis/market-potential', params),
+  search: (q: string) => request<{ query: string; total: number; results: SearchResultItem[] }>('/api/search', { q }),
+};

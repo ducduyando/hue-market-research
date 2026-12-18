@@ -1,0 +1,250 @@
+{
+  "generated_at": "2026-12-18T05:34:18.825941+00:00",
+  "province": {
+    "code": "46",
+    "name": "Thành phố Huế",
+    "decree": "Nghị quyết 202/2025/QH15 & 1675/NQ-UBTVQH15",
+    "area_km2": 4947.11,
+    "population": 1432986,
+    "density": 289.66,
+    "ward_count": 40
+  },
+  "integrity_checks": {
+    "ward_count_equals_40": true,
+    "all_province_geoms_valid": true,
+    "all_ward_geoms_valid": true,
+    "all_road_geoms_valid": true,
+    "all_pois_inside_province": true,
+    "all_companies_inside_province": true,
+    "all_wards_have_official_population": true,
+    "ward_population_code_consistency": true,
+    "pois_zero_duplicate_ids": true,
+    "companies_zero_duplicate_ids": true
+  },
+  "all_checks_passed": true,
+  "layers": {
+    "layer_1_province": {
+      "source_url": "https://sapnhap.bando.com.vn/pread_json",
+      "license": "Dữ liệu công khai của cơ quan Nhà nước (Nghị quyết 1675/NQ-UBTVQH15)",
+      "collected_at": "2026-12-18T05:11:16.481677+00:00",
+      "raw_records": 1,
+      "processed_records": 1
+    },
+    "layer_2_wards": {
+      "source_url": "https://sapnhap.bando.com.vn/pread_json",
+      "license": "Dữ liệu công khai của cơ quan Nhà nước (Nghị quyết 1675/NQ-UBTVQH15)",
+      "collected_at": "2026-12-18T05:11:16.481677+00:00",
+      "raw_records": 40,
+      "processed_records": 40,
+      "phuong_count": 21,
+      "xa_count": 19
+    },
+    "layer_3_roads": {
+      "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
+      "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
+      "collected_at": "2026-12-18T05:31:11.175264+00:00",
+      "raw_records": 60782,
+      "processed_records": 29234,
+      "total_length_km": 8783.49,
+      "by_class": {
+        "residential": 19899,
+        "internal": 4718,
+        "alley": 2109,
+        "main": 1319,
+        "national": 584,
+        "expressway": 350,
+        "provincial": 255
+      }
+    },
+    "layer_4_pois": {
+      "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
+      "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
+      "collected_at": "2026-12-18T05:31:11.175264+00:00",
+      "raw_records": 8037,
+      "processed_records": 2067,
+      "duplicates_removed": 41,
+      "unmatched_boundary_dropped": 0,
+      "wards_with_pois": 36,
+      "by_category": {
+        "food_beverage": 789,
+        "other": 416,
+        "accommodation": 219,
+        "tourism_leisure": 196,
+        "education": 137,
+        "finance": 93,
+        "retail_market": 92,
+        "healthcare": 70,
+        "government": 43,
+        "industrial": 7,
+        "shopping_mall": 5
+      }
+    },
+    "layer_5_population": {
+      "source_url": "https://sapnhap.bando.com.vn/pread_json",
+      "license": "Dữ liệu công khai của cơ quan Nhà nước (Nghị quyết 1675/NQ-UBTVQH15)",
+      "collected_at": "2026-12-18T05:11:16.481677+00:00",
+      "raw_records": 40,
+      "processed_records": 40,
+      "data_type_breakdown": {
+        "official": 40,
+        "aggregated": 0,
+        "estimated": 0
+      },
+      "total_population": 1432986,
+      "min_ward_population": 3760,
+      "max_ward_population": 130247
+    },
+    "layer_6_companies": {
+      "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
+      "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
+      "collected_at": "2026-12-18T05:31:11.175264+00:00",
+      "raw_records": 1451,
+      "processed_records": 343,
+      "duplicates_removed": 26,
+      "unmatched_boundary_dropped": 0,
+      "wards_with_companies": 33,
+      "by_industry": {
+        "Du lịch & Lưu trú": 125,
+        "Thương mại & Bán lẻ": 57,
+        "Tài chính - Ngân hàng - Bảo hiểm": 47,
+        "Năng lượng & Nhiên liệu": 38,
+        "Y tế & Dược phẩm": 18,
+        "Ẩm thực & F&B": 14,
+        "Dịch vụ chuyên nghiệp & Văn phòng": 12,
+        "Sản xuất & Công nghiệp": 10,
+        "Doanh nghiệp & Dịch vụ khác": 8,
+        "Công nghệ & Viễn thông": 6,
+        "Thủ công mỹ nghệ & Nghề truyền thống": 3,
+        "Bất động sản & Xây dựng": 3,
+        "Vận tải & Logistics": 2
+      },
+      "geocoding": {
+        "wemap_api_key_configured": false,
+        "active_geocoder": "OSM Nominatim (fallback; set WEMAP_API_KEY in .env to enable WeMap Geocoding API)",
+        "cache_file": "/Users/doduy/.gemini/antigravity/scratch/hue-market-research/data/raw/geocode_cache.json",
+        "cache_entries": 10,
+        "company_records_total": 343,
+        "company_records_exact_osm_coords": 343,
+        "company_inside_province_rate_pct": 100.0,
+        "address_geocode_verification_sample": {
+          "tested_addresses": 10,
+          "geocoded_success": 10,
+          "inside_province_verified": 7,
+          "success_rate_pct": 100.0,
+          "samples": [
+            {
+              "ward_code": "19753",
+              "ward_name": "Phường Phú Xuân",
+              "query": "394 Đinh Tiên Hoàng, phường Phú Xuân, Thành phố Huế, Việt Nam",
+              "lon": 107.575809,
+              "lat": 16.484416,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19774",
+              "ward_name": "Phường Kim Long",
+              "query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
+              "lon": 106.782623,
+              "lat": 10.80617,
+              "method": "photon_osm",
+              "accuracy": "out_of_bounds",
+              "inside_province": false,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19777",
+              "ward_name": "Phường Vỹ Dạ",
+              "query": "20 Lâm Hoằng, phường Vỹ Dạ, Thành phố Huế, Việt Nam",
+              "lon": 107.599758,
+              "lat": 16.479274,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19789",
+              "ward_name": "Phường Thuận Hóa",
+              "query": "2 Lê Hồng Phong, phường Thuận Hóa, Thành phố Huế, Việt Nam",
+              "lon": 107.595627,
+              "lat": 16.460303,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19804",
+              "ward_name": "Phường Hương An",
+              "query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
+              "lon": 106.710208,
+              "lat": 10.729375,
+              "method": "photon_osm",
+              "accuracy": "out_of_bounds",
+              "inside_province": false,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19813",
+              "ward_name": "Phường Thủy Xuân",
+              "query": "38 Lê Ngô Cát, phường Thủy Xuân, Thành phố Huế, Việt Nam",
+              "lon": 107.564579,
+              "lat": 16.436178,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19815",
+              "ward_name": "Phường An Cựu",
+              "query": "67A Hoàng Quốc Việt, phường An Cựu, Thành phố Huế, Việt Nam",
+              "lon": 107.617387,
+              "lat": 16.462229,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19819",
+              "ward_name": "Phường Phong Điền",
+              "query": "31 Phò Trạch, phường Phong Điền, Thành phố Huế, Việt Nam",
+              "lon": 107.37541,
+              "lat": 16.573401,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19828",
+              "ward_name": "Phường Phong Phú",
+              "query": "Tổ dân phố Nhất Tây, phường Phong Phú, Thành phố Huế, Việt Nam",
+              "lon": 107.585256,
+              "lat": 16.461938,
+              "method": "photon_osm",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": false
+            },
+            {
+              "ward_code": "19831",
+              "ward_name": "Phường Phong Dinh",
+              "query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
+              "lon": 106.137758,
+              "lat": 21.154139,
+              "method": "photon_osm",
+              "accuracy": "out_of_bounds",
+              "inside_province": false,
+              "from_cache": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

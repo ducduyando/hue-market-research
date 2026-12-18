@@ -1,0 +1,54 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: hue_market_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hue_gis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hue_gis_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hue_market_research}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hue_gis} -d ${POSTGRES_DB:-hue_market_research}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hue_market_backend
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hue_gis}:${POSTGRES_PASSWORD:-hue_gis_dev_password}@postgis:5432/${POSTGRES_DB:-hue_market_research}
+      WEMAP_API_KEY: ${WEMAP_API_KEY:-}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_WEMAP_API_KEY: ${VITE_WEMAP_API_KEY:-}
+        VITE_API_BASE_URL: http://localhost:8000
+    container_name: hue_market_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgis_data:
