@@ -1,8 +1,8 @@
 """
 Step 4: Cached Geocoding & Address Verification Pipeline.
 
-- Supports WeMap Geocoding API v2 (`apis.wemap.asia/geocode-1/search` / WeMap v2) when WEMAP_API_KEY is configured,
-  and falls back gracefully to OpenStreetMap Nominatim (respecting 1.1s rate limit and proper User-Agent).
+- Tries WeMap Geocoding API v2 when configured, then Photon, then OpenStreetMap Nominatim.
+- Bounds all provider requests and accepted coordinates to Hue City's bounding box.
 - Persists every geocoding result in `data/raw/geocode_cache.json` to avoid repeated API calls.
 - Validates every geocoded coordinate against Hue City's official 2025 polygon boundary.
 - Records geocoding method, accuracy level, and verification stats.
@@ -22,6 +22,8 @@ from shapely.geometry import Point
 
 from config import (
     GEOCODE_CACHE_PATH,
+    GEOCODE_CACHE_REPORT_PATH,
+    HUE_BBOX,
     PROCESSED_DIR,
     USER_AGENT,
     WEMAP_API_KEY,
@@ -37,6 +39,12 @@ class CachedGeocoder:
         self.cache_path = cache_path
         self.wemap_api_key = wemap_api_key
         self.cache: dict[str, dict[str, Any]] = {}
+        self.provider_stats: dict[str, dict[str, int]] = {
+            "attempts": {},
+            "successes": {},
+            "rejected_outside_bbox": {},
+            "cache_hits": {},
+        }
         if cache_path.exists():
             try:
                 self.cache = json.loads(cache_path.read_text(encoding="utf-8"))
@@ -53,20 +61,38 @@ class CachedGeocoder:
     def geocode(self, address: str, province_geom=None) -> dict[str, Any]:
         key = address.strip().lower()
         if key in self.cache:
-            return {**self.cache[key], "from_cache": True}
+            cached = self.cache[key]
+            lon, lat = cached.get("lon"), cached.get("lat")
+            if lon is None or lat is None or self._within_hue_bbox(lon, lat):
+                provider = str(cached.get("method") or "unknown")
+                self.provider_stats["cache_hits"][provider] = (
+                    self.provider_stats["cache_hits"].get(provider, 0) + 1
+                )
+                return {**cached, "from_cache": True}
+            self.cache.pop(key)
 
         result = None
-        # 1. Try WeMap Geocoding API if API key is configured
+        providers = []
         if self.wemap_api_key:
-            result = self._geocode_wemap(address)
-
-        # 2. Try Komoot Photon (official WeMap GL JS fallback provider, OSM-backed)
-        if result is None:
-            result = self._geocode_photon(address)
-
-        # 3. Fallback to OpenStreetMap Nominatim (public, 1 req/sec policy)
-        if result is None:
-            result = self._geocode_nominatim(address)
+            providers.append(("wemap_geocoding_api", self._geocode_wemap))
+        providers.extend([
+            ("photon_osm", self._geocode_photon),
+            ("nominatim_osm", self._geocode_nominatim),
+        ])
+        for provider, geocode_provider in providers:
+            stats = self.provider_stats["attempts"]
+            stats[provider] = stats.get(provider, 0) + 1
+            candidate = geocode_provider(address)
+            if candidate is None:
+                continue
+            if not self._within_hue_bbox(candidate["lon"], candidate["lat"]):
+                rejected = self.provider_stats["rejected_outside_bbox"]
+                rejected[provider] = rejected.get(provider, 0) + 1
+                continue
+            successes = self.provider_stats["successes"]
+            successes[provider] = successes.get(provider, 0) + 1
+            result = candidate
+            break
 
         if result and province_geom is not None:
             pt = Point(result["lon"], result["lat"])
@@ -79,7 +105,7 @@ class CachedGeocoder:
             "lon": None,
             "lat": None,
             "display_name": None,
-            "method": "wemap_api" if self.wemap_api_key else "nominatim",
+            "method": "failed",
             "accuracy": "failed",
             "inside_province": False,
             "geocoded_at": datetime.now(timezone.utc).isoformat(),
@@ -88,11 +114,26 @@ class CachedGeocoder:
         self._save_cache()
         return {**entry, "from_cache": False}
 
+    @staticmethod
+    def _within_hue_bbox(lon: float, lat: float) -> bool:
+        min_lon, min_lat, max_lon, max_lat = HUE_BBOX
+        return min_lon <= float(lon) <= max_lon and min_lat <= float(lat) <= max_lat
+
     def _geocode_wemap(self, address: str) -> dict[str, Any] | None:
+        min_lon, min_lat, max_lon, max_lat = HUE_BBOX
         try:
             resp = requests.get(
                 "https://apis.wemap.asia/geocode-1/search",
-                params={"text": address, "key": self.wemap_api_key, "boundary.country": "VN", "size": 1},
+                params={
+                    "text": address,
+                    "key": self.wemap_api_key,
+                    "boundary.country": "VN",
+                    "boundary.rect.min_lon": min_lon,
+                    "boundary.rect.min_lat": min_lat,
+                    "boundary.rect.max_lon": max_lon,
+                    "boundary.rect.max_lat": max_lat,
+                    "size": 1,
+                },
                 headers={"User-Agent": USER_AGENT},
                 timeout=10,
             )
@@ -115,6 +156,7 @@ class CachedGeocoder:
         return None
 
     def _geocode_photon(self, address: str) -> dict[str, Any] | None:
+        bbox = ",".join(str(value) for value in HUE_BBOX)
         parts = [p.strip() for p in address.split(",") if p.strip()]
         candidates = [address]
         if len(parts) >= 2:
@@ -128,7 +170,13 @@ class CachedGeocoder:
             try:
                 resp = requests.get(
                     "https://photon.komoot.io/api/",
-                    params={"q": q, "limit": 1, "lat": 16.4637, "lon": 107.5905},
+                    params={
+                        "q": q,
+                        "limit": 1,
+                        "lat": 16.4637,
+                        "lon": 107.5905,
+                        "bbox": bbox,
+                    },
                     headers={"User-Agent": USER_AGENT},
                     timeout=10,
                 )
@@ -158,6 +206,7 @@ class CachedGeocoder:
         return None
 
     def _geocode_nominatim(self, address: str) -> dict[str, Any] | None:
+        min_lon, min_lat, max_lon, max_lat = HUE_BBOX
         # Try exact query first, then simplified street + Hue query (helpful when 2025 ward names aren't in Nominatim yet)
         candidates = [address]
         parts = [p.strip() for p in address.split(",") if p.strip()]
@@ -182,7 +231,7 @@ class CachedGeocoder:
                         "format": "jsonv2",
                         "limit": 1,
                         "countrycodes": "vn",
-                        "viewbox": "106.95,16.80,108.25,15.95",
+                        "viewbox": f"{min_lon},{max_lat},{max_lon},{min_lat}",
                         "bounded": 1,
                     },
                     headers={"User-Agent": USER_AGENT},
@@ -221,6 +270,7 @@ def run_geocoding_step():
     # to validate the geocoding pipeline + cache + boundary check end-to-end without hammering public Nominatim.
     sample_wards = wards_gdf[wards_gdf["admin_center"].fillna("").str.len() > 5].head(10)
     geocode_audit = []
+    provider_results_in_sample: dict[str, int] = {}
     success_count = 0
     in_bounds_count = 0
 
@@ -243,6 +293,8 @@ def run_geocoding_step():
             "inside_province": res.get("inside_province"),
             "from_cache": res.get("from_cache"),
         })
+        provider = str(res.get("method") or "unknown")
+        provider_results_in_sample[provider] = provider_results_in_sample.get(provider, 0) + 1
 
     # Verify all company coordinates are strictly within Hue City 2025 polygon
     inside_mask = comp_gdf.geometry.apply(lambda g: bool(prov_geom.contains(g)))
@@ -251,8 +303,12 @@ def run_geocoding_step():
 
     report = {
         "wemap_api_key_configured": bool(WEMAP_API_KEY),
-        "active_geocoder": "WeMap Geocoding API v2 (primary) + Nominatim (fallback)" if WEMAP_API_KEY else "OSM Nominatim (fallback; set WEMAP_API_KEY in .env to enable WeMap Geocoding API)",
-        "cache_file": str(GEOCODE_CACHE_PATH),
+        "provider_attempts_this_run": geocoder.provider_stats["attempts"],
+        "provider_successes_this_run": geocoder.provider_stats["successes"],
+        "provider_results_rejected_outside_hue_bbox": geocoder.provider_stats["rejected_outside_bbox"],
+        "cached_results_by_provider": geocoder.provider_stats["cache_hits"],
+        "provider_results_in_sample": provider_results_in_sample,
+        "cache_file": GEOCODE_CACHE_REPORT_PATH,
         "cache_entries": len(geocoder.cache),
         "company_records_total": total_companies,
         "company_records_exact_osm_coords": valid_companies,

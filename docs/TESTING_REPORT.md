@@ -1,76 +1,59 @@
-# Báo cáo Kiểm thử & Đánh giá Hiệu năng — Huế Market GIS
+# Báo cáo kiểm thử & hiệu năng — Huế Market GIS
 
-**Môi trường kiểm thử:** macOS, Python `3.14.0`, FastAPI + Uvicorn, Node.js `v26.10.0`, Vite `8.4.4`, WeMap GL JS `wemap-gl-js@0.0.4`, trình duyệt Chromium (`1440×900`).
+**Cập nhật:** `2026-12-23`, trên Windows, Python `3.13`, Node.js 22 và Vite `8.4.4`. Đã chạy stack Docker Compose cô lập trên volume PostGIS mới; backend fallback sang Local GeoJSON + Shapely STRtree (40 xã/phường, 29.234 đường, 2.067 POI, 343 doanh nghiệp).
 
----
+## 1. Kiểm thử tự động
 
-## 1. Kiểm thử tự động Backend & Spatial Engine (`pytest`)
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| `python -m pytest backend/tests -q` | **24 passed**, 10,37 giây; 3 cảnh báo deprecation từ Starlette/httpx và Shapely |
+| `npm test` | **8 passed**, 5 test files |
+| `npm run build` | Thành công, TypeScript + Vite build trong **0,76 giây** |
 
-Chạy bộ kiểm thử `pytest backend/tests/test_api.py -v`:
-- **Tổng số test cases:** `12`
-- **Kết quả:** **12/12 PASSED (100%)** trong **2,39 giây**.
+Backend tests bao gồm các API, pipeline `.env`/geocoder, nhận diện ngành chỉ từ tên và subcategory, loại bản ghi POI/company trùng OSM, cờ thiếu POI, độ nhạy Market Potential và fallback GeoJSON khi PostGIS chưa có dữ liệu. Frontend tests kiểm tra việc chỉ tải phân tích khi mở đúng tab, chọn hai điểm so sánh trên mobile, KPI cụ thể, không biến chỉ số thiếu thành số 0 trong bản in, và vẫn khởi tạo layer khi map style đã load trước listener.
 
-| Test case | Nội dung kiểm chứng | Trạng thái |
-|---|---|---|
-| `test_health` | Trạng thái hệ thống, storage engine và tổng bản ghi 6 lớp (`40` xã/phường, `>500` POI, `>100` DN, `>1000` đường) | **PASS** |
-| `test_province_layer` | Layer 1 GeoJSON Thành phố Huế (`code=46`, `ward_count=40`) | **PASS** |
-| `test_wards_layer_and_detail` | Layer 2 đủ 40 xã/phường, tra cứu chi tiết `/api/wards/{id}` và xử lý lỗi `404` | **PASS** |
-| `test_roads_bbox_and_class_filter` | Layer 3 lọc theo cấp đường + `bbox` spatial index + kiểm tra `400` khi `bbox` không hợp lệ | **PASS** |
-| `test_pois_filter_and_pagination` | Layer 4 lọc theo danh mục POI, phân trang `page`/`page_size` và kiểm tra gán `ward_code` | **PASS** |
-| `test_companies_filter` | Layer 6 phân trang doanh nghiệp và kiểm tra `ward_code` | **PASS** |
-| `test_population_layer` | Layer 5 sắp xếp theo mật độ giảm dần, đủ 40 xã/phường, 100% `data_type == "official"` | **PASS** |
-| `test_statistics_province_and_ward` | KPI toàn tỉnh + Top 10 đông dân + thống kê chi tiết & thứ hạng `#1/40` theo phường | **PASS** |
-| `test_competitor_analysis` | Phân tích đối thủ ngành `cafe` trên toàn 40 xã/phường | **PASS** |
-| `test_radius_analysis` | Buffer UTM 48N bán kính `1.500m` tại trung tâm Huế, xác nhận `straight_line_geodesic`, dân số ước tính & POI trong vùng | **PASS** |
-| `test_market_potential` | Tính điểm tiềm năng thị trường với trọng số tùy chỉnh, kiểm tra sắp xếp giảm dần & cảnh báo heuristic | **PASS** |
-| `test_unified_search` | Tìm kiếm không phân biệt dấu (`"Thuan Hoa"` → trả về `"Phường Thuận Hóa"`) | **PASS** |
+## 2. Đo payload và thời gian API trước/sau
 
----
+Baseline là snapshot production cũ; kết quả sau là request tới stack Docker Compose sạch hiện tại. Bytes raw là JSON sau giải nén; bytes gzip là lượng truyền tải khi gửi `Accept-Encoding: gzip`.
 
-## 2. Đánh giá hiệu năng REST API (Đo thực tế trên server live)
-
-Thời gian phản hồi đo trực tiếp trên `http://127.0.0.1:8000` (header `X-Process-Time-Ms`):
-
-| Endpoint | HTTP | Thời gian Client (ms) | Thời gian Server (ms) | Kích thước Payload |
+| Endpoint | Trước: bytes / server ms | Sau raw bytes | Sau gzip bytes | Sau: server ms (raw / gzip) |
 |---|---:|---:|---:|---:|
-| `GET /api/health` | 200 | 26,4 ms | 2,78 ms | 0,2 KB |
-| `GET /api/province` | 200 | 12,7 ms | 11,41 ms | 50,9 KB |
-| `GET /api/wards` (40 polygon chi tiết) | 200 | 272,8 ms | 269,96 ms | 2.923,1 KB |
-| `GET /api/wards/19753` | 200 | 2,2 ms | 0,95 ms | 8,2 KB |
-| `GET /api/roads` (bbox trung tâm Huế, zoom 14) | 200 | 107,7 ms | 105,52 ms | 2.327,4 KB |
-| `GET /api/pois` (toàn bộ 2.067 điểm) | 200 | 41,1 ms | 39,41 ms | 1.039,3 KB |
-| `GET /api/companies` (toàn bộ 343 DN) | 200 | 8,0 ms | 6,95 ms | 193,6 KB |
-| `GET /api/population` | 200 | 7,3 ms | 6,46 ms | 13,0 KB |
-| `GET /api/statistics` | 200 | 15,6 ms | 14,67 ms | 13,1 KB |
-| `GET /api/statistics/wards/19789` | 200 | 3,6 ms | 2,68 ms | 2,1 KB |
-| `GET /api/analysis/business-concentration` | 200 | 3,5 ms | 2,68 ms | 10,3 KB |
-| `GET /api/analysis/competitors?business_type=cafe` | 200 | 33,1 ms | 32,11 ms | 303,4 KB |
-| `GET /api/analysis/radius` (1 km trung tâm Huế) | 200 | 25,6 ms | 24,47 ms | 69,8 KB |
-| `GET /api/analysis/market-potential` (40 polygon) | 200 | 285,1 ms | 282,62 ms | 2.928,2 KB |
-| `GET /api/search?q=Thuan+Hoa` | 200 | 5,4 ms | 4,25 ms | 5,9 KB |
+| `GET /api/wards` | 2.993.240 / 586,03 | 754.147 (**-74,8%**) | 202.218 (**-93,2% so baseline**) | 59,48 / 154,89 |
+| `GET /api/analysis/market-potential?business_type=cafe` | 3.020.281 / 509,97 | 35.967 (**-98,8%**) | 4.889 (**-99,8% so baseline**) | 95,42 / 85,63 |
 
-**Nhận xét hiệu năng:**
-- Toàn bộ truy vấn không gian (STRtree R-tree cho `bbox` đường giao thông và `radius` UTM 48N) đều phản hồi dưới **110 ms**, riêng truy vấn phân tích bán kính 1 km chỉ mất **24,47 ms**!
-- Các truy vấn bảng biểu, KPI và tìm kiếm hợp nhất đều dưới **15 ms**.
-- Frontend biên dịch TypeScript & Vite production build (`tsc -b && vite build`) thành công trong **448 ms** với `0` lỗi kiểu dữ liệu.
+`X-Process-Time-Ms` và `Content-Encoding: gzip` được xác nhận trực tiếp. `/api/wards` serialize polygon đã giản lược tolerance 5 m; geometry gốc vẫn dùng cho phép tính không gian. Market Potential chỉ trả rankings/methodology, không gửi polygon lặp.
 
----
+**Giới hạn so sánh:** stack mới dùng PostGIS volume sạch (chưa nạp bảng) nên chạy GeoJSON + STRtree. Baseline là container cũ; khác engine và trạng thái cache nên server time chỉ là phép đo mẫu, không phải cam kết cải thiện cố định.
 
-## 3. Kiểm thử chức năng End-to-End trên trình duyệt (`http://localhost:5173`)
+## 3. Bundle và kiểm tra trình duyệt
 
-| Hạng mục kiểm thử | Kết quả kiểm chứng trực tiếp | Trạng thái |
-|---|---|---|
-| Khởi tạo bản đồ WeMap GL JS SDK (`wemap-gl-js@0.0.4`) | Tự động căn khung Thành phố Huế, hiển thị thanh công cụ Zoom/La bàn/Toàn màn hình/Thước tỷ lệ | **PASS** |
-| Bật/tắt độc lập 6 lớp dữ liệu & điều chỉnh độ mờ | Cả 6 lớp bật/tắt mượt mà; lớp giao thông tải 29.234 tuyến theo viewport bbox kèm lọc 7 cấp đường | **PASS** |
-| Choropleth dân số & thanh Legend động | Chuyển đổi qua lại giữa *Mật độ (người/km²)* và *Tổng dân số*, Legend cập nhật ngưỡng màu tương ứng | **PASS** |
-| Marker Clustering cho POI & Doanh nghiệp | Cụm cluster xanh (POI) và cam (Doanh nghiệp) hiển thị số lượng điểm rõ nét bên trong cụm, click để phóng to | **PASS** |
-| Tìm kiếm địa điểm & chọn xã/phường | Gõ `"Thuận Hóa"` → chọn `"Phường Thuận Hóa"` → bản đồ tự động `flyTo`, viền cam nổi bật, toàn bộ KPI & biểu đồ Right Sidebar cập nhật sang Phường Thuận Hóa (`98.923` dân, `740` POI, `161` DN) và khôi phục toàn tỉnh khi bấm `"Toàn tỉnh"` | **PASS** |
-| Phân tích đối thủ cạnh tranh | Ngành *Quán cà phê & Trà sữa* hiển thị `791` đối thủ trên `30/40` xã/phường cùng bảng xếp hạng mật độ | **PASS** |
-| Phân tích theo bán kính | Click bản đồ vẽ vòng tròn nét đứt UTM 48N (1 km), thống kê dân số ước tính, POI, đối thủ và hiển thị cảnh báo phân biệt bán kính đường chim bay với khoảng cách mạng lưới đường | **PASS** |
-| Đánh giá tiềm năng thị trường | Hiển thị Choropleth điểm 0–100, 5 thanh trượt trọng số tự chuẩn hóa, cảnh báo phương pháp heuristic và bảng xếp hạng 40 xã/phường (`#1 Phường Thuận Hóa: 80.0`) | **PASS** |
+Tổng JS + CSS build hiện tại là **2.701.348 bytes**, so với baseline **2.687.368 bytes** (tăng khoảng **0,5%**). Code splitting tách panel phân tích khỏi app chính nhưng không làm giảm tổng kích thước.
 
-### Các lỗi UI/Runtime phát hiện trong quá trình kiểm thử và đã khắc phục
-1. **Thiếu thuộc tính `glyphs` trong style raster fallback**: Gây lỗi console `use of "text-field" requires a style "glyphs" property`, khiến số đếm trong cluster không hiển thị → **Đã bổ sung `glyphs` + `text-font: ['Open Sans Semibold']` + `text-halo-color`**, xác nhận 0 lỗi glyphs và số đếm hiển thị rõ trên cả hai lớp cluster.
-2. **Watermark trên tile nền Carto & DNS OSM trên môi trường sandbox**: Tile Carto yêu cầu API key → **Đã chuyển bản đồ nền mặc định fallback sang Esri World Light Gray / Esri World Street Map / Esri Imagery** (không watermark, sắc nét cho dữ liệu GIS chuyên đề).
-3. **Chú giải bản đồ chạm nhẹ thước tỷ lệ góc dưới trái**: Đã nâng vị trí `MapLegend` lên `bottom-20` để tách biệt hoàn toàn với `ScaleControl`.
-4. **Dropdown tìm kiếm tự mở lại sau khi chọn kết quả**: Đã bổ sung `skipNextFetchRef` trong `Header.tsx` để đóng dropdown dứt khoát sau khi chọn.
+| Chunk | Raw | Gzip ước tính | Cách tải |
+|---|---:|---:|---|
+| App chính | 248,07 KB | 79,14 KB | Tải ban đầu |
+| RightAnalytics | 447,85 KB | 124,83 KB | Tải khi mở panel |
+| WeMapCanvas | 1.873,76 KB | 504,54 KB | Tải cho bản đồ tương tác |
+
+Vite vẫn cảnh báo chunk bản đồ lớn hơn 500 KB sau minify. API phân tích không được gọi ở lần tải đầu trên mobile; chỉ gọi khi mở tab/mode liên quan.
+
+Kiểm tra thủ công trên production Docker `http://localhost:15174`, viewport **390 × 844**:
+- Không tràn ngang (`scrollWidth = 390`); header cao 56 px và không bị sheet che.
+- Drawer lớp dữ liệu và bottom sheet phân tích hoạt động; bản đồ vẫn nhận click khi sheet mở.
+- Camera mặc định tập trung vùng đô thị Huế (zoom `10.6`, thước tỷ lệ khoảng `3 km`) thay vì fit toàn tỉnh; thao tác reset vẫn fit ranh giới tỉnh. Tăng tương phản màu mật độ và ranh giới xã/phường.
+- Map style đã được kiểm tra trực tiếp: nguồn có 40 xã/phường và 2.067 POI; lớp mật độ, ranh giới và cụm POI/doanh nghiệp được tạo và render trên viewport.
+- So sánh hai điểm đã gọi radius API thành công, hiển thị dân số ước tính, đối thủ và POI cho mỗi điểm.
+- Print media hiển thị báo cáo với 3 dòng KPI và ẩn phần giao diện thường. Chưa tạo/lưu PDF; thao tác cuối là hộp thoại in của trình duyệt.
+
+## 4. Docker Compose sạch, CORS và static assets
+
+Chạy stack cô lập với volume PostGIS mới trên các cổng frontend `15174`, API `18001`, PostGIS `15433`. Backend log xác nhận:
+
+```text
+PostGIS unavailable or not populated (PostGIS tables contain no data: provinces, wards, roads, pois, companies); falling back to GeoJSON at /app/data/processed.
+[Hue Market Research GIS] Spatial store loaded in 3013 ms (Local GeoJSON + Shapely STRtree (R-tree)) — 40 wards, 29,234 roads, 2,067 POIs, 343 companies.
+```
+
+Kiểm tra thực tế: `/api/health` trả `200` và báo `Local GeoJSON + Shapely STRtree`; CORS trả `Access-Control-Allow-Origin: http://localhost:15174`; API và JS static có `Content-Encoding: gzip`. Glyph `/fonts/Noto%20Sans%20Regular/0-255.pbf` trả `200`, `application/x-protobuf`, `Content-Encoding: gzip`, cache một năm. Production browser load được dữ liệu và API; không có API failure trong kiểm tra so sánh hai điểm.
+
+Không ghi nhận cold page-load timing làm con số so sánh: browser cache và tile/font bên thứ ba làm phép đo không ổn định. Lần đo cũ 470 ms cũng bị CORS nên không phải baseline tải dữ liệu hợp lệ. GitHub Actions workflow đã thêm; chưa kích hoạt workflow trên remote GitHub.

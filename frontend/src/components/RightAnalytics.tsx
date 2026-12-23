@@ -24,6 +24,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { AnalysisMode } from '../types/gis';
+import { SiteComparison, type ComparisonSite } from './SiteComparison';
 
 const CHART_COLORS = [
   '#1D4ED8', '#0284C7', '#0D9488', '#16A34A', '#D97706',
@@ -41,6 +42,13 @@ const BUSINESS_TYPES = [
 ];
 
 const RADIUS_PRESETS = [500, 1000, 2000, 5000];
+const POTENTIAL_WEIGHT_LABELS: Record<string, string> = {
+  pop_density: 'Mật độ dân số',
+  poi_density: 'Mật độ POI',
+  low_competition: 'Cạnh tranh thấp',
+  road_access: 'Tiếp cận đường',
+  business_activity: 'Hoạt động doanh nghiệp',
+};
 
 interface RightAnalyticsProps {
   activeTab: 'stats' | 'analysis' | 'rankings';
@@ -61,6 +69,13 @@ interface RightAnalyticsProps {
   onChangeRadiusM: (r: number) => void;
   radiusResult: any;
   radiusLoading: boolean;
+  siteComparisonMode: boolean;
+  comparisonSites: ComparisonSite[];
+  comparisonData: Record<string, { result?: any; loading?: boolean; error?: string }>;
+  onStartSiteComparison: () => void;
+  onRemoveComparisonSite: (id: string) => void;
+  onClearComparisonSites: () => void;
+  onExportComparisonPdf: () => void;
   // Market potential
   potentialWeights: {
     w_pop_density: number;
@@ -94,6 +109,13 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   onChangeRadiusM,
   radiusResult,
   radiusLoading,
+  siteComparisonMode,
+  comparisonSites,
+  comparisonData,
+  onStartSiteComparison,
+  onRemoveComparisonSite,
+  onClearComparisonSites,
+  onExportComparisonPdf,
   potentialWeights,
   onChangePotentialWeight,
   potentialResult,
@@ -124,7 +146,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   }));
 
   return (
-    <aside className="w-[375px] bg-white border-l border-slate-200 flex flex-col h-full shrink-0 z-20">
+    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col border-l border-slate-200 bg-white lg:w-[375px]">
       {/* Top Tabs */}
       <div className="grid grid-cols-3 border-b border-slate-200 bg-slate-50/70">
         <button
@@ -163,7 +185,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto gis-scroll p-3.5 space-y-4">
+      <div className="min-h-0 flex-1 overflow-y-auto gis-scroll p-3.5 space-y-4">
         {/* ================= TAB 1: MARKET STATISTICS ================= */}
         {activeTab === 'stats' && (
           <>
@@ -260,7 +282,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     <BarChart data={topPopWards} layout="vertical" margin={{ top: 2, right: 12, left: 4, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
-                      <YAxis dataKey="shortLabel" type="category" width={76} tick={{ fontSize: 10, fill: '#334155' }} />
+                      <YAxis dataKey="shortLabel" type="category" width={145} interval={0} tick={{ fontSize: 10, fill: '#334155' }} />
                       <Tooltip
                         formatter={(val: any) => [Number(val).toLocaleString('vi-VN') + ' người', 'Dân số']}
                         contentStyle={{ fontSize: 11, borderRadius: 8 }}
@@ -287,7 +309,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     <BarChart data={poiChartData} layout="vertical" margin={{ top: 2, right: 12, left: 4, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} />
-                      <YAxis dataKey="category_vi" type="category" width={112} tick={{ fontSize: 10, fill: '#334155' }} />
+                      <YAxis dataKey="category_vi" type="category" width={200} interval={0} tick={{ fontSize: 10, fill: '#334155' }} />
                       <Tooltip
                         formatter={(val: any) => [Number(val).toLocaleString('vi-VN') + ' điểm', 'Số lượng']}
                         contentStyle={{ fontSize: 11, borderRadius: 8 }}
@@ -318,7 +340,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     <BarChart data={compIndustryData} layout="vertical" margin={{ top: 2, right: 12, left: 4, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} />
-                      <YAxis dataKey="industry" type="category" width={120} tick={{ fontSize: 10, fill: '#334155' }} />
+                      <YAxis dataKey="industry" type="category" width={220} interval={0} tick={{ fontSize: 10, fill: '#334155' }} />
                       <Tooltip
                         formatter={(val: any) => [Number(val).toLocaleString('vi-VN') + ' cơ sở', 'Số lượng']}
                         contentStyle={{ fontSize: 11, borderRadius: 8 }}
@@ -341,7 +363,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     <BarChart data={compByWardData} layout="vertical" margin={{ top: 2, right: 12, left: 4, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} />
-                      <YAxis dataKey="shortLabel" type="category" width={76} tick={{ fontSize: 10, fill: '#334155' }} />
+                      <YAxis dataKey="shortLabel" type="category" width={145} interval={0} tick={{ fontSize: 10, fill: '#334155' }} />
                       <Tooltip
                         formatter={(val: any) => [Number(val).toLocaleString('vi-VN') + ' DN', 'Doanh nghiệp']}
                         contentStyle={{ fontSize: 11, borderRadius: 8 }}
@@ -359,7 +381,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {activeTab === 'analysis' && (
           <div className="space-y-4">
             {/* Analysis Tool Selector */}
-            <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
               <button
                 onClick={() => onChangeAnalysisMode('competitors')}
                 className={`py-1.5 px-2 rounded-md text-[11px] font-medium flex items-center justify-center gap-1 transition-colors ${
@@ -372,11 +394,20 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
               <button
                 onClick={() => onChangeAnalysisMode('radius')}
                 className={`py-1.5 px-2 rounded-md text-[11px] font-medium flex items-center justify-center gap-1 transition-colors ${
-                  analysisMode === 'radius' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600'
+                  analysisMode === 'radius' && !siteComparisonMode ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600'
                 }`}
               >
                 <Crosshair className="w-3 h-3" />
                 Bán kính
+              </button>
+              <button
+                onClick={onStartSiteComparison}
+                className={`py-1.5 px-1 rounded-md text-[10px] font-medium flex items-center justify-center gap-1 transition-colors ${
+                  siteComparisonMode ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                <MapPin className="w-3 h-3" />
+                So sánh
               </button>
               <button
                 onClick={() => onChangeAnalysisMode('potential')}
@@ -495,13 +526,25 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </div>
                 </div>
 
-                {radiusLoading && (
+                {siteComparisonMode && (
+                  <SiteComparison
+                    sites={comparisonSites}
+                    data={comparisonData}
+                    radiusM={radiusM}
+                    businessLabel={BUSINESS_TYPES.find((item) => item.key === businessType)?.label || businessType}
+                    onRemoveSite={onRemoveComparisonSite}
+                    onClear={onClearComparisonSites}
+                    onExportPdf={onExportComparisonPdf}
+                  />
+                )}
+
+                {!siteComparisonMode && radiusLoading && (
                   <div className="p-4 text-xs text-center text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
                     Đang truy vấn không gian trong bán kính {radiusM}m...
                   </div>
                 )}
 
-                {!radiusLoading && !radiusResult && (
+                {!siteComparisonMode && !radiusLoading && !radiusResult && (
                   <div className="p-4 text-xs text-slate-600 bg-amber-50/70 border border-amber-200 rounded-lg space-y-1">
                     <div className="font-semibold text-amber-900">Chọn vị trí trên bản đồ</div>
                     <p>
@@ -510,7 +553,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </div>
                 )}
 
-                {!radiusLoading && radiusResult && (
+                {!siteComparisonMode && !radiusLoading && radiusResult && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-2 tabular-nums">
                       <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
@@ -624,6 +667,93 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                       </p>
                     </div>
 
+                    {(() => {
+                      const threshold = potentialResult.methodology.low_poi_count_threshold ?? 5;
+                      const sparseWards = potentialResult.rankings.filter(
+                        (ward: any) => !ward.poi_data_sufficient,
+                      );
+                      const sensitivity = potentialResult.sensitivity_analysis;
+                      const scenarios = sensitivity?.scenarios || [];
+
+                      return (
+                        <>
+                          <div className="rounded-lg border border-orange-200 bg-orange-50/70 p-2.5 space-y-1.5">
+                            <div className="text-[11px] font-semibold text-orange-950">
+                              Thiếu dữ liệu POI: {sparseWards.length}/40 xã/phường
+                            </div>
+                            <p className="text-[10px] leading-relaxed text-orange-900">
+                              Dưới {threshold} POI; điểm cạnh tranh được đặt trung tính ở 50, không suy ra rằng ít POI đồng nghĩa với ít đối thủ.
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {sparseWards.map((ward: any) => (
+                                <span
+                                  key={ward.ward_code}
+                                  className="rounded border border-orange-200 bg-white px-1.5 py-0.5 text-[10px] text-orange-900"
+                                  title={`${ward.poi_count} POI`}
+                                >
+                                  {ward.ward_name} ({ward.poi_count})
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          {scenarios.length > 0 && (
+                            <div className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
+                              <div className="text-[11px] font-semibold text-slate-800">
+                                Độ nhạy Top 10 khi đổi trọng số ±20%
+                              </div>
+                              <p className="text-[10px] text-slate-500">
+                                Giữ các trọng số khác, sau đó chuẩn hóa lại tổng về 100%.
+                              </p>
+                              <div className="max-h-56 overflow-y-auto">
+                                <table className="w-full text-[10px]">
+                                  <thead className="sticky top-0 bg-slate-50 text-slate-600">
+                                    <tr>
+                                      <th className="px-1 py-1 text-left font-medium">Tiêu chí</th>
+                                      <th className="px-1 py-1 text-right font-medium">Đổi</th>
+                                      <th className="px-1 py-1 text-right font-medium">Giữ</th>
+                                      <th className="px-1 py-1 text-left font-medium">Vào / ra</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {scenarios.map((scenario: any, index: number) => {
+                                      const changes = [
+                                        ...(scenario.entered_top_10 || []).map(
+                                          (ward: any) => `+${ward.ward_name}`,
+                                        ),
+                                        ...(scenario.left_top_10 || []).map(
+                                          (ward: any) => `−${ward.ward_name}`,
+                                        ),
+                                      ];
+                                      return (
+                                        <tr key={`${scenario.weight}-${scenario.change_pct}-${index}`}>
+                                          <td className="px-1 py-1 text-slate-700">
+                                            {POTENTIAL_WEIGHT_LABELS[scenario.weight] || scenario.weight}
+                                          </td>
+                                          <td className="px-1 py-1 text-right tabular-nums">
+                                            {scenario.change_pct > 0 ? '+' : ''}{scenario.change_pct}%
+                                          </td>
+                                          <td className="px-1 py-1 text-right tabular-nums">
+                                            {scenario.top_10_overlap_count}/10
+                                          </td>
+                                          <td
+                                            className="max-w-32 truncate px-1 py-1 text-slate-600"
+                                            title={changes.join(' · ') || 'Không đổi'}
+                                          >
+                                            {changes.join(' · ') || 'Không đổi'}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+
                     <div className="border border-slate-200 rounded-lg overflow-hidden">
                       <table className="w-full text-[11px]">
                         <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
@@ -642,7 +772,17 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                               className="hover:bg-slate-50 cursor-pointer"
                             >
                               <td className="py-1.5 px-2 text-slate-500">{r.rank}</td>
-                              <td className="py-1.5 px-2 font-medium text-slate-800">{r.ward_name}</td>
+                              <td className="py-1.5 px-2 font-medium text-slate-800">
+                                {r.ward_name}
+                                {!r.poi_data_sufficient && (
+                                  <span
+                                    className="ml-1 rounded bg-orange-100 px-1 py-0.5 text-[9px] font-semibold text-orange-800"
+                                    title={`Thiếu dữ liệu: ${r.poi_count} POI`}
+                                  >
+                                    Thiếu dữ liệu
+                                  </span>
+                                )}
+                              </td>
                               <td className="py-1.5 px-2 text-right font-bold text-emerald-800">
                                 {r.market_potential_score.toFixed(1)}
                               </td>

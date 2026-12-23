@@ -12,7 +12,12 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
-from config import PROCESSED_DIR, RAW_BOUNDARIES_DIR, RAW_OSM_DIR
+from config import (
+    LOW_POI_COUNT_THRESHOLD,
+    PROCESSED_DIR,
+    RAW_BOUNDARIES_DIR,
+    RAW_OSM_DIR,
+)
 
 STAGING_DIR = PROCESSED_DIR / "_staging"
 
@@ -78,6 +83,9 @@ def main():
     road_km_by_ward = compute_road_length_per_ward(roads_gdf, wards_gdf)
 
     wards_gdf["poi_count"] = wards_gdf["ward_code"].map(lambda c: int(poi_counts.get(c, 0)))
+    wards_gdf["poi_data_sufficient"] = (
+        wards_gdf["poi_count"] >= LOW_POI_COUNT_THRESHOLD
+    )
     wards_gdf["company_count"] = wards_gdf["ward_code"].map(lambda c: int(comp_counts.get(c, 0)))
     wards_gdf["road_length_km"] = wards_gdf["ward_code"].map(lambda c: float(road_km_by_ward.get(c, 0.0)))
     wards_gdf["road_density_km_per_km2"] = (
@@ -119,6 +127,13 @@ def main():
     geocode_report = json.loads((STAGING_DIR / "geocoding_report.json").read_text(encoding="utf-8"))
     bnd_manifest = json.loads((RAW_BOUNDARIES_DIR / "collection_manifest.json").read_text(encoding="utf-8"))
     osm_manifest = json.loads((RAW_OSM_DIR / "osm_manifest.json").read_text(encoding="utf-8"))
+    poi_osm_ids = set(
+        zip(pois_joined["osm_type"].astype(str), pois_joined["osm_id"].astype(str))
+    )
+    company_osm_ids = set(
+        zip(comp_joined["osm_type"].astype(str), comp_joined["osm_id"].astype(str))
+    )
+    cross_layer_osm_overlap = poi_osm_ids & company_osm_ids
 
     checks = {
         "ward_count_equals_40": len(wards_gdf) == 40,
@@ -146,6 +161,29 @@ def main():
         },
         "integrity_checks": checks,
         "all_checks_passed": all(checks.values()),
+        "cross_layer_osm_entities": {
+            "poi_company_overlap_count": len(cross_layer_osm_overlap),
+            "unique_entity_count": (
+                len(poi_osm_ids) + len(company_osm_ids) - len(cross_layer_osm_overlap)
+            ),
+            "identity_key": ["osm_type", "osm_id"],
+            "market_score_counting_policy": (
+                "Company entities that overlap POIs are excluded from the business-activity "
+                "score component; thematic layer records remain available separately."
+            ),
+        },
+        "poi_data_coverage": {
+            "minimum_poi_count_for_competition_score": LOW_POI_COUNT_THRESHOLD,
+            "wards_with_sufficient_poi_data": int(
+                wards_gdf["poi_data_sufficient"].sum()
+            ),
+            "wards_with_insufficient_poi_data": int(
+                (~wards_gdf["poi_data_sufficient"]).sum()
+            ),
+            "insufficient_data_ward_codes": wards_gdf.loc[
+                ~wards_gdf["poi_data_sufficient"], "ward_code"
+            ].astype(str).tolist(),
+        },
         "layers": {
             "layer_1_province": {
                 "source_url": bnd_manifest["sources"][0]["url"],

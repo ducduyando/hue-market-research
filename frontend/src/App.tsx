@@ -1,22 +1,35 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/Header';
-import { LeftSidebar } from './components/LeftSidebar';
-import { RightAnalytics } from './components/RightAnalytics';
-import { WeMapCanvas } from './components/WeMapCanvas';
 import { api } from './services/api';
 import type {
   AnalysisMode,
   FilterOptions,
   GeoJSONFeatureCollection,
   LayerVisibility,
+  WardProperties,
   PopulationMetric,
   SearchResultItem,
 } from './types/gis';
+import type { ComparisonSite } from './components/SiteComparison';
 import { BASEMAP_OPTIONS, ROAD_CLASSES } from './utils/wemapStyles';
+import { attachPotentialScores } from './utils/marketPotential';
+
+const LeftSidebar = lazy(() =>
+  import('./components/LeftSidebar').then((module) => ({ default: module.LeftSidebar })),
+);
+const RightAnalytics = lazy(() =>
+  import('./components/RightAnalytics').then((module) => ({ default: module.RightAnalytics })),
+);
+const WeMapCanvas = lazy(() =>
+  import('./components/WeMapCanvas').then((module) => ({ default: module.WeMapCanvas })),
+);
 
 export function App() {
   const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [rightOpen, setRightOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1180 : true));
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false),
+  );
   const [rightTab, setRightTab] = useState<'stats' | 'analysis' | 'rankings'>('stats');
   const [analysisMode, setAnalysisMode] = useState<AnalysisMode>('explore');
   const [basemapId, setBasemapId] = useState(BASEMAP_OPTIONS[0].id);
@@ -33,7 +46,7 @@ export function App() {
 
   const [layerOpacity, setLayerOpacity] = useState({
     wards: 0.22,
-    population: 0.58,
+    population: 0.72,
     roads: 0.85,
   });
 
@@ -50,7 +63,7 @@ export function App() {
 
   // Core GeoJSON datasets
   const [provinceData, setProvinceData] = useState<GeoJSONFeatureCollection | null>(null);
-  const [wardsData, setWardsData] = useState<GeoJSONFeatureCollection | null>(null);
+  const [wardsData, setWardsData] = useState<GeoJSONFeatureCollection<WardProperties> | null>(null);
   const [roadsData, setRoadsData] = useState<GeoJSONFeatureCollection | null>(null);
   const [poisData, setPoisData] = useState<GeoJSONFeatureCollection | null>(null);
   const [companiesData, setCompaniesData] = useState<GeoJSONFeatureCollection | null>(null);
@@ -78,30 +91,69 @@ export function App() {
     w_business_activity: 10,
   });
   const [potentialResult, setPotentialResult] = useState<any>(null);
+  const [siteComparisonMode, setSiteComparisonMode] = useState(false);
+  const [comparisonSites, setComparisonSites] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
+  const [comparisonData, setComparisonData] = useState<Record<string, { result?: any; loading?: boolean; error?: string }>>({});
+
+  const potentialMapData = useMemo(() => {
+    if (!wardsData || !potentialResult?.rankings) return null;
+    return attachPotentialScores(wardsData, potentialResult.rankings);
+  }, [potentialResult, wardsData]);
+
+  const comparisonSitesData = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: comparisonSites.map((site, index) => ({
+        type: 'Feature' as const,
+        id: site.id,
+        properties: { label: site.label, order: index + 1 },
+        geometry: { type: 'Point' as const, coordinates: [site.lon, site.lat] },
+      })),
+    }),
+    [comparisonSites],
+  );
+  const isSiteComparisonActive = siteComparisonMode
+    && rightOpen
+    && rightTab === 'analysis'
+    && analysisMode === 'radius';
 
   // Map navigation state
   const [flyToTarget, setFlyToTarget] = useState<{ lon: number; lat: number; zoom?: number; ts: number } | null>(null);
   const [resetExtentSignal, setResetExtentSignal] = useState(0);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const roadRequestIdRef = useRef(0);
+  const comparisonSiteCounterRef = useRef(0);
   const viewportRef = useRef<{ bbox: string; zoom: number }>({
     bbox: '107.0,16.0,108.2,16.75',
     zoom: 10.2,
   });
 
-  // 1. Initial load of core layers & analytics
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const updateViewport = () => {
+      setIsMobileViewport(mediaQuery.matches);
+      if (mediaQuery.matches) {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
+    };
+    updateViewport();
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
+
+  // 1. Initial load of core layers & statistics
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [prov, wards, filters, stats, pop, conc, dq] = await Promise.all([
+        const [prov, wards, filters, stats, pop] = await Promise.all([
           api.getProvince(),
           api.getWards(),
           api.getFilterOptions(),
           api.getStatistics(),
           api.getPopulation(),
-          api.getBusinessConcentration(),
-          api.getDataQuality(),
         ]);
         if (!active) return;
         setProvinceData(prov);
@@ -109,8 +161,6 @@ export function App() {
         setFilterOptions(filters);
         setProvinceStats(stats);
         setPopulationList(pop.items || []);
-        setBusinessConcentration(conc);
-        setDataQuality(dq);
       } catch (err: any) {
         if (active) setErrorBanner(`Không thể kết nối Backend API: ${err?.message || err}`);
       }
@@ -119,6 +169,23 @@ export function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!rightOpen || rightTab !== 'rankings' || (businessConcentration && dataQuality)) return;
+    let active = true;
+    Promise.all([api.getBusinessConcentration(), api.getDataQuality()])
+      .then(([concentration, quality]) => {
+        if (!active) return;
+        setBusinessConcentration(concentration);
+        setDataQuality(quality);
+      })
+      .catch((err) => {
+        if (active) setErrorBanner(`Không thể tải dữ liệu xếp hạng: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [businessConcentration, dataQuality, rightOpen, rightTab]);
 
   // 2. Fetch filtered POIs
   useEffect(() => {
@@ -159,17 +226,35 @@ export function App() {
   // 4. Fetch viewport-scoped Roads when road layer is enabled
   const fetchRoadsForViewport = useCallback(
     async (bbox: string, zoom: number) => {
+      const requestId = ++roadRequestIdRef.current;
       if (!layers.roads || enabledRoadClasses.length === 0) return;
       try {
-        const res = await api.getRoads({
+        const allRoadClassesEnabled = ROAD_CLASSES.every((roadClass) =>
+          enabledRoadClasses.includes(roadClass.key)
+        );
+        const params = {
           bbox,
           zoom,
-          road_class: enabledRoadClasses.join(','),
-          page_size: 6000,
-        });
-        setRoadsData(res);
-      } catch {
-        // ignore transient viewport cancellations
+          road_class: allRoadClassesEnabled ? undefined : enabledRoadClasses.join(','),
+          page_size: 20000,
+        };
+        const firstPage = await api.getRoads({ ...params, page: 1 });
+        const totalPages =
+          firstPage.meta?.total_pages ??
+          Math.ceil((firstPage.meta?.total ?? firstPage.features.length) / params.page_size);
+        const remainingPages = await Promise.all(
+          Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
+            api.getRoads({ ...params, page: index + 2 })
+          )
+        );
+        if (requestId !== roadRequestIdRef.current) return;
+
+        const features = [firstPage, ...remainingPages].flatMap((page) => page.features);
+        setRoadsData({ ...firstPage, features });
+      } catch (err) {
+        if (requestId === roadRequestIdRef.current) {
+          setErrorBanner(`Không thể tải lớp đường: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
     },
     [layers.roads, enabledRoadClasses]
@@ -211,6 +296,7 @@ export function App() {
 
   // 6. Competitor analysis
   useEffect(() => {
+    if (!rightOpen || rightTab !== 'analysis' || !['competitors', 'explore'].includes(analysisMode)) return;
     let active = true;
     api
       .getCompetitors(businessType, selectedWardCode || undefined)
@@ -221,11 +307,17 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [businessType, selectedWardCode]);
+  }, [analysisMode, businessType, rightOpen, rightTab, selectedWardCode]);
 
   // 7. Radius analysis when center or radius changes
   useEffect(() => {
-    if (!radiusCenter) return;
+    if (
+      !rightOpen
+      || rightTab !== 'analysis'
+      || analysisMode !== 'radius'
+      || siteComparisonMode
+      || !radiusCenter
+    ) return;
     let active = true;
     setRadiusLoading(true);
     api
@@ -240,10 +332,11 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [radiusCenter, radiusM, businessType]);
+  }, [analysisMode, businessType, radiusCenter, radiusM, rightOpen, rightTab, siteComparisonMode]);
 
-  // 8. Market Potential Score when weights or businessType changes
+  // 8. Market Potential Score only while its analysis panel is visible
   useEffect(() => {
+    if (!rightOpen || rightTab !== 'analysis' || analysisMode !== 'potential') return;
     let active = true;
     const timer = setTimeout(() => {
       api
@@ -257,7 +350,31 @@ export function App() {
       active = false;
       clearTimeout(timer);
     };
-  }, [businessType, potentialWeights]);
+  }, [analysisMode, businessType, potentialWeights, rightOpen, rightTab]);
+
+  useEffect(() => {
+    if (!isSiteComparisonActive || comparisonSites.length < 2) return;
+    let active = true;
+    setComparisonData((current) => ({
+      ...current,
+      ...Object.fromEntries(comparisonSites.map((site) => [site.id, { ...current[site.id], loading: true, error: undefined }])),
+    }));
+    Promise.all(
+      comparisonSites.map(async (site) => {
+        try {
+          const result = await api.getRadiusAnalysis(site.lat, site.lon, radiusM, businessType);
+          return [site.id, { result, loading: false }] as const;
+        } catch (err) {
+          return [site.id, { loading: false, error: err instanceof Error ? err.message : String(err) }] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (active) setComparisonData((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [businessType, comparisonSites, isSiteComparisonActive, radiusM]);
 
   // UI Handlers
   const handleToggleLayer = (key: keyof LayerVisibility) => {
@@ -286,15 +403,65 @@ export function App() {
     setSelectedIndustry('');
     setRadiusCenter(null);
     setRadiusResult(null);
+    setSiteComparisonMode(false);
+    handleClearComparisonSites();
     setAnalysisMode('explore');
   };
 
   const handleChangeMode = (mode: AnalysisMode) => {
+    setSiteComparisonMode(false);
     setAnalysisMode(mode);
     if (mode !== 'explore') {
+      if (isMobileViewport) setLeftOpen(false);
       setRightOpen(true);
       setRightTab('analysis');
     }
+  };
+
+  const handleStartSiteComparison = () => {
+    setSiteComparisonMode(true);
+    setAnalysisMode('radius');
+    setRightTab('analysis');
+    setRightOpen(true);
+    if (isMobileViewport) setLeftOpen(false);
+  };
+
+  const handlePickRadiusCenter = (lat: number, lon: number) => {
+    if (!siteComparisonMode) {
+      setRadiusCenter({ lat, lon });
+      return;
+    }
+    if (!isSiteComparisonActive) return;
+    if (comparisonSites.length >= 3) return;
+    const id = `site-${comparisonSiteCounterRef.current++}`;
+    setComparisonSites((current) => current.length >= 3
+      ? current
+      : [...current, { id, label: String.fromCharCode(65 + current.length), lat, lon }]);
+  };
+
+  const handleRemoveComparisonSite = (id: string) => {
+    setComparisonSites((current) => current
+      .filter((site) => site.id !== id)
+      .map((site, index) => ({ ...site, label: String.fromCharCode(65 + index) })));
+    setComparisonData((current) => {
+      const { [id]: removed, ...remaining } = current;
+      return remaining;
+    });
+  };
+
+  const handleClearComparisonSites = () => {
+    setComparisonSites([]);
+    setComparisonData({});
+  };
+
+  const handleToggleLeft = () => {
+    if (isMobileViewport) setRightOpen(false);
+    setLeftOpen((current) => !current);
+  };
+
+  const handleToggleRight = () => {
+    if (isMobileViewport) setLeftOpen(false);
+    setRightOpen((current) => !current);
   };
 
   const handleSelectSearchResult = (item: SearchResultItem) => {
@@ -330,9 +497,9 @@ export function App() {
         onChangeBasemap={setBasemapId}
         onSelectSearchResult={handleSelectSearchResult}
         leftOpen={leftOpen}
-        onToggleLeft={() => setLeftOpen((v) => !v)}
+        onToggleLeft={handleToggleLeft}
         rightOpen={rightOpen}
-        onToggleRight={() => setRightOpen((v) => !v)}
+        onToggleRight={handleToggleRight}
         onResetExtent={() => setResetExtentSignal((n) => n + 1)}
       />
 
@@ -345,88 +512,128 @@ export function App() {
         </div>
       )}
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {leftOpen && (
-          <LeftSidebar
-            layers={layers}
-            onToggleLayer={handleToggleLayer}
-            layerOpacity={layerOpacity}
-            onChangeOpacity={handleChangeOpacity}
-            populationMetric={populationMetric}
-            onChangePopulationMetric={setPopulationMetric}
-            enabledRoadClasses={enabledRoadClasses}
-            onToggleRoadClass={handleToggleRoadClass}
-            filterOptions={filterOptions}
-            selectedWardCode={selectedWardCode}
-            onSelectWardCode={(code) => {
-              if (!code) setSelectedWardCode('');
-              else handleSelectWard(code);
+      <div className="relative flex-1 flex min-h-0 overflow-hidden">
+        {isMobileViewport && leftOpen && (
+          <button
+            type="button"
+            aria-label="Đóng bảng bên"
+            onClick={() => {
+              setLeftOpen(false);
+              setRightOpen(false);
             }}
-            selectedPoiCategories={selectedPoiCategories}
-            onTogglePoiCategory={handleTogglePoiCategory}
-            selectedIndustry={selectedIndustry}
-            onSelectIndustry={setSelectedIndustry}
-            onResetFilters={handleResetFilters}
-            counts={{
-              wards: provinceStats?.kpis?.ward_count || 40,
-              roads: provinceStats?.kpis?.total_roads || 0,
-              pois: poisData?.meta?.total ?? provinceStats?.kpis?.total_pois ?? 0,
-              companies: companiesData?.meta?.total ?? provinceStats?.kpis?.total_companies ?? 0,
-            }}
+            className="absolute inset-0 z-30 bg-slate-950/30"
           />
         )}
 
-        <WeMapCanvas
-          basemapId={basemapId}
-          layers={layers}
-          layerOpacity={layerOpacity}
-          populationMetric={populationMetric}
-          enabledRoadClasses={enabledRoadClasses}
-          analysisMode={analysisMode}
-          provinceData={provinceData}
-          wardsData={wardsData}
-          roadsData={roadsData}
-          poisData={poisData}
-          companiesData={companiesData}
-          competitorsData={competitorData?.geojson || null}
-          potentialData={potentialResult?.geojson || null}
-          radiusBufferData={radiusResult?.buffer_geojson || null}
-          radiusCenter={radiusCenter}
-          selectedWardCode={selectedWardCode}
-          onSelectWard={(code) => setSelectedWardCode(code)}
-          onPickRadiusCenter={(lat, lon) => setRadiusCenter({ lat, lon })}
-          onViewportChange={handleViewportChange}
-          flyToTarget={flyToTarget}
-          resetExtentSignal={resetExtentSignal}
-        />
+        {leftOpen && (
+          <div className={isMobileViewport
+            ? 'absolute bottom-0 left-0 top-0 z-40 w-[88vw] max-w-[340px] shadow-2xl'
+            : 'relative z-20 h-full shrink-0'}>
+            <Suspense fallback={<div className="h-full w-full bg-white" />}>
+              <LeftSidebar
+                layers={layers}
+                onToggleLayer={handleToggleLayer}
+                layerOpacity={layerOpacity}
+                onChangeOpacity={handleChangeOpacity}
+                populationMetric={populationMetric}
+                onChangePopulationMetric={setPopulationMetric}
+                enabledRoadClasses={enabledRoadClasses}
+                onToggleRoadClass={handleToggleRoadClass}
+                filterOptions={filterOptions}
+                selectedWardCode={selectedWardCode}
+                onSelectWardCode={(code) => {
+                  if (!code) setSelectedWardCode('');
+                  else handleSelectWard(code);
+                }}
+                selectedPoiCategories={selectedPoiCategories}
+                onTogglePoiCategory={handleTogglePoiCategory}
+                selectedIndustry={selectedIndustry}
+                onSelectIndustry={setSelectedIndustry}
+                onResetFilters={handleResetFilters}
+                counts={{
+                  wards: provinceStats?.kpis?.ward_count || 40,
+                  roads: provinceStats?.kpis?.total_roads || 0,
+                  pois: poisData?.meta?.total ?? provinceStats?.kpis?.total_pois ?? 0,
+                  companies: companiesData?.meta?.total ?? provinceStats?.kpis?.total_companies ?? 0,
+                }}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        <Suspense fallback={<div className="h-full min-w-0 flex-1 bg-slate-100" />}>
+          <WeMapCanvas
+            basemapId={basemapId}
+            layers={layers}
+            layerOpacity={layerOpacity}
+            populationMetric={populationMetric}
+            enabledRoadClasses={enabledRoadClasses}
+            analysisMode={analysisMode}
+            provinceData={provinceData}
+            wardsData={wardsData}
+            roadsData={roadsData}
+            poisData={poisData}
+            companiesData={companiesData}
+            competitorsData={competitorData?.geojson || null}
+            potentialData={potentialMapData}
+            radiusBufferData={siteComparisonMode ? null : radiusResult?.buffer_geojson || null}
+            radiusCenter={siteComparisonMode ? null : radiusCenter}
+            comparisonSites={comparisonSitesData}
+            siteComparisonMode={isSiteComparisonActive}
+            selectedWardCode={selectedWardCode}
+            onSelectWard={(code) => setSelectedWardCode(code)}
+            onPickRadiusCenter={handlePickRadiusCenter}
+            onViewportChange={handleViewportChange}
+            flyToTarget={flyToTarget}
+            resetExtentSignal={resetExtentSignal}
+          />
+        </Suspense>
 
         {rightOpen && (
-          <RightAnalytics
-            activeTab={rightTab}
-            onChangeTab={setRightTab}
-            analysisMode={analysisMode}
-            onChangeAnalysisMode={handleChangeMode}
-            provinceStats={provinceStats}
-            wardStats={wardStats}
-            selectedWardCode={selectedWardCode}
-            onClearSelectedWard={() => setSelectedWardCode('')}
-            onSelectWardFromTable={handleSelectWard}
-            businessType={businessType}
-            onChangeBusinessType={setBusinessType}
-            competitorData={competitorData}
-            radiusM={radiusM}
-            onChangeRadiusM={setRadiusM}
-            radiusResult={radiusResult}
-            radiusLoading={radiusLoading}
-            potentialWeights={potentialWeights}
-            onChangePotentialWeight={(k, v) =>
-              setPotentialWeights((prev) => ({ ...prev, [k]: v }))
-            }
-            potentialResult={potentialResult}
-            populationList={populationList}
-            businessConcentration={businessConcentration}
-            dataQuality={dataQuality}
-          />
+          <div className={isMobileViewport
+            ? 'absolute bottom-0 left-0 right-0 z-40 h-[45svh] max-h-[450px] overflow-hidden rounded-t-2xl shadow-2xl'
+            : 'relative z-20 h-full shrink-0'}>
+            <Suspense fallback={<div className="h-full w-full bg-white" />}>
+              <RightAnalytics
+                activeTab={rightTab}
+                onChangeTab={(tab) => {
+                  setRightTab(tab);
+                }}
+                analysisMode={analysisMode}
+                onChangeAnalysisMode={(mode) => {
+                  setSiteComparisonMode(false);
+                  handleChangeMode(mode);
+                }}
+                provinceStats={provinceStats}
+                wardStats={wardStats}
+                selectedWardCode={selectedWardCode}
+                onClearSelectedWard={() => setSelectedWardCode('')}
+                onSelectWardFromTable={handleSelectWard}
+                businessType={businessType}
+                onChangeBusinessType={setBusinessType}
+                competitorData={competitorData}
+                radiusM={radiusM}
+                onChangeRadiusM={setRadiusM}
+                radiusResult={radiusResult}
+                radiusLoading={radiusLoading}
+                siteComparisonMode={siteComparisonMode}
+                comparisonSites={comparisonSites}
+                comparisonData={comparisonData}
+                onStartSiteComparison={handleStartSiteComparison}
+                onRemoveComparisonSite={handleRemoveComparisonSite}
+                onClearComparisonSites={handleClearComparisonSites}
+                onExportComparisonPdf={() => window.print()}
+                potentialWeights={potentialWeights}
+                onChangePotentialWeight={(k, v) =>
+                  setPotentialWeights((prev) => ({ ...prev, [k]: v }))
+                }
+                potentialResult={potentialResult}
+                populationList={populationList}
+                businessConcentration={businessConcentration}
+                dataQuality={dataQuality}
+              />
+            </Suspense>
+          </div>
         )}
       </div>
     </div>

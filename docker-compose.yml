@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hue_gis_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-hue_market_research}
     ports:
-      - "5432:5432"
+      - "${POSTGIS_HOST_PORT:-5432}:5432"
     volumes:
       - postgis_data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
@@ -29,10 +29,11 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-hue_gis}:${POSTGRES_PASSWORD:-hue_gis_dev_password}@postgis:5432/${POSTGRES_DB:-hue_market_research}
+      PROCESSED_DATA_DIR: /app/data/processed
       WEMAP_API_KEY: ${WEMAP_API_KEY:-}
-      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+      CORS_ORIGINS: http://localhost:${FRONTEND_HOST_PORT:-5173},http://localhost:5173,http://localhost:3000
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_PORT:-8000}:8000"
     volumes:
       - ./data/processed:/app/data/processed:ro
 
@@ -42,13 +43,13 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_WEMAP_API_KEY: ${VITE_WEMAP_API_KEY:-}
-        VITE_API_BASE_URL: http://localhost:8000
+        VITE_API_BASE_URL: http://localhost:${BACKEND_HOST_PORT:-8000}
     container_name: hue_market_frontend
     restart: unless-stopped
     depends_on:
       - backend
     ports:
-      - "5173:80"
+      - "${FRONTEND_HOST_PORT:-5173}:80"
 
 volumes:
   postgis_data:
