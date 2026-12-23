@@ -18,7 +18,8 @@ Hệ thống **Market Research & Geographic Information System (WebGIS)** hoàn 
   - **Mức độ tập trung kinh doanh** (`DN/km²`, `DN/1.000 dân`, `POI/1.000 dân`).
   - **Phân tích đối thủ cạnh tranh** theo 7 loại hình kinh doanh (Quán cà phê, Nhà hàng, Cửa hàng tiện lợi, Nhà thuốc, Khách sạn, Ngân hàng, Giáo dục).
   - **Phân tích mặt bằng theo bán kính** (500m / 1km / 2km / 5km trên hệ quy chiếu UTM Zone 48N `EPSG:32648`, ước tính dân số nội suy diện tích, phân biệt rõ bán kính đường chim bay với khoảng cách mạng lưới đường).
-  - **Đánh giá tiềm năng thị trường (Market Potential Score)** — mô hình đa tiêu chí chuẩn hóa `log1p + Min-Max`, cho phép người dùng tự chỉnh trọng số 5 tiêu chí trực tiếp và trình bày rõ giả định & cảnh báo heuristic.
+  - **So sánh 2–3 vị trí** cạnh nhau theo dân số ước tính, đối thủ và POI; có thể in hoặc lưu báo cáo PDF qua hộp thoại trình duyệt.
+  - **Đánh giá tiềm năng thị trường (Market Potential Score)** — mô hình đa tiêu chí `log1p + Min-Max`, gắn cờ xã có dưới 5 POI, không suy diễn dữ liệu thưa thành cạnh tranh thấp, và phân tích độ nhạy Top 10 khi từng trọng số đổi ±20%.
 - **Dashboard tương tác đồng bộ**: Click bất kỳ xã/phường nào trên bản đồ để tự động cập nhật toàn bộ KPI, thứ hạng (`/40`) và biểu đồ Recharts ở thanh bên phải.
 
 ---
@@ -67,7 +68,7 @@ cp .env.example .env
 cp .env.example frontend/.env
 ```
 - Nếu bạn đã có **WeMap Access Token** từ [wemap.asia](https://wemap.asia), điền vào `VITE_WEMAP_API_KEY` (frontend) và `WEMAP_API_KEY` (pipeline geocoder) để sử dụng trực tiếp các vector styles `wemap://osm-bright/style.json`, `wemap://carto/style.json`, `wemap://tomtom-night/style.json`.
-- Nếu **chưa có API Key**, chỉ cần để trống — hệ thống vẫn khởi chạy đầy đủ trên **WeMap GL JS SDK (`wemap-gl-js@0.0.4`)** với bản đồ nền mở (Carto Voyager / OSM / Dark / Esri Satellite) mà không lỗi 401.
+- Nếu **chưa có API Key**, chỉ cần để trống — hệ thống vẫn khởi chạy đầy đủ trên **WeMap GL JS SDK (`wemap-gl-js@0.0.4`)** với bản đồ nền mở (Esri Light Gray / Esri Streets / OSM / Esri Satellite) mà không lỗi 401.
 
 ### Cách 1 — Chạy trực tiếp trên máy (không cần Docker)
 Bộ dữ liệu sạch 6 lớp đã có sẵn trong `data/processed/`. Để chạy lại toàn bộ Data Pipeline từ đầu (tùy chọn):
@@ -103,17 +104,21 @@ DATABASE_URL=postgresql://hue_gis:hue_gis_dev_password@localhost:5432/hue_market
 # Khởi chạy toàn bộ stack (PostGIS + FastAPI + Frontend):
 docker compose up --build
 ```
+Compose mặc định dùng cổng `5432`, `8000`, `5173`; nếu đang chạy ứng dụng khác, đặt `POSTGIS_HOST_PORT`, `BACKEND_HOST_PORT`, `FRONTEND_HOST_PORT` trong `.env`.
 
 ---
 
 ## 4. Chạy kiểm thử tự động
 
 ```bash
-# Kiểm thử Backend API & Spatial Queries (12 test cases):
-.venv/bin/pytest backend/tests/test_api.py -v
+# Kiểm thử Backend API, Spatial Queries, score và pipeline:
+.venv/bin/pytest backend/tests -v
 
-# Kiểm thử biên dịch TypeScript & Vite production build:
-cd frontend && npm run build
+# Kiểm thử frontend:
+cd frontend
+npm ci
+npm test
+npm run build
 ```
 
 ---

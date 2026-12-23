@@ -117,7 +117,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   ];
 
   return (
-    <aside className="w-[300px] bg-white border-r border-slate-200 flex flex-col h-full shrink-0 z-20">
+    <aside className="flex h-full w-full shrink-0 flex-col border-r border-slate-200 bg-white lg:w-[300px]">
       <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-800">Quản lý 6 lớp dữ liệu GIS</span>
         <span className="text-[11px] text-slate-500 tabular-nums">

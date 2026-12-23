@@ -14,7 +14,7 @@ function makeRasterStyle(id: string, tiles: string[], attribution: string, maxzo
   return {
     version: 8,
     name: id,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
     sources: {
       basemap: {
         type: 'raster',
@@ -135,13 +135,13 @@ export const POI_CATEGORY_COLORS: Record<string, { label: string; color: string;
 };
 
 export const CHOROPLETH_DENSITY_STOPS: Array<[number, string]> = [
-  [0, '#E0F2FE'],
-  [100, '#BAE6FD'],
-  [500, '#7DD3FC'],
-  [1500, '#38BDF8'],
-  [4000, '#0284C7'],
-  [9000, '#1D4ED8'],
-  [13000, '#1E3A8A'],
+  [0, '#D6E6F5'],
+  [100, '#B1D0EB'],
+  [500, '#83B5DD'],
+  [1500, '#5596CA'],
+  [4000, '#2F75B5'],
+  [9000, '#1D5792'],
+  [13000, '#123B6A'],
 ];
 
 export const CHOROPLETH_POPULATION_STOPS: Array<[number, string]> = [

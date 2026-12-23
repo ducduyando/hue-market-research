@@ -42,6 +42,16 @@ export interface WardProperties {
   pois_per_1k_pop: number;
 }
 
+export interface MarketPotentialRanking {
+  ward_code: string;
+  ward_name: string;
+  market_potential_score: number;
+  potential_tier: string;
+  data_status: string;
+  poi_data_sufficient: boolean;
+  [key: string]: any;
+}
+
 export interface PoiProperties {
   id: string;
   osm_id: number;

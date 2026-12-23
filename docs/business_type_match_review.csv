@@ -1,0 +1,908 @@
+﻿business_type,action,entity_type,id,name,tag,baseline_count,new_count,reason
+cafe,removed,POI,poi_n_10160950117,Maison Trang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10289511703,7M - 02 Võ Thị Sáu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10304457911,Bánh canh Nam Phổ Thúy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10556602409,Phung Nam café cuisine familiale,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10556602509,Family home,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10651610775,Bánh Gánh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10676135865,Nook,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10678175205,CHOSUN,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10729706005,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10889209912,Bánh Mì Đông Ba,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_10889892505,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11121866605,Thanh Nga,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11127299205,Quán Cẩm - Bún Bò Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11139261405,King BBQ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11139263505,Risotto Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11139264205,Bùn Bo Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11260371137,Bếp Thị,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11287830669,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11306988569,Hệ thống Gardénia kitchen,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11455314569,Bún bò Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11472582146,Mo he. Cafe - Beer,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11482836769,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11500169861,BarLab,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11502254251,Quán ăn chay Trường An,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11539228111,Bún Đậu - LISA HOMEMADE,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11548701487,Aura Mixology & Karaoke,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11581104169,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11586753635,Bún Chả Cá CƯỜNG NY,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11597470871,Truong Son,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11618094592,Thúy Mỳ Quảng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11620449133,Cháo Lươn - Súp Lươn,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11636672246,Cháo dinh dưỡng Bé Bo,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11648978006,Tiệm bánh ép nhà Su,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11654862269,lò bánh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11661791269,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11662075117,Ngot Café Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11663249509,Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11670994531,Café Ãn Sáng - Dreamers Café,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11671468736,Hương Ngự Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11730945064,Nhà hàng tiệc cưới Happy Land,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11736506853,Bánh ép o thọ,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11747862869,Bánh Mì Trường Tiền O Tho,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11821034670,Bánh mì chả cá Huế - Bánh mì Vân Mập,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11829758971,Cơm hẻm 134,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1187221499,Club Garden,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11887873215,Tiệm cơm Cố Đô 1986 - Trọn vị cơm nhà,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11896583270,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11905847147,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11914764769,Lien Hoa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_11944974769,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12176603101,O chi bún bò Huế,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12230228823,Banh My Thuan Hung,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12234491447,HP3 BBQ AEONMALL HUẾ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12234512028,Khao & Nua Aeon Mall Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12238730139,Le Parfum,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12241187076,Quán bà nga - bún bò Huế,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12318720401,Zucca,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12324230933,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12412165616,Madam Thu 2,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12412512101,Spice Viet,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12412620301,Nhi's Crepe & Pizza,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12449708601,FastFood 22,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12458574301,Madam Thu 2 & Cooking Classes,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12495126102,Nhà Nâu - Cơm nhà trà hoa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12566747824,Cơm gà Linh Chi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12580977201,Why Not? Bar - Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12608775301,Tam Vegan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12608777001,SEIS Bakery & Coffee,bakery,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12618433101,Thực Đơn,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12622681012,Bánh Bèo O Thảo,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12622683806,Bánh Canh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12622692062,Nem lụi Ku Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12624712213,Quán Linh Chi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12624712339,Chè Cầm,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12629718384,Đông Ba Brewery,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12629725965,Bếp Linh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12629757145,Bún Nghệ O Két,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12631838944,Bánh Ép 3 Thị,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12632000434,Bánh bèo Út,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12632035631,Quán Bánh Chi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12632050596,Hương Cơm Hến,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12632082458,Loan Bánh Canh Cá Lóc,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12633271942,Quán Bé Long,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12633287981,Quán Lan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12633494662,Bún Mắm Nêm O Bê,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12633494663,Chè Thanh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12635095179,Mì ốp la,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12662335880,Tinh Tâm Vegan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12662380037,Cin Chao,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12673149601,Lotteria,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12673150301,Pizza Hut,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12780239675,Banh Mi Ba Bu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12896512075,Quán Chay Phương Nam,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12898732301,An Nhien Garden,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12901339626,Ẩm Thực Chay Tịnh Tâm Đinh Vũ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_12904067110,Nhà Hàng Chay Huế An,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13036602601,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13038564801,Tequibar,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13041315501,Nook Eatery,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13063143901,Stella Garden,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13070102001,Gánh Bún Đậu 1988,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13243337501,Minh Bia Lạnh,pub,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13296108686,Bến Trăng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13296108687,Goody Fruits,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13296688765,Quán Phở Tý,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1333018015,Quan So 1,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1333025066,Nha Hang Queen,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1333044388,A Lầu - Dzách Lầu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13392222001,My Home,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408518701,Thu Hồng buffet,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408518801,Binh Luc,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408518907,Donald Trung,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408519005,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408519101,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408519105,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408519203,Buffet Sai Gon,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408519302,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13408520002,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13410226401,Mộc Nhiên Quán Chay,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13412432002,Leng Keng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13412747802,Com Hen 05 Han Mac Tu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13412747901,Romance Riverside Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13412748001,Com Hen 17,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13417214401,Bun Bò Hué Thúy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13427852161,Banana flower,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13428405393,Ngõ Nhỏ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13432541512,Jules Ferry,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13439305502,An Nhi Chay,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13475362086,Best omlet in vietnam,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13475362121,Café Moon,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13495788801,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13503178501,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13504405301,Anh Phi,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13505984902,Cherry Restaurant & Coffee,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13506986102,Banh mi (2026),fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13608903276,Bâng Glamping,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13617679512,ẨM THỰC VỊ HUẾ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13653729318,KFC,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13660373349,Bun Bo Hue,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13662680371,Kim Chi Di Ni,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13664793045,Nha ut,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13666677242,Bom,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13668909767,Quan nang,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13677153201,The Lagoon 2,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13895421601,Cozy Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13911090131,Bánh Ép Trang - Đặc Sản Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13912397701,O thuong - Bun Bo - Banh Canh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13914056402,Banh mi,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_13916795201,O bánh mì,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14026565802,Bánh canh cá lóc A Tài,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14055961817,Pool Hut Bar,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14057814836,"Cồn Nhỏ Cafe, Restaurant - BBQ & Glamping",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14058844283,Bun Cha Ca,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14058844285,Bun Thit Nuong,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14089015946,BALI coffee,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14114271303,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14159493401,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14168523401,Embassy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14251167301,Cochincung (Riverside Pub),bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14251194901,Ân Ký Dê Núi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14263462901,Great Bún Bò Huê',fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14276699801,Malisa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14276867301,BunBun Burger,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14282881701,Bánh Mì Bistro,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14288940601,Quán O giàu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14308318401,Phở Quân,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1433469621,Sao Bien Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1433484351,Be Than Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_14362142601,Ốc Dính,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1497215449,Xuan Trang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1498553131,Waterland,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_1995702914,Phong Nha,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2264793617,Les Jardins De La Carambole,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2264793625,Omar Khayyam,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2264793638,Nina's Cafe,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2465437577,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2465437586,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2575992470,Biệt Phủ Thảo Nhi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2623123299,Quán Thủy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2628520035,Bánh Bèo Nậm Lọc Bà Đỏ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2628520036,Cơm Ông Chử,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2628520039,Sunlight,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2628520090,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_2660458338,Hoàng Trúc,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_3145000642,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_3307229661,Risotto Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_3319583928,Y Thao Garden Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_3498773523,Stop & Go Café,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4006808431,Nhà Hàng Hương Trà 29',restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4045127792,Gành Lăng CBETrestaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4119810589,Pallet Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4157403490,Bigben,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4157428189,You & Me,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4247628685,Bun bò huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4260153090,Quán Chay Thanh Liễu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4267609389,The Hub,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4292703357,Quán ăn Hải Trường,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4309558789,Tropical Garden,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4326317004,Bún bò Huế Kim Đồng,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4333483692,YoYo - Beer And Party,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4340235168,Little Italy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4346043889,Thang Long Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4348158153,restaurant bao bao,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4351245889,Lick N Bite,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4385807592,Vườn Phố Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4388564794,Ancient Hue Royal Gellery Cuisine,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4395733097,DMZ Bar,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4398618192,Ancient Town Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4401153402,Hue spring bar,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4401169393,Cháo bò đạp đá,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4401294793,Nam Chau Hoi Quan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4428556990,Hoa Viên,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4440705390,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4443895667,Stop & Eat Family Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4462744193,Viet Village Bar and Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4485096894,Bánh O Le (104/17/9 Kim Long Street),restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4485163689,Tai Phu Restaurant (Nem Lui),restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4524176790,Quan Nho (Com Hen),fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4524198889,Quan So I (Bun Bo Hue),restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4525707092,Minh Hang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4526208991,Hùng Vuong inn,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4528104790,Phúc Hưng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4535481389,Lotteria,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4550335290,Dê' Mèn BBQ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4554930289,Tài phú,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4588452591,Shiva Shakti,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4618459689,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4658642390,Đức Phát,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4668846490,Bánh khoái Hồng Mai,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4680945995,Elegant Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4680982891,Cococlub,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4681252328,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4683395190,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4689903590,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4693154297,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4693154298,Quán Hạnh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4693156691,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4695024892,The Lagoon Cafeterià,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4695350689,Les garden,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4703841894,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4711068691,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4729196890,Quán Cẩm,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4730432821,Bánh Ép (cạnh nhà thờ),fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4741643641,Cay Doa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4754121591,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4754121593,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4782143522,"bánh cuốn bắc buổi sáng, bún đậu mắm tôm buổi chiều",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4784521522,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4787323821,Tipsy pub n' bistro,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4794363124,Tao Xanh 2,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4794363322,Banana Mango,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4801183921,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4802932122,Quán 42,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4810067543,Bun Thit Nuong,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4810074429,BUN BO HUE,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4810074528,Quan Thai Phu,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4810074529,food stall z COM hen bun hen,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4830092621,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4836391621,Lạc Thiện,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4841477624,My Chay Vegan Vegetarian Sandwich,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4871077521,Ánh đạo Vàng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4874131222,Bún bò bà Nga,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4903123421,A lưới Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4907824421,Nice Karaoke,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4927748821,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4931713523,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4933605225,Huyền Anh,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4933612221,Huyền An,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4940781921,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4947096522,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4950176521,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_4987589722,Không gian nuóc,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5001210921,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5026315321,La Pines,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5030185321,CHÈ HUẾ THẢO TRÂM,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5031392825,bánh canh nam phổ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5031395029,Hàng me mẹ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5036105022,mua sen tịnh tâm,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5083649022,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5107260122,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5107262426,phở bò,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5122951623,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5158877621,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5166815324,sương sa dừa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5172926921,Brick Café,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5190502621,Nem lụi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5205601723,Nhà Hàng An Phước,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5221931221,Lều Hamburgers - Burger Shack Hue,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5236702765,Khong Gian Xua,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5243743124,Madam Thu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5255285321,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5257155723,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5269248121,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5286977426,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5292709022,Phổ Hà Nội,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5299153024,Chè Thái Trang Trang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5306673121,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5340643222,Rose 2,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5374918080,Phu Gia,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5379478047,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5380973122,Lạc Thanh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5382938423,Family Home Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5404842021,Quan Phuong Trinh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5458104124,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5471972921,o thong,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5472384940,Nhà Hàng Đầm Chuồn Hương Quán,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5473350022,bún bò hué bà gái,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5475036422,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5475291321,Thien Minh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5480405722,Quán Dê Phú Quý,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5493925722,Có Phōng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5497967725,Cay,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5498954421,Quán Cây Sung,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5507420323,Quan Kim ca phe,beverages,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5519781723,Cóm Âm Phù,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5592322225,75 Dope Bar,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5600057022,quán phở thanh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5616925428,Bùi A Són,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5619217725,Cafifé Thu,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5643214321,COM TAM DAN DA,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5657837024,lyly,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5678638724,Mì Ốp La Hẻm 33,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5678812523,Local bar (cheap),bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5699311648,Vịt gà nướng và gỏi chân gà,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5703598821,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5704854324,"Quán Hương Đồng, Thủy Phương, Hương Thủy, Thừa Thiên Huế",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5715165628,Hủ Tiếu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5727463421,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5778882954,Thiên Nhân,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5809806153,Shinosushi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5840121587,Secret Lounge,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5840157894,Garden River Bar Restaurant,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5922561617,Tokyo BBQ & Sushi,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_5942230788,Quán ăn Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6027532187,Les Gardens,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6064924385,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6065425686,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6072712391,Quán Chay Diêu Huong,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6075420186,Hào hoa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6134790090,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6137268385,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6139903585,Quán Thủy Tân,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6139965290,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6142137286,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6142197889,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144660686,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144664786,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144665585,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144673985,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144692385,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6144772585,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6149657685,"100, Nguyễn Sinh Cung, Vỹ Dạ, Thành phố Huế, Thừa Thiên Huế",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6157857785,Sân Mây Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6158319085,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6158330385,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6161732685,Bún thịt nướng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6167631985,Tiệm Bánh Quang Trung,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6167660086,Quán bà tùng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6167843089,Bùn đâu Hà Nội,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6168299086,Com Hen,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6168926335,Quán Chay Tinh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6170442485,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6210788185,Cocosnack,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6252089385,A vinh quán,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6261593685,Dém Quan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6273393885,Quán bé Việt,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6292754685,Hoa Tra Vegetarian fast food,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6305120087,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6307582486,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6315467286,Tòa Khâm,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6328378886,KAT,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6388438586,Hué Tui,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6388618986,Quan Án,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6418784923,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6435887887,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6440378685,Cuc Gach,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6447156588,Quán Ăn Sài Gòn,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6466304385,Bánh ướt thịt heo quay Bà Sửu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6477479987,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6518162590,Cam On,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6566032485,Biên Kinh Thànk,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6605769994,3 cá bống,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6634891885,Mơ Đơ,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6635522485,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6643047285,Ba Suu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6651389985,Mr.Lee,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6676217288,Imperial Craft Bia,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6683157585,Eco Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6687120085,Café An Nhiên,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6713058085,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6715618288,Gacmangre,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6718506994,Bahn Mi,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6725750285,Cơm mẹ nấu,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6737951685,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6763593885,Elegant Restaurant & Lounge,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6766081687,Nem Lui Ba Ty,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6766100186,Phuong Uyen,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6799743358,Bếp Nhà Hiền,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6824383885,Lẩu Bò A Bình,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6829492641,"Street Food - bánh xèo, nem lụi, bún đậu mắm tôm, bún mắm nêm, bún nem nướng, bánh tôm hồ tây",fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6840896085,Đặc sản Huế,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6873078792,Cafe on Thu Wheels,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6937613986,B41,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6939015486,Mai Bánh Canh Cá Lóc,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6966289120,Lyly Com&Pho,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_697255242,Nha Hang CUNG DING Restaurant,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6984525344,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_6984525345,La Thien,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7041397388,Taboo,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7071652285,Hàu tươi sống BÉ NHỎ,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7076661135,Pizza Huy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7081085085,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7103878786,Loving Hut,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7106619386,quan chay,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7114211887,My Chay,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7133215685,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7135980685,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7138462885,Banh Canh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7151026585,1995 Quan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7153728985,huong - crab soup,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158880984,Brown Eyes Bar,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158907451,912 Factory,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158916728,La Paix Bistro,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158918993,Tet,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158933697,La Carambole,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7158934075,Hot Tuna,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7159987763,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7160009799,Time Bistro,bar,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7160219252,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7180442785,Đặc sản Xứ Quảng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7195067488,Minh & Coco,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7207270485,Bánh Khoái Chị Hoa,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7207303985,Pao Lou Dimsum,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7208065385,Banh Canh Cua,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7213953185,Madame tuyet bun bo,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7223176485,Cơm hến Hoa Đông,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7273743589,Bánh Gánh,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7562682487,Quan chay,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_7565187785,Quan chay,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_8114900117,Nhà hàng La Scento,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9185956820,Quán ăn vặt Sushi,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9185956822,Nhà hàng Bà Bảy,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9185956824,Lẩu Thái Tomyum,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9850587987,Dì Gái Bún Bò Huế,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9850836250,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9850836251,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9853271960,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9859742130,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9859765729,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921290075,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921292557,Train Food & Beer,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921292560,Nhà Hàng,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921295846,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921300161,Quan Cam,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921303474,Quán ăn Nhà TA,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921303475,Hai Anh Fruits,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921303821,Nha Hang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921306320,Ga Yang,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921306321,Pho Bo Hanoi,fast_food,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921308897,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921308983,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921316243,Lang Chai,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921317947,Dzô Dzö Beer & Chill,pub,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921317985,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_n_9921321523,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1167997485,Nhà hàng nổi Sông Hương,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1199892783,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1199892786,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1199892790,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1205411429,AN LAGOON Seafood Master,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1275055528,km 17 checkpoint,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_1545421607,Junrei,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_206866791,"Nhà hàng, quán ăn, cà phê (restaurant)",restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_695810902,Nhà hàng Hương Sen,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+cafe,removed,POI,poi_w_731094983,Tịnh Tâm Vegan,restaurant,805,330,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,Company,comp_n_11290988869,Vietcombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_11542840820,Techcombank ATM,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_11542840821,Techcombank ATM,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_11542840823,Techcombank ATM,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_11542840824,Sacombank ATM,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_11628512028,Vietcombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_13430310307,Sacombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_13668277499,Vietcombank Chi nhánh Huế,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_13668871878,Techcombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_13668926577,PVcomBank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_4438320116,Sacombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_4443896278,Sacombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_4457146451,Techcombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_5616925429,Techcombank,Tài chính - Ngân hàng - Bảo hiểm,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_n_9921306322,Commini Mart,Thương mại & Bán lẻ,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,Company,comp_w_749331141,Vincom Plaza Huế,Thương mại & Bán lẻ,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,POI,poi_n_10312853644,Gin Coffee & Milk Tea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10650977389,đa:mê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10654049395,Tân An,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10672532605,Café Gin’s Garden,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10677443709,HÚE T.Roaster,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10677707584,Phinholic,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10826337605,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10886446006,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10889333707,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10890087205,Piano Lab,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_10893243705,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11127296107,Binh Tran,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11127299206,Hai Dang,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11129100605,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11129122406,Trầm Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11132386175,MOTERI - Garden Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11133253705,Tiệm Café Tụi Mình,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11135526307,Kem's Coffee & Breakfast,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11137740605,Tiệm Kiết,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11198948823,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11290988869,Vietcombank,bank,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11296507369,3S House,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11400859601,BA.LO,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11402007987,Thành café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11402021044,Thanh Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11402032497,Thành cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11402754738,Trốn Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11402784077,Hoàng Hạc Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11409056543,Green house coffee - tea & food,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11409099385,Deja Vu Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11409151316,MINH Cà Phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11409151561,Ngói cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11411897569,Cà phê Khởi nghiệp Huế,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11415849641,TRẠM_Retro-coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11449099769,Be cà phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11455051769,Cafe cư xá,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11461815969,Vối Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11466022941,Nhiên cà phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11467694696,Muối Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11468961397,Soleil House,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11474827258,NGÂM cà phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11502376121,Lagim BBQ & COFFEE,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11503000917,Noi Coffee & Milktea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11524078626,Han Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11527677882,75A Coffee & Beer,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11539188075,An Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11542185869,DeChill,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11542840820,Techcombank ATM,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11542840821,Techcombank ATM,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11542840823,Techcombank ATM,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11542840824,Sacombank ATM,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11548629305,Đa:mê space,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11563420710,ChocoHouse,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11581103771,Tiệm cafe Nàng Thơ,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11581255369,Nhà Quìn Coffee Roastery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11581471130,Cafe ĐÒ CỒN,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11583475134,MooD kafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11595121069,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11628512028,Vietcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11630416535,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11633676716,Hiên trà Nhị Độ Mai,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11649210358,D House & Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11661746101,Cafe TÀU,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11662034210,Café Thao Nguyen,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11668532711,CÁT Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11715518269,tan.,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11726569529,Ngoc mai,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11726617320,Fika Kafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11736552273,Nâu Coffee Shop,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11743366860,Hoiana Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11747251369,Vietcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11759617140,de.hiên,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11762782735,Gió Coffee Bar,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11779409469,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11798778644,Midori Cafe and Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11811342826,Cafe Tattoo,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11885474778,An Garden - Coffee & Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11892677913,CB plus cafe & milktea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11893036369,tan.,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11907066440,Bonjour Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_11919035602,Gahi Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12050683096,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12103910441,sweetie lemon café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12165783401,OLD MONEY cafe & cocktails,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12165787501,Gạo Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12174050101,Cafe Nhiên,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12176055101,Cà phê It's my life,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12198317332,Đồi cà phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12213180099,CODO Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12311534477,Hiên cà phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12386701765,Katinat Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12414887701,Yên Tea Caffe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12441428519,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12620728401,Ca Phe Che Nong “5km/h” (sesame desserts and coffee),cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12622178801,Starbucks,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12622328168,T Roaster,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12622668997,Kim Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12622680704,Sline,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12624717315,Daudo,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629726705,Thôi! Uống trà,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629737908,ROW. Roaster,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629741486,SOC Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629748954,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629750054,HUEin,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12629757601,Làng,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12631846150,Phinholic,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12632081307,Hanok Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12632530434,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12634830701,T.U.I Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12635069223,Xuan Phu,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12635072088,Simp Cà,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12644708101,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12661891311,Good Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12662571223,Bưu Điện,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12697717301,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12697925401,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12841076501,Cafè - Giai Khat,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_12841108401,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13045044001,Trốn cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13059162057,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13059243845,Hi. Haven,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13088997401,BY..cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13147675601,Namto House Coffee Hue,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13245044001,43 House Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13296291223,Katinat,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13296688768,Techcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13307811801,Quan Café 51,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_1333052337,Casablanca's Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13339681701,Tiệm Cà Phê 81,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13362832701,son.studio,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13407020612,Benly Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408518908,LAPH. Bà Triệu,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408519006,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408519303,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408519702,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408558602,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13408558603,Minh Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13410370101,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13415094601,Trạm Dung Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13427921565,Phê-La,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13428429048,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13428452404,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13430310307,Sacombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13495252001,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13506288902,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13516142892,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13516526345,Mixue,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13631349519,Ngam,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13638488673,Boto,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13644104873,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13660373343,Mingle,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13664777538,Homes cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13664779548,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13664799313,1996,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13666677241,Lin,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13668277499,Vietcombank Chi nhánh Huế,bank,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13668859838,Techcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13668926577,PVcomBank,bank,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13668928115,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13680910914,Bánh xèo Quảng Ngãi,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13691386901,Không gian sáng tạo tuổi thơ,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13764151602,Cà phê Chân Cầu,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_13956598201,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14058844267,Che An ngon,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14225573901,Cà phê 2N,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14251167401,Tiệm Cà Phê Dốc Xanh,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14272959102,View Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14340336305,Complex of Hué Momuments,yes,844,488,Previous keyword hit was outside the name or only a partial word match.
+restaurant,removed,POI,poi_n_14382911345,Chill Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_14382913028,Bến Xưa Vĩ Dạ (Sunset Café & Viewpoint),cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2264793596,Mandarin Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2264793612,Xiao,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2264793629,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2278073298,Audiophile cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2660458342,Vườn Đào,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2660458350,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2660458361,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2985451133,Sông Xanh,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_2985540733,La Boulangerie Francaise,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_3062639748,Mr Ken Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_3712349278,Zone 7 Coffee & Restaurant,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_3758450148,Cà phê Cảnh Viên,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4220719090,Hangout Coffee & Bar,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4246751228,Time cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4278085789,Cà Phê Win,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4325199800,Sline cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4340235291,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4347048182,Tinh Tâm Quán,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4348159991,Vespa Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4388518492,Tra That,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4424691490,Lico Tea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4428886193,Môc Câm,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4436808261,Sacombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4438320116,Sacombank,bank,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4457103885,Techcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4457146450,Techcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4489711689,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4511359692,Khách sạn Nhà hàng tiệc cưới Trúc Xanh,hotel,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4519218689,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4535226593,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4550530190,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4568167430,Nook Cafe & Bar,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4582852590,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4587117393,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4587125397,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4598122598,COOFFE DƯƠNG NHẬT,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4619897090,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4655127089,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4658714790,Ding tea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4682790790,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4689888291,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4690304690,K2,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4691674989,Nhi's,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4695017499,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4696911491,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4709553789,The One Coffee & Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4754121594,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4754121595,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4764017924,Hallo Bubble Tea Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4791640321,Sông Trăng,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4829979622,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4837985922,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4857190228,Cay Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4871665222,C.O.C.,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_4898752030,Nice's Coffee Shop,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5141997721,Bee Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5158877721,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5253410724,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5267314021,Light Room Kafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5285144421,Mr. Pho - Pho Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5289003223,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5289618223,Vietcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5299153426,Sacombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5305945821,Cà phê Hèo,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5305948321,Techcombank,atm,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5308210522,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5308488521,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5308488623,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5320014223,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5325380721,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5358688722,Friends Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5360601621,Café Ba gian,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5374913877,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5409996423,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5416222822,Cafe 163,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5424368021,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5470043170,Café Bonsai,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5477737021,Palm Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5498954121,2K Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5498954321,Café 116,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5502647523,Suarcane Juice,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5529977821,Tùng Són,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5602031592,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5616925429,Techcombank,bank,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5750474822,Cộng Cà Phê,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5777226054,The Ka - coffee & milktea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_5922561616,La Gare Bistro,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6026702285,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6133001885,View Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6134790089,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6136552085,Afternoon Coffee - Beautiful Old Coffeehouse,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6163688791,Machine Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6197265965,Tea House @ Tịnh Trúc Gia,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6200116217,TA Café & Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6305298885,Cafe Muối,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6315354186,Hue Cafe Roastery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6328612948,Mr. Rado,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6338002186,City Kafé,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6403425082,Cà phê muối,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6416171086,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6448927585,Lam Cafè,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6562147587,14 Ice Cream,ice_cream,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6680870987,Dose Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6734350786,Lago Coffee House,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6761321386,The One Caffee & Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6929802185,Haicu,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6933999885,Bon Café,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6939015487,Somini,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6975271587,The Alley,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_6984525618,Café Gem,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7027768957,T&N Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7065512085,Café Vivu,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7066909085,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7080151785,Me lan,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7083469280,Trot Toir Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7114225985,The Ware House Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7127376567,T'House Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7127627927,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7158930119,Zest Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159950261,Ben,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159950934,Akay 2,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159969168,Hat,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159989311,Coffee Goc Xinh,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159993656,Tri Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7159999658,Kim Nguyen Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160000573,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160001631,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160003841,Rider Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160006075,Cafe Tigon,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160006250,The Coffee House,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160007312,Moon,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160011313,Xoe Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160014691,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160015760,Bull Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160021013,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160159085,T Roaster,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160197928,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160247905,White Mocha,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7160252382,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7199615564,159 Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7199615566,Kem Flan,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7200522285,pauze,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7203837585,Nghĩa Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244106789,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244106887,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244107489,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244107490,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244107491,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7244107991,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7246592785,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7412896131,Sơn Lai Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7477670189,House of cha,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_7575035488,Quần cháy,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9185956819,Olab Farm,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9185956823,Di Nhiên Trà Thất,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9851952361,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9852477504,Mọt,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9878274422,Binancians,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921286565,Cơm Tấm Thúng,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921304854,The One Coffee & Bakery,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921306322,Commini Mart,supermarket,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921308977,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921312832,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_n_9921316651,Chốt Cafe,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_118542893,Phuc Long Coffee & Tea,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_1201106186,"Nhà hàng, quán ăn, cà phê (cafe)",cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_1343922555,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_1343922562,Highlands Coffee,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_749331141,Vincom Plaza Huế,mall,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+restaurant,removed,POI,poi_w_883237669,Drink Stop,cafe,844,488,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_1248656125,Chợ,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_12603382390,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_13296688766,Ty Ty,beverages,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_13408112001,MediaMart,electronics,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_13664779962,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_13914056401,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_14026320101,Mini Mart Le Nguyen,beverages,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_14307968702,Chợ Vinh Hiền,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_14311424666,Chợ Hải Tân,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_2985559534,Chợ Phú Bài,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_2985592978,Chợ cầu Hai,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_5295611823,Chợ Thanh Toàn,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_5314360726,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_5323669423,Chợ Cống,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_5507420323,Quan Kim ca phe,beverages,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_6334709285,Royaltea,beverages,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_n_9185956825,Chợ Thuận Hoà,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1166040896,Chợ Thuỷ Biều,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_118541113,Chợ An Cựu,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_130217852,Lang Co Market,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1340982869,Chợ Phú Bài,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433714724,Chợ Quảng Vinh,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433716326,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433717173,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433717174,Chợ Vỹ Dạ,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433717175,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1433741179,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1557002446,Fruit Market,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_1571742301,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_161714451,Chợ Đông Ba,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_238752613,"Siêu thị, chợ, cửa hàng tiện lợi (marketplace)",marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_367959548,Chợ Phú Bình,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_372292672,Chợ Tây Lộc,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_417006312,Cho a luoi,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_513649271,Ben Ngu Market,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_631871431,Chợ Trường An,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_695810689,Chợ Xép Thuận Lộc,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+convenience,removed,POI,poi_w_878884037,Cho Bot Do,marketplace,150,112,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+pharmacy,removed,POI,poi_w_1033709046,"Trường Đại học Y Dược, Đại học Huế",university,90,89,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+hotel,removed,POI,poi_n_1433492138,Lang Co Post Office,post_office,346,343,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+hotel,removed,POI,poi_n_4462744193,Viet Village Bar and Restaurant,restaurant,346,343,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+hotel,removed,POI,poi_n_5235986722,Romanhotel,artwork,346,343,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+bank,removed,POI,poi_w_1358106998,Bảo hiểm xã hội thành phố Huế,government,145,144,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,Company,comp_n_5304835025,Bách Hóa Bà Hiền,Thương mại & Bán lẻ,176,143,Previous keyword hit was outside the name or only a partial word match.
+education,removed,Company,comp_n_6690838653,AV Production,Dịch vụ chuyên nghiệp & Văn phòng,176,143,Previous keyword hit was outside the name or only a partial word match.
+education,removed,POI,poi_n_11467694696,Muối Coffee,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_11502254251,Quán ăn chay Trường An,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_11586753635,Bún Chả Cá CƯỜNG NY,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_11597470871,Truong Son,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_11743366860,Hoiana Coffee,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_11747862869,Bánh Mì Trường Tiền O Tho,fast_food,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_1335374773,chùa Diêm Trường,place_of_worship,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_1335374800,chùa Nam Trường,place_of_worship,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_13412680801,Orange Pickleball,sports_centre,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_14251194901,Ân Ký Dê Núi,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_14362142601,Ốc Dính,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_14379527273,Cầu Trường Tiền,attraction,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_4292703357,Quán ăn Hải Trường,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_4723315381,Nhà Nghỉ Ánh Nguyên,guest_house,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_4729199352,Anh Nguyen Tat Thanh,artwork,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_5304835025,Bách Hóa Bà Hiền,supermarket,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_5305945821,Cà phê Hèo,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_6680870987,Dose Cafe,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_7083469280,Trot Toir Cafe,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_7180442785,Đặc sản Xứ Quảng,restaurant,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_n_7203837585,Nghĩa Cafe,cafe,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_1222236727,Nhà khách Đại học Huế,guest_house,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_172763427,Cung Trường Sanh,castle,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_367959059,Trường Tiểu học Phú Bình - CSII,place_of_worship,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_39413728,Trường Tiền Plaza,mall,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_614372409,Công viên tượng đài Nguyễn Chí Thanh,park,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_617944738,Hữu Trường Lang,building,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_618267901,Trường An Môn,city_gate,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_631871431,Chợ Trường An,marketplace,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_631871516,Công viên Trường An,park,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.
+education,removed,POI,poi_w_695810789,Hữu Trường Lang,building,176,143,Specific subcategory is outside this preset; it overrides broad category/keyword matches.

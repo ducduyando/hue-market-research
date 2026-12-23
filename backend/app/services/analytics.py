@@ -12,6 +12,7 @@ Implements:
 from __future__ import annotations
 
 import math
+import re
 from typing import Any, Optional
 
 import pandas as pd
@@ -19,6 +20,8 @@ from shapely.geometry import Point, mapping
 from shapely.ops import transform
 
 from app.services.spatial_store import SpatialStore, TO_UTM48N, TO_WGS84, normalize_search
+
+LOW_POI_COUNT_THRESHOLD = 5
 
 # Business type presets mapping user-friendly Vietnamese retail types -> POI & Company matchers
 BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
@@ -56,7 +59,7 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
     },
     "hotel": {
         "label": "Khách sạn & Lưu trú du lịch",
-        "poi_subcategories": {"hotel", "motel", "guest_house", "hostel", "resort", "apartment"},
+        "poi_subcategories": {"hotel", "motel", "guest_house", "hostel", "resort", "apartment", "chalet"},
         "poi_categories": {"accommodation"},
         "keywords": ["hotel", "khach san", "resort", "homestay", "nha nghi", "villa"],
         "company_industries": {"Du lịch & Lưu trú"},
@@ -81,12 +84,181 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+def _name_keyword_mask(df: pd.DataFrame, keywords: list[str]) -> pd.Series:
+    if not keywords:
+        return pd.Series(False, index=df.index, dtype=bool)
+
+    alternatives = "|".join(re.escape(normalize_search(keyword)) for keyword in keywords)
+    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
+    names = df["name"].fillna("").map(normalize_search)
+    return names.str.contains(pattern, na=False)
+
+
+def _has_specific_poi_subcategory(pois_df: pd.DataFrame) -> pd.Series:
+    subcategories = pois_df["subcategory"].fillna("").astype(str).str.strip().str.lower()
+    return ~subcategories.isin({"", "yes", "unknown", "other"})
+
+
 def _min_max_norm(series: pd.Series) -> pd.Series:
     vmin = float(series.min()) if len(series) else 0.0
     vmax = float(series.max()) if len(series) else 1.0
     if vmax <= vmin:
         return pd.Series([50.0] * len(series), index=series.index)
     return ((series - vmin) / (vmax - vmin) * 100.0).round(2)
+
+
+def _osm_identity(row: pd.Series) -> tuple[str, str] | None:
+    osm_type = row.get("osm_type")
+    osm_id = row.get("osm_id")
+    raw_object_id = row.get("id")
+    object_id = "" if pd.isna(raw_object_id) else str(raw_object_id)
+    encoded_identity = re.fullmatch(r"(?:poi|comp)_([nwr])_(\d+)", object_id)
+    if pd.isna(osm_type):
+        if encoded_identity is None:
+            return None
+        osm_type = {"n": "node", "w": "way", "r": "relation"}[
+            encoded_identity.group(1)
+        ]
+    if pd.isna(osm_id):
+        if encoded_identity is None:
+            return None
+        osm_id = encoded_identity.group(2)
+    try:
+        normalized_id = str(int(osm_id))
+    except (TypeError, ValueError, OverflowError):
+        normalized_id = str(osm_id)
+    return str(osm_type).strip().lower(), normalized_id
+
+
+def _deduplicate_company_entities(
+    pois_df: pd.DataFrame,
+    companies_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, int]:
+    if companies_df.empty:
+        return companies_df.copy(), 0
+
+    poi_keys = {
+        key
+        for _, row in pois_df.iterrows()
+        if (key := _osm_identity(row)) is not None
+    }
+    if not {"osm_id", "id"}.intersection(companies_df.columns):
+        return companies_df.copy(), 0
+
+    company_keys = companies_df.apply(_osm_identity, axis=1)
+    identified = company_keys.notna()
+    duplicate_within_layer = company_keys.duplicated(keep="first") & identified
+    unique_companies = companies_df.loc[~duplicate_within_layer]
+    unique_keys = company_keys.loc[~duplicate_within_layer]
+    duplicate_mask = unique_keys.isin(poi_keys) & unique_keys.notna()
+    duplicate_count = int(duplicate_mask.sum())
+    return unique_companies.loc[~duplicate_mask], duplicate_count
+
+
+def _weighted_market_score(
+    df: pd.DataFrame,
+    weights: dict[str, float],
+) -> pd.Series:
+    component_columns = {
+        "pop_density": "score_pop_density",
+        "poi_density": "score_poi_density",
+        "low_competition": "score_low_competition",
+        "road_access": "score_road_access",
+        "business_activity": "score_business_activity",
+    }
+    return sum(
+        df[column] * weights[key] for key, column in component_columns.items()
+    ).round(2)
+
+
+def _market_potential_sensitivity(
+    df: pd.DataFrame,
+    weights: dict[str, float],
+) -> dict[str, Any]:
+    baseline = (
+        df.sort_values(
+            ["market_potential_score", "ward_code"],
+            ascending=[False, True],
+            kind="mergesort",
+        )
+        .reset_index(drop=True)
+    )
+    baseline_top = baseline.head(10)
+    baseline_rank = {
+        str(row["ward_code"]): int(rank)
+        for rank, (_, row) in enumerate(baseline.iterrows(), start=1)
+    }
+    ward_name_by_code = {
+        str(row["ward_code"]): str(row["name"])
+        for _, row in baseline.iterrows()
+    }
+    scenarios = []
+
+    for weight_name, base_weight in weights.items():
+        for change_pct in (-20, 20):
+            scenario_weights = dict(weights)
+            scenario_weights[weight_name] = base_weight * (1 + change_pct / 100)
+            weight_sum = sum(scenario_weights.values())
+            scenario_weights = {
+                key: round(value / weight_sum, 4)
+                for key, value in scenario_weights.items()
+            }
+
+            scenario = df[["ward_code"]].copy()
+            scenario["score"] = _weighted_market_score(df, scenario_weights)
+            scenario = scenario.sort_values(
+                ["score", "ward_code"],
+                ascending=[False, True],
+                kind="mergesort",
+            ).reset_index(drop=True)
+            scenario_top = scenario.head(10)
+            scenario_rank = {
+                str(row["ward_code"]): int(rank)
+                for rank, (_, row) in enumerate(scenario.iterrows(), start=1)
+            }
+            baseline_codes = set(baseline_top["ward_code"].astype(str))
+            scenario_codes = set(scenario_top["ward_code"].astype(str))
+            changed_codes = baseline_codes | scenario_codes
+
+            scenarios.append({
+                "weight": weight_name,
+                "change_pct": change_pct,
+                "baseline_weight": weights[weight_name],
+                "scenario_weight": scenario_weights[weight_name],
+                "top_10_overlap_count": len(baseline_codes & scenario_codes),
+                "entered_top_10": [
+                    {"ward_code": code, "ward_name": ward_name_by_code[code]}
+                    for code in sorted(scenario_codes - baseline_codes)
+                ],
+                "left_top_10": [
+                    {"ward_code": code, "ward_name": ward_name_by_code[code]}
+                    for code in sorted(baseline_codes - scenario_codes)
+                ],
+                "rank_changes": [
+                    {
+                        "ward_code": code,
+                        "ward_name": ward_name_by_code[code],
+                        "baseline_rank": baseline_rank[code],
+                        "scenario_rank": scenario_rank[code],
+                        "rank_delta": scenario_rank[code] - baseline_rank[code],
+                    }
+                    for code in sorted(changed_codes)
+                ],
+            })
+
+    return {
+        "top_n": 10,
+        "method": (
+            "Vary one weight by -20% or +20% relative to its baseline value, "
+            "keep the other weights fixed, then renormalize weights to sum to 1."
+        ),
+        "baseline_top_10": baseline_top["ward_code"].astype(str).tolist(),
+        "baseline_top_10_wards": [
+            {"ward_code": str(row["ward_code"]), "ward_name": str(row["name"])}
+            for _, row in baseline_top.iterrows()
+        ],
+        "scenarios": scenarios,
+    }
 
 
 def get_province_statistics(store: SpatialStore) -> dict[str, Any]:
@@ -263,28 +435,23 @@ def _match_business_type(
     if bt in BUSINESS_TYPE_PRESETS:
         preset = BUSINESS_TYPE_PRESETS[bt]
         label = preset["label"]
-        poi_mask = (
-            pois_df["subcategory"].isin(preset["poi_subcategories"])
-            | pois_df["category"].isin(preset["poi_categories"])
-        )
+        has_specific_subcategory = _has_specific_poi_subcategory(pois_df)
+        poi_mask = pois_df["subcategory"].isin(preset["poi_subcategories"])
+        poi_mask |= pois_df["category"].isin(preset["poi_categories"]) & ~has_specific_subcategory
         if preset["keywords"]:
-            kw_mask = pois_df["_search"].apply(lambda s: any(k in s for k in preset["keywords"]))
-            poi_mask = poi_mask | kw_mask
+            poi_mask |= _name_keyword_mask(pois_df, preset["keywords"]) & ~has_specific_subcategory
 
         comp_mask = comps_df["industry"].isin(preset["company_industries"])
         if preset["keywords"]:
-            ckw = comps_df["_search"].apply(lambda s: any(k in s for k in preset["keywords"]))
-            comp_mask = comp_mask | ckw
+            comp_mask |= _name_keyword_mask(comps_df, preset["keywords"])
         return pois_df[poi_mask], comps_df[comp_mask], label
 
-    # Fallback: match against category, subcategory, industry, or keyword
-    q = normalize_search(business_type)
-    poi_mask = (
-        (pois_df["category"].str.lower() == bt)
-        | (pois_df["subcategory"].str.lower() == bt)
-        | (pois_df["_search"].str.contains(q, regex=False))
-    )
-    comp_mask = comps_df["_search"].str.contains(q, regex=False)
+    has_specific_subcategory = _has_specific_poi_subcategory(pois_df)
+    poi_mask = pois_df["subcategory"].fillna("").astype(str).str.lower() == bt
+    poi_mask |= (pois_df["category"].fillna("").astype(str).str.lower() == bt) & ~has_specific_subcategory
+    poi_mask |= _name_keyword_mask(pois_df, [business_type]) & ~has_specific_subcategory
+    comp_mask = comps_df["industry"].fillna("").astype(str).str.lower() == bt
+    comp_mask |= _name_keyword_mask(comps_df, [business_type])
     return pois_df[poi_mask], comps_df[comp_mask], business_type
 
 
@@ -292,13 +459,14 @@ def analyze_competitors(store: SpatialStore, business_type: str, ward_code: Opti
     pois_m, comps_m, label = _match_business_type(store.pois_gdf, store.companies_gdf, business_type)
 
     # Deduplicate overlapping OSM IDs between POIs and Companies so a single bank/hotel/cafe isn't double-counted
-    seen_osm_ids: set[int] = set()
+    seen_osm_ids: set[tuple[str, str]] = set()
     competitor_features: list[dict[str, Any]] = []
     ward_comp_counts: dict[str, int] = {}
 
     for _, r in pois_m.iterrows():
-        oid = int(r["osm_id"])
-        seen_osm_ids.add(oid)
+        identity = _osm_identity(r)
+        if identity is not None:
+            seen_osm_ids.add(identity)
         wc = str(r["ward_code"])
         ward_comp_counts[wc] = ward_comp_counts.get(wc, 0) + 1
         if ward_code and wc != ward_code:
@@ -322,10 +490,11 @@ def analyze_competitors(store: SpatialStore, business_type: str, ward_code: Opti
         })
 
     for _, r in comps_m.iterrows():
-        oid = int(r["osm_id"])
-        if oid in seen_osm_ids:
+        identity = _osm_identity(r)
+        if identity is not None and identity in seen_osm_ids:
             continue
-        seen_osm_ids.add(oid)
+        if identity is not None:
+            seen_osm_ids.add(identity)
         wc = str(r["ward_code"])
         ward_comp_counts[wc] = ward_comp_counts.get(wc, 0) + 1
         if ward_code and wc != ward_code:
@@ -589,6 +758,16 @@ def analyze_market_potential(
     comp_count_map = {r["ward_code"]: r["competitor_count"] for r in comp_analysis["by_ward"]}
 
     df = store.wards_gdf.copy()
+    unique_companies, cross_layer_duplicate_count = _deduplicate_company_entities(
+        store.pois_gdf, store.companies_gdf
+    )
+    unique_company_counts = unique_companies.groupby("ward_code").size().to_dict()
+    df["unique_company_count"] = df["ward_code"].map(
+        lambda code: int(unique_company_counts.get(code, 0))
+    )
+    df["unique_companies_per_1k_pop"] = (
+        df["unique_company_count"] * 1000.0 / df["population"].replace(0, 1)
+    )
     # Use log1p before Min-Max normalization for heavily right-skewed urban-vs-mountainous indicators
     # so mountainous communes aren't crushed to 0 while urban core isn't the sole non-zero cluster
     df["poi_density_km2"] = df["poi_count"] / df["area_km2"].replace(0, 1)
@@ -599,18 +778,19 @@ def analyze_market_potential(
     df["score_poi_density"] = _min_max_norm(df["poi_density_km2"].apply(math.log1p))
     # Lower competitor saturation per 1,000 residents -> higher opportunity score (100 - norm)
     df["score_low_competition"] = (100.0 - _min_max_norm(df["sector_comp_per_1k"].apply(math.log1p))).round(2)
+    df["poi_data_sufficient"] = df["poi_count"] >= LOW_POI_COUNT_THRESHOLD
+    df.loc[~df["poi_data_sufficient"], "score_low_competition"] = 50.0
     df["score_road_access"] = _min_max_norm(df["road_density_km_per_km2"].apply(math.log1p))
-    df["score_business_activity"] = _min_max_norm(df["companies_per_1k_pop"].apply(math.log1p))
+    df["score_business_activity"] = _min_max_norm(df["unique_companies_per_1k_pop"].apply(math.log1p))
 
-    df["market_potential_score"] = (
-        df["score_pop_density"] * weights["pop_density"]
-        + df["score_poi_density"] * weights["poi_density"]
-        + df["score_low_competition"] * weights["low_competition"]
-        + df["score_road_access"] * weights["road_access"]
-        + df["score_business_activity"] * weights["business_activity"]
-    ).round(2)
+    df["market_potential_score"] = _weighted_market_score(df, weights)
 
-    df = df.sort_values("market_potential_score", ascending=False).reset_index(drop=True)
+    sensitivity_analysis = _market_potential_sensitivity(df, weights)
+    df = df.sort_values(
+        ["market_potential_score", "ward_code"],
+        ascending=[False, True],
+        kind="mergesort",
+    ).reset_index(drop=True)
     df["rank"] = df.index + 1
 
     def tier(score: float) -> str:
@@ -623,7 +803,6 @@ def analyze_market_potential(
         return "Thấp"
 
     rankings = []
-    features = []
     for _, r in df.iterrows():
         score_val = float(r["market_potential_score"])
         t = tier(score_val)
@@ -639,7 +818,12 @@ def analyze_market_potential(
             "density": float(r["density"]),
             "poi_count": int(r["poi_count"]),
             "company_count": int(r["company_count"]),
+            "unique_company_count": int(r["unique_company_count"]),
             "sector_competitors": int(r["sector_comp_count"]),
+            "data_status": (
+                "đủ dữ liệu" if bool(r["poi_data_sufficient"]) else "thiếu dữ liệu"
+            ),
+            "poi_data_sufficient": bool(r["poi_data_sufficient"]),
             "road_density_km_per_km2": float(r["road_density_km_per_km2"]),
             "components": {
                 "pop_density": float(r["score_pop_density"]),
@@ -650,19 +834,6 @@ def analyze_market_potential(
             },
         }
         rankings.append(rec)
-        features.append({
-            "type": "Feature",
-            "id": str(r["ward_code"]),
-            "properties": {
-                **{k: v for k, v in rec.items() if k != "components"},
-                "score_pop_density": float(r["score_pop_density"]),
-                "score_poi_density": float(r["score_poi_density"]),
-                "score_low_competition": float(r["score_low_competition"]),
-                "score_road_access": float(r["score_road_access"]),
-                "score_business_activity": float(r["score_business_activity"]),
-            },
-            "geometry": mapping(r.geometry),
-        })
 
     return {
         "business_type": business_type,
@@ -675,6 +846,17 @@ def analyze_market_potential(
                 "w5·Norm(ln(1+CompaniesPer1kPop))"
             ),
             "normalization": "Log1p + Min-Max Scaling [0, 100] trên 40 xã/phường Thành phố Huế (2025).",
+            "low_poi_count_threshold": LOW_POI_COUNT_THRESHOLD,
+            "low_poi_policy": (
+                "Xã/phường có ít hơn ngưỡng POI được gắn cờ 'thiếu dữ liệu'; thành phần "
+                "điểm cạnh tranh được đặt ở mức trung tính 50, không suy diễn ít POI thành "
+                "cạnh tranh thấp."
+            ),
+            "cross_layer_osm_overlap_count": cross_layer_duplicate_count,
+            "business_activity_counting": (
+                "Đếm company OSM duy nhất theo (osm_type, osm_id), loại các thực thể đã có "
+                "trong lớp POI trước khi tính thành phần hoạt động kinh doanh."
+            ),
             "assumptions": [
                 "Mật độ dân số và mật độ POI cao phản ánh lưu lượng khách hàng tiềm năng lớn.",
                 "Mật độ đối thủ trên 1.000 dân thấp hơn cho thấy dư địa bão hòa thấp hơn.",
@@ -687,5 +869,5 @@ def analyze_market_potential(
             ),
         },
         "rankings": rankings,
-        "geojson": {"type": "FeatureCollection", "features": features},
+        "sensitivity_analysis": sensitivity_analysis,
     }

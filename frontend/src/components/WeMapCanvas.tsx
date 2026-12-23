@@ -34,6 +34,8 @@ interface WeMapCanvasProps {
   competitorsData: GeoJSONFeatureCollection | null;
   potentialData: GeoJSONFeatureCollection | null;
   radiusBufferData: GeoJSONFeatureCollection | null;
+  comparisonSites: GeoJSONFeatureCollection;
+  siteComparisonMode: boolean;
   radiusCenter: { lat: number; lon: number } | null;
   selectedWardCode: string;
   onSelectWard: (wardCode: string) => void;
@@ -103,6 +105,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   competitorsData,
   potentialData,
   radiusBufferData,
+  comparisonSites,
+  siteComparisonMode,
   radiusCenter,
   selectedWardCode,
   onSelectWard,
@@ -133,6 +137,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     competitorsData,
     potentialData,
     radiusBufferData,
+    comparisonSites,
+    siteComparisonMode,
     selectedWardCode,
     onSelectWard,
     onPickRadiusCenter,
@@ -154,6 +160,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       competitorsData,
       potentialData,
       radiusBufferData,
+      comparisonSites,
+      siteComparisonMode,
       selectedWardCode,
       onSelectWard,
       onPickRadiusCenter,
@@ -191,6 +199,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     });
     ensureSource('hue-competitors', s.competitorsData);
     ensureSource('hue-radius-buffer', s.radiusBufferData);
+    ensureSource('hue-comparison-sites', s.comparisonSites);
 
     const addIfMissing = (layerDef: any) => {
       if (!map.getLayer(layerDef.id)) {
@@ -245,9 +254,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       type: 'line',
       source: 'hue-wards',
       paint: {
-        'line-color': '#334155',
-        'line-width': 1.1,
-        'line-opacity': 0.75,
+        'line-color': '#1E3A8A',
+        'line-width': 1.3,
+        'line-opacity': 0.9,
       },
     });
 
@@ -345,7 +354,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       filter: ['has', 'point_count'],
       layout: {
         'text-field': ['get', 'point_count_abbreviated'],
-        'text-font': ['Open Sans Semibold'],
+        'text-font': ['Noto Sans Regular'],
         'text-size': 11,
         'text-allow-overlap': true,
       },
@@ -392,7 +401,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       filter: ['has', 'point_count'],
       layout: {
         'text-field': ['get', 'point_count_abbreviated'],
-        'text-font': ['Open Sans Semibold'],
+        'text-font': ['Noto Sans Regular'],
         'text-size': 11,
         'text-allow-overlap': true,
       },
@@ -425,6 +434,35 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       },
     });
 
+    addIfMissing({
+      id: 'comparison-sites-circles',
+      type: 'circle',
+      source: 'hue-comparison-sites',
+      paint: {
+        'circle-color': '#1D4ED8',
+        'circle-radius': 10,
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#FFFFFF',
+      },
+    });
+
+    addIfMissing({
+      id: 'comparison-sites-labels',
+      type: 'symbol',
+      source: 'hue-comparison-sites',
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 11,
+        'text-allow-overlap': true,
+      },
+      paint: {
+        'text-color': '#FFFFFF',
+        'text-halo-color': '#1E3A8A',
+        'text-halo-width': 1,
+      },
+    });
+
     // Apply visibility & dynamic paint states
     const setVis = (id: string, visible: boolean) => {
       if (map.getLayer(id)) {
@@ -450,6 +488,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     setVis('companies-cluster-count', s.layers.companies);
     setVis('companies-unclustered', s.layers.companies);
     setVis('competitors-points', s.analysisMode === 'competitors');
+    setVis('comparison-sites-circles', s.siteComparisonMode);
+    setVis('comparison-sites-labels', s.siteComparisonMode);
     setVis('radius-buffer-fill', s.analysisMode === 'radius' && Boolean(s.radiusBufferData));
     setVis('radius-buffer-outline', s.analysisMode === 'radius' && Boolean(s.radiusBufferData));
 
@@ -484,7 +524,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       container: containerRef.current,
       style: initialBasemap.style,
       center: [107.5905, 16.4637], // Thành phố Huế
-      zoom: 10.2,
+      zoom: 10.6,
       attributionControl: true,
     };
     if (HAS_WEMAP_KEY) {
@@ -505,11 +545,18 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       latestRef.current.onViewportChange(bbox, map.getZoom());
     };
 
-    map.on('style.load', () => {
+    const syncLoadedStyle = () => {
+      if (!map.isStyleLoaded() || styleReadyRef.current) return;
       styleReadyRef.current = true;
       syncAllLayersAndData();
       emitViewport();
-    });
+    };
+
+    map.on('style.load', syncLoadedStyle);
+    map.on('load', syncLoadedStyle);
+    if (map.isStyleLoaded()) {
+      syncLoadedStyle();
+    }
 
     map.on('moveend', emitViewport);
 
@@ -680,8 +727,13 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     if (!opt) return;
     currentBasemapRef.current = basemapId;
     styleReadyRef.current = false;
-    map.setStyle(opt.style);
-  }, [basemapId]);
+    map.once('idle', () => {
+      if (!map.isStyleLoaded() || styleReadyRef.current) return;
+      styleReadyRef.current = true;
+      syncAllLayersAndData();
+    });
+    map.setStyle(opt.style, { diff: false });
+  }, [basemapId, syncAllLayersAndData]);
 
   // Sync layers & GeoJSON data whenever state changes
   useEffect(() => {
@@ -700,6 +752,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     competitorsData,
     potentialData,
     radiusBufferData,
+    comparisonSites,
+    siteComparisonMode,
     selectedWardCode,
     syncAllLayersAndData,
   ]);
@@ -736,14 +790,6 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     }
   }, [provinceData]);
 
-  const didInitialFitRef = useRef(false);
-  useEffect(() => {
-    if (provinceData && !didInitialFitRef.current) {
-      didInitialFitRef.current = true;
-      fitHueBounds();
-    }
-  }, [provinceData, fitHueBounds]);
-
   useEffect(() => {
     if (resetExtentSignal > 0) {
       fitHueBounds();
@@ -765,11 +811,13 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     <div className="relative flex-1 h-full bg-slate-100 overflow-hidden">
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* Radius Mode Prompt Banner */}
+      {/* Radius and comparison mode prompt */}
       {analysisMode === 'radius' && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber-50/95 border border-amber-300 text-amber-900 text-xs font-medium px-3.5 py-2 rounded-full shadow-md flex items-center gap-2 z-10 pointer-events-none">
           <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          Chế độ khảo sát bán kính: Nhấp vào bất kỳ vị trí nào trên bản đồ Thành phố Huế
+          {siteComparisonMode
+            ? `So sánh vị trí: nhấp bản đồ để thêm điểm (${comparisonSites.features.length}/3)`
+            : 'Chế độ khảo sát bán kính: Nhấp vào bất kỳ vị trí nào trên bản đồ Thành phố Huế'}
         </div>
       )}
 

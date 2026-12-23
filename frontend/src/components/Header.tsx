@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-3 z-30 shrink-0">
+    <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 sm:gap-3 sm:px-3">
       {/* Left: Brand & Province identity */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
@@ -134,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Center: Search bar */}
-      <div ref={searchBoxRef} className="relative flex-1 max-w-md">
+      <div ref={searchBoxRef} className="relative min-w-0 max-w-md flex-1">
         <div className="relative flex items-center">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
           <input
@@ -228,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
           value={basemapId}
           onChange={(e) => onChangeBasemap(e.target.value)}
           aria-label="Chọn kiểu bản đồ nền"
-          className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-blue-600"
+          className="h-8 max-w-20 rounded-md border border-slate-200 bg-white px-1 text-[10px] text-slate-700 focus:border-blue-600 focus:outline-none sm:max-w-none sm:px-2 sm:text-xs"
         >
           {BASEMAP_OPTIONS.map((b) => (
             <option key={b.id} value={b.id}>

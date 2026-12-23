@@ -5,6 +5,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+if not (ROOT_DIR / "backend").is_dir():
+    ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):

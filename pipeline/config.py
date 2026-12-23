@@ -3,7 +3,17 @@
 from pathlib import Path
 import os
 
+from dotenv import load_dotenv
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
+
+
+def load_pipeline_environment(env_path: Path = ROOT_DIR / ".env") -> None:
+    load_dotenv(env_path, override=False)
+
+
+load_pipeline_environment()
+
 DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 RAW_BOUNDARIES_DIR = RAW_DIR / "boundaries"
@@ -18,6 +28,8 @@ PROVINCE_GIS_ID = "diaphanhanhchinhcaptinh_sn.134"
 # Conservative bounding box around Hue City (EPSG:4326: min_lon, min_lat, max_lon, max_lat)
 # Used only as a fast pre-filter before exact polygon clipping against Layer 1.
 HUE_BBOX = (106.95, 15.95, 108.25, 16.80)
+LOW_POI_COUNT_THRESHOLD = 5
+GEOCODE_CACHE_REPORT_PATH = GEOCODE_CACHE_PATH.relative_to(ROOT_DIR).as_posix()
 
 # Data source URLs
 GITHUB_PROVINCE_URL = (

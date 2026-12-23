@@ -1,7 +1,7 @@
 # Báo cáo Nguồn & Chất lượng Dữ liệu — Thành phố Huế (2025)
 
 **Địa bàn nghiên cứu:** Thành phố Huế (mã hành chính `46`) — 1 trong 34 tỉnh, thành phố trực thuộc Trung ương sau sắp xếp đơn vị hành chính năm 2025 (**Nghị quyết 202/2025/QH15** và **Nghị quyết 1675/NQ-UBTVQH15**).
-**Thời điểm tạo báo cáo:** `2026-12-18` (UTC) — trích xuất trực tiếp từ `data/processed/data_quality_report.json`.
+**Cập nhật tài liệu:** `2026-12-23`. **Mốc dữ liệu:** snapshot được tạo `2026-12-18T05:34:18Z` theo `data/processed/data_quality_report.json`; không thu thập lại OSM trong lần cập nhật tài liệu này. Các con số dưới đây mô tả snapshot đó, không phải dữ liệu live tại ngày cập nhật.
 
 ---
 
@@ -34,6 +34,10 @@ Toàn bộ kiểm định được chạy tự động bởi `pipeline/05_spatia
 | 8 | Nhất quán 1:1 giữa mã hành chính trong `wards.geojson` và `population.csv` | **PASS** |
 | 9 | Không có bản ghi POI trùng lặp ID sau khi khử trùng lặp không gian 35m | **PASS** (`0` trùng) |
 | 10 | Không có bản ghi Doanh nghiệp trùng lặp ID sau khi khử trùng lặp không gian 40m | **PASS** (`0` trùng) |
+
+Các thống kê bổ sung trong snapshot:
+- POI/company giao nhau theo khóa OSM `(osm_type, osm_id)`: **290** đối tượng trong snapshot. Vì vậy **343** bản ghi company chỉ có **53** đối tượng không trùng lớp POI; tổng thực thể OSM duy nhất của hai lớp là **2.120**. Hai lớp hiển thị vẫn giữ riêng, còn điểm hoạt động kinh doanh và đối thủ không cộng trùng.
+- Theo ngưỡng vận hành `<5 POI`, **7/40** xã/phường thiếu dữ liệu POI (trong đó **4/40** không có POI); ngưỡng này là chính sách thận trọng của mô hình, không phải chuẩn thống kê bên ngoài.
 
 ---
 
@@ -79,11 +83,31 @@ Sau khi đối chiếu và hiệu chỉnh minh bạch trong `pipeline/03_clean_n
 
 ### Layer 6 — Hệ thống doanh nghiệp (`343` cơ sở phủ `33/40` xã/phường) & Geocoding
 - Nhóm ngành dẫn đầu: *Du lịch & Lưu trú* (`125`), *Thương mại & Bán lẻ* (`57`), *Tài chính - Ngân hàng - Bảo hiểm* (`47`), *Năng lượng & Nhiên liệu* (`38`), *Y tế & Dược phẩm* (`18`), *Ẩm thực & F&B* (`14`), *Dịch vụ chuyên nghiệp & Văn phòng* (`12`), *Sản xuất & Công nghiệp* (`10`), và 5 nhóm ngành khác (`22`).
-- **Kiểm định Geocoder có bộ nhớ đệm (`04_geocode_companies.py`)**:
+- **Kiểm định Geocoder có bộ nhớ đệm (`04_geocode_companies.py`) — kết quả lịch sử của snapshot 2026-12-18**:
   - `343/343` (100%) doanh nghiệp có tọa độ hình học gốc chính xác trên OSM nằm trong địa giới Thành phố Huế.
-  - Kiểm thử giải mã 10 địa chỉ trụ sở hành chính thực tế (từ `sapnhap.bando.com.vn`) qua bộ `CachedGeocoder` (`Photon` fallback do chưa điền `WEMAP_API_KEY`): **10/10** địa chỉ trả về tọa độ, trong đó bộ kiểm định ranh giới phát hiện **7/10** nằm chính xác trong Thành phố Huế và tự động gắn cờ `out_of_bounds` cho **3/10** địa chỉ trùng tên đường với TP.HCM/Hà Nội. Kết quả được lưu tại `data/raw/geocode_cache.json`.
+  - Báo cáo mẫu ghi provider thực tế `photon_osm`: **10/10** địa chỉ trả tọa độ; lần chạy cũ ghi **7/10** trong bounding box và **7/10** trong polygon Huế. Đây là kết quả trước khi provider bị giới hạn bbox; không dùng nó làm bằng chứng cho chế độ bbox mới.
+  - Pipeline hiện giới hạn truy vấn WeMap, Photon và Nominatim theo `HUE_BBOX`, loại kết quả ngoài bbox, ghi provider/lượt gọi thực tế và lưu đường dẫn cache tương đối `data/raw/geocode_cache.json`. Chưa chạy lại geocoding live sau thay đổi; cần chạy pipeline để tạo số xác minh mới.
 
 ### Hạn chế dữ liệu & Blocker minh bạch
 1. **Thiếu mã số thuế đăng ký quốc gia (MST) đầy đủ**: Cổng thông tin doanh nghiệp tập trung của tỉnh (`thongtindoanhnghiep.hue.gov.vn`) có cơ chế bảo vệ WAF/Cloudrity và Cổng đăng ký kinh doanh quốc gia giới hạn truy cập/CAPTCHA. Tuân thủ nguyên tắc không vượt qua CAPTCHA/WAF và không tạo dữ liệu giả, hệ thống sử dụng các thực thể doanh nghiệp & cơ sở kinh doanh thực tế công khai trên OpenStreetMap (ODbL 1.0) và để `tax_code = null` khi nguồn không công bố MST.
-2. **Độ phủ OSM tại vùng núi**: 4/40 xã miền núi xa trung tâm (thuộc khu vực A Lưới / vùng đệm) có mật độ đóng góp POI trên OSM thấp hơn khu vực đô thị (Thuận Hóa, Phú Xuân, Vỹ Dạ, An Cựu).
+2. **Độ phủ POI không đồng đều**: theo ngưỡng vận hành `<5 POI`, 7/40 xã/phường được đánh dấu thiếu dữ liệu, gồm cả 4 xã không có POI trong snapshot. Số lượng POI thấp không chứng minh rằng địa bàn thiếu đối thủ; thành phần “cạnh tranh thấp” của Market Potential được đặt trung tính ở 50 cho các xã này.
 3. **WeMap API Key**: Do chưa cấu hình `VITE_WEMAP_API_KEY` trong môi trường phát triển, frontend chạy trên chính thư viện `wemap-gl-js@0.0.4` với style nền mở (Esri / OSM). Khi người dùng điền token vào `.env`, hệ thống tự động kích hoạt `wemap://osm-bright/style.json` và `WeMap Geocoding API v2`.
+
+### Độ nhạy Market Potential — preset quán cà phê
+
+Tính lại trên snapshot đã nêu và đã loại chồng lặp POI/company, với trọng số mặc định `30/25/20/15/10`. Mỗi lần thay đổi riêng một trọng số tương đối ±20%, giữ các trọng số còn lại rồi chuẩn hóa tổng về 1:
+
+| Trọng số thay đổi | Số xã giữ trong Top 10 | Xã vào Top 10 | Xã rời Top 10 |
+|---|---:|---|---|
+| Mật độ dân số −20% | 10/10 | — | — |
+| Mật độ dân số +20% | 9/10 | Phường Thuận An (`19900`) | Phường Phong Phú (`19828`) |
+| Mật độ POI −20% | 10/10 | — | — |
+| Mật độ POI +20% | 9/10 | Phường Thuận An (`19900`) | Phường Phong Phú (`19828`) |
+| Cạnh tranh thấp −20% | 9/10 | Phường Thuận An (`19900`) | Phường Phong Phú (`19828`) |
+| Cạnh tranh thấp +20% | 10/10 | — | — |
+| Tiếp cận đường −20% | 10/10 | — | — |
+| Tiếp cận đường +20% | 10/10 | — | — |
+| Hoạt động doanh nghiệp −20% | 9/10 | Phường Thuận An (`19900`) | Phường Phong Phú (`19828`) |
+| Hoạt động doanh nghiệp +20% | 10/10 | — | — |
+
+Baseline xếp hạng: Thuận Hóa (`80,00`), Vỹ Dạ (`75,59`), Phú Xuân (`75,51`), An Cựu (`69,31`), Hương An (`59,52`), Mỹ Thượng (`56,07`), Dương Nỗ (`55,85`), Quảng Điền (`54,07`), Thanh Thủy (`51,43`), Phong Phú (`50,85`). Bốn trong mười kịch bản đổi một vị trí Top 10; đây là độ nhạy với trọng số trên snapshot cụ thể, không phải khoảng tin cậy hay bảo đảm xếp hạng.
