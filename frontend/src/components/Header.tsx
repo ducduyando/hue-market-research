@@ -8,6 +8,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Search,
+  Satellite,
   SlidersHorizontal,
   Sparkles,
   Swords,
@@ -141,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden md:inline">Lớp & Lọc</span>
+            <span className="hidden md:inline">Lớp bản đồ</span>
             <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-600 tabular-nums">
               {activeLayerCount}/6
             </span>
@@ -161,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
                 if (e.target.value.trim().length >= 2) setOpenDropdown(true);
               }}
               onFocus={() => results.length > 0 && setOpenDropdown(true)}
-              placeholder="Tìm Đại Nội, xã/phường, quán ăn, khách sạn..."
+              placeholder="Tìm địa điểm, xã/phường, doanh nghiệp…"
               className="w-full h-9 pl-8 pr-7 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
             />
             {query && (
@@ -264,6 +265,16 @@ export const Header: React.FC<HeaderProps> = ({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => onChangeBasemap(basemapId === 'satellite' ? (BASEMAP_OPTIONS.find((item) => item.id !== 'satellite')?.id || BASEMAP_OPTIONS[0].id) : 'satellite')}
+            aria-label={basemapId === 'satellite' ? 'Chuyển về bản đồ đường phố' : 'Bật ảnh vệ tinh'}
+            title={basemapId === 'satellite' ? 'Bản đồ đường phố' : 'Ảnh vệ tinh'}
+            className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
+          >
+            <Satellite className="h-4 w-4" />
+          </button>
 
           <button
             type="button"

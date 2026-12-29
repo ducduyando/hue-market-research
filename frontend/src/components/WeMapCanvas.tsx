@@ -6,6 +6,7 @@ import type {
   GeoJSONFeatureCollection,
   LayerVisibility,
   PopulationMetric,
+  SelectedMapPlace,
 } from '../types/gis';
 import {
   BASEMAP_OPTIONS,
@@ -44,6 +45,7 @@ interface WeMapCanvasProps {
   radiusCenter: { lat: number; lon: number } | null;
   selectedWardCode: string;
   onSelectWard: (wardCode: string) => void;
+  onSelectPlace?: (place: SelectedMapPlace) => void;
   onPickRadiusCenter: (lat: number, lon: number) => void;
   onViewportChange: (bbox: string, zoom: number) => void;
   flyToTarget: { lon: number; lat: number; zoom?: number; ts: number } | null;
@@ -58,6 +60,125 @@ function escHtml(v: unknown): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+const PLACE_MARKERS: Record<string, { emoji: string; color: string }> = {
+  'poi-food': { emoji: '🍜', color: '#EA580C' },
+  'poi-station': { emoji: '🚉', color: '#475569' },
+  'poi-bus': { emoji: '🚌', color: '#475569' },
+  'poi-ferry': { emoji: '⛴️', color: '#0E7490' },
+  'poi-temple': { emoji: '🛕', color: '#B45309' },
+  'poi-museum': { emoji: '🏛️', color: '#A16207' },
+  'poi-park': { emoji: '🌳', color: '#15803D' },
+  'poi-fuel': { emoji: '⛽', color: '#64748B' },
+  'poi-pharmacy': { emoji: '💊', color: '#DC2626' },
+  'poi-post-office': { emoji: '📮', color: '#B91C1C' },
+  'poi-retail': { emoji: '🛒', color: '#16A34A' },
+  'poi-mall': { emoji: '🛍️', color: '#DB2777' },
+  'poi-education': { emoji: '🎓', color: '#2563EB' },
+  'poi-health': { emoji: '🏥', color: '#DC2626' },
+  'poi-finance': { emoji: '🏦', color: '#0D9488' },
+  'poi-hotel': { emoji: '🏨', color: '#7C3AED' },
+  'poi-tourism': { emoji: '🏛️', color: '#D97706' },
+  'poi-government': { emoji: '🏢', color: '#1E3A8A' },
+  'poi-industry': { emoji: '🏭', color: '#475569' },
+  'poi-other': { emoji: '📍', color: '#64748B' },
+  'poi-company': { emoji: '🏬', color: '#B45309' },
+  'poi-competitor': { emoji: '🎯', color: '#E11D48' },
+};
+
+function registerPlaceMarkerIcons(map: any): void {
+  if (typeof document === 'undefined' || typeof map?.addImage !== 'function') return;
+  Object.entries(PLACE_MARKERS).forEach(([id, marker]) => {
+    if (typeof map.hasImage === 'function' && map.hasImage(id)) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 72;
+    canvas.height = 84;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // A compact, map-readable pin with a category pictogram (not a generated place photo).
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.26)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 3;
+    ctx.beginPath();
+    ctx.moveTo(36, 79);
+    ctx.bezierCurveTo(30, 68, 12, 51, 12, 34);
+    ctx.arc(36, 34, 24, Math.PI, 0, false);
+    ctx.bezierCurveTo(60, 51, 42, 68, 36, 79);
+    ctx.closePath();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(36, 32, 20, 0, Math.PI * 2);
+    ctx.fillStyle = marker.color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '25px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(marker.emoji, 36, 33);
+
+    try {
+      map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
+    } catch {
+      // Ignore duplicate image registrations during fast style changes.
+    }
+  });
+}
+
+function buildPoiIconExpr(): any {
+  const categoryMatch: any[] = ['match', ['get', 'category']];
+  const categoryIcons: Record<string, string> = {
+    food_beverage: 'poi-food',
+    retail_market: 'poi-retail',
+    shopping_mall: 'poi-mall',
+    education: 'poi-education',
+    healthcare: 'poi-health',
+    finance: 'poi-finance',
+    accommodation: 'poi-hotel',
+    tourism_leisure: 'poi-tourism',
+    government: 'poi-government',
+    industrial: 'poi-industry',
+  };
+  Object.entries(categoryIcons).forEach(([category, icon]) => categoryMatch.push(category, icon));
+  categoryMatch.push('poi-other');
+
+  // More specific subcategories override broad OSM categories, so stations,
+  // temples, parks and pharmacies remain recognizable even if tagged as "other".
+  const subcategoryMatch: any[] = ['match', ['get', 'subcategory']];
+  const subcategoryIcons: Record<string, string> = {
+    station: 'poi-station',
+    bus_station: 'poi-bus',
+    ferry_terminal: 'poi-ferry',
+    place_of_worship: 'poi-temple',
+    museum: 'poi-museum',
+    park: 'poi-park',
+    fuel: 'poi-fuel',
+    pharmacy: 'poi-pharmacy',
+    post_office: 'poi-post-office',
+    hospital: 'poi-health',
+    school: 'poi-education',
+    university: 'poi-education',
+    college: 'poi-education',
+    supermarket: 'poi-retail',
+    marketplace: 'poi-retail',
+    convenience: 'poi-retail',
+    restaurant: 'poi-food',
+    cafe: 'poi-food',
+    fast_food: 'poi-food',
+    hotel: 'poi-hotel',
+    guest_house: 'poi-hotel',
+    hostel: 'poi-hotel',
+  };
+  Object.entries(subcategoryIcons).forEach(([subcategory, icon]) => subcategoryMatch.push(subcategory, icon));
+  subcategoryMatch.push(categoryMatch);
+  return subcategoryMatch;
 }
 
 function buildPoiColorExpr(): any {
@@ -119,6 +240,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   radiusCenter,
   selectedWardCode,
   onSelectWard,
+  onSelectPlace,
   onPickRadiusCenter,
   onViewportChange,
   flyToTarget,
@@ -156,6 +278,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     radiusPickActive: effectiveRadiusPickActive,
     selectedWardCode,
     onSelectWard,
+    onSelectPlace,
     onPickRadiusCenter,
     onViewportChange,
   });
@@ -182,6 +305,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       radiusPickActive: effectiveRadiusPickActive,
       selectedWardCode,
       onSelectWard,
+      onSelectPlace,
       onPickRadiusCenter,
       onViewportChange,
     };
@@ -414,6 +538,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     addIfMissing({
       id: 'pois-unclustered',
       type: 'circle',
+      maxzoom: 12.5,
       source: 'hue-pois',
       filter: ['!', ['has', 'point_count']],
       paint: {
@@ -421,6 +546,21 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         'circle-radius': 5,
         'circle-stroke-width': 1.4,
         'circle-stroke-color': '#FFFFFF',
+      },
+    });
+
+    addIfMissing({
+      id: 'pois-icons',
+      type: 'symbol',
+      source: 'hue-pois',
+      minzoom: 12.5,
+      filter: ['!', ['has', 'point_count']],
+      layout: {
+        'icon-image': buildPoiIconExpr(),
+        'icon-size': 0.74,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
     });
 
@@ -461,6 +601,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     addIfMissing({
       id: 'companies-unclustered',
       type: 'circle',
+      maxzoom: 12.5,
       source: 'hue-companies',
       filter: ['!', ['has', 'point_count']],
       paint: {
@@ -471,16 +612,45 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       },
     });
 
+    addIfMissing({
+      id: 'companies-icons',
+      type: 'symbol',
+      source: 'hue-companies',
+      minzoom: 12.5,
+      filter: ['!', ['has', 'point_count']],
+      layout: {
+        'icon-image': 'poi-company',
+        'icon-size': 0.76,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    });
+
     // 10. Competitor Overlay (Section 6.3)
     addIfMissing({
       id: 'competitors-points',
       type: 'circle',
+      maxzoom: 12.5,
       source: 'hue-competitors',
       paint: {
         'circle-color': '#E11D48',
         'circle-radius': 7,
         'circle-stroke-width': 2,
         'circle-stroke-color': '#FFFFFF',
+      },
+    });
+
+    addIfMissing({
+      id: 'competitors-icons',
+      type: 'symbol',
+      minzoom: 12.5,
+      source: 'hue-competitors',
+      layout: {
+        'icon-image': 'poi-competitor',
+        'icon-size': 0.82,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
       },
     });
 
@@ -524,12 +694,26 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     addIfMissing({
       id: 'tourism-landmarks-points',
       type: 'circle',
+      maxzoom: 12.5,
       source: 'hue-tourism-landmarks',
       paint: {
         'circle-color': '#EA580C',
         'circle-radius': 8,
         'circle-stroke-width': 2.5,
         'circle-stroke-color': '#FFFFFF',
+      },
+    });
+
+    addIfMissing({
+      id: 'tourism-landmarks-icons',
+      type: 'symbol',
+      minzoom: 12.5,
+      source: 'hue-tourism-landmarks',
+      layout: {
+        'icon-image': 'poi-tourism',
+        'icon-size': 0.9,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
       },
     });
 
@@ -553,14 +737,18 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     setVis('potential-fill', showPotential);
     setVis('tourism-fill', showTourism);
     setVis('tourism-landmarks-points', showTourism && Boolean(s.tourismLandmarksData?.features?.length));
+    setVis('tourism-landmarks-icons', showTourism && Boolean(s.tourismLandmarksData?.features?.length));
     setVis('roads-line', s.layers.roads && s.enabledRoadClasses.length > 0);
     setVis('pois-clusters', s.layers.pois);
     setVis('pois-cluster-count', s.layers.pois);
     setVis('pois-unclustered', s.layers.pois);
+    setVis('pois-icons', s.layers.pois);
     setVis('companies-clusters', s.layers.companies);
     setVis('companies-cluster-count', s.layers.companies);
     setVis('companies-unclustered', s.layers.companies);
+    setVis('companies-icons', s.layers.companies);
     setVis('competitors-points', s.analysisMode === 'competitors');
+    setVis('competitors-icons', s.analysisMode === 'competitors');
     setVis('comparison-sites-circles', s.siteComparisonMode);
     setVis('comparison-sites-labels', s.siteComparisonMode);
     setVis('radius-buffer-fill', s.analysisMode === 'radius' && Boolean(s.radiusBufferData?.features?.length));
@@ -621,6 +809,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     const syncLoadedStyle = () => {
       if (!map.isStyleLoaded() || styleReadyRef.current) return;
       styleReadyRef.current = true;
+      registerPlaceMarkerIcons(map);
       syncAllLayersAndData();
       emitViewport();
     };
@@ -651,38 +840,51 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
           .addTo(map);
       };
 
+      const selectPlace = (kind: SelectedMapPlace['kind'], p: any, fallbackCategory?: string) => {
+        if (popupRef.current) {
+          popupRef.current.remove();
+          popupRef.current = null;
+        }
+        s.onSelectPlace?.({
+          id: String(p.id || p.osm_id || `${kind}-${p.name || 'place'}`),
+          kind,
+          name: String(p.name || 'Địa điểm chưa có tên'),
+          category: p.category ? String(p.category) : undefined,
+          categoryLabel: String(p.category_vi || fallbackCategory || p.type || ''),
+          subcategory: p.subcategory ? String(p.subcategory) : undefined,
+          industry: p.industry ? String(p.industry) : undefined,
+          address: p.address ? String(p.address) : undefined,
+          phone: p.phone ? String(p.phone) : undefined,
+          website: p.website ? String(p.website) : undefined,
+          openingHours: p.opening_hours ? String(p.opening_hours) : (p.active_time ? String(p.active_time) : undefined),
+          wardName: p.ward_name ? String(p.ward_name) : undefined,
+          status: p.status ? String(p.status) : undefined,
+          taxCode: p.tax_code ? String(p.tax_code) : undefined,
+          source: p.source ? String(p.source) : undefined,
+          lat: Number(p.lat ?? e.lngLat.lat),
+          lon: Number(p.lon ?? e.lngLat.lng),
+          note: p.note ? String(p.note) : undefined,
+        });
+      };
+
       // 1. Check Competitor points
       if (map.getLayer('competitors-points') && s.analysisMode === 'competitors') {
-        const compHits = map.queryRenderedFeatures(e.point, { layers: ['competitors-points'] });
+        const compLayers = ['competitors-icons', 'competitors-points'].filter((id) => map.getLayer(id));
+        const compHits = map.queryRenderedFeatures(e.point, { layers: compLayers });
         if (compHits.length > 0) {
           const p = compHits[0].properties;
-          showPopup(
-            e.lngLat,
-            `<div class="text-xs space-y-1">
-              <div class="inline-block px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold text-[10px] border border-rose-200">Đối thủ cạnh tranh</div>
-              <div class="font-semibold text-slate-900 text-sm">${escHtml(p.name)}</div>
-              <div class="text-slate-600">${escHtml(p.category)} · ${escHtml(p.ward_name)}</div>
-              ${p.address ? `<div class="text-slate-500">${escHtml(p.address)}</div>` : ''}
-            </div>`
-          );
+          selectPlace('competitor', p, 'Đối thủ cạnh tranh');
           return;
         }
       }
 
       // 1b. Check Hue Key Tourism Landmarks
       if (map.getLayer('tourism-landmarks-points') && s.analysisMode === 'tourism') {
-        const lmHits = map.queryRenderedFeatures(e.point, { layers: ['tourism-landmarks-points'] });
+        const landmarkLayers = ['tourism-landmarks-icons', 'tourism-landmarks-points'].filter((id) => map.getLayer(id));
+        const lmHits = map.queryRenderedFeatures(e.point, { layers: landmarkLayers });
         if (lmHits.length > 0) {
           const p = lmHits[0].properties;
-          showPopup(
-            e.lngLat,
-            `<div class="text-xs space-y-1">
-              <div class="inline-block px-1.5 py-0.5 rounded bg-orange-50 text-orange-800 font-semibold text-[10px] border border-orange-200">${escHtml(p.type)} · ${escHtml(p.active_time)}</div>
-              <div class="font-semibold text-slate-900 text-sm">${escHtml(p.name)}</div>
-              <div class="text-slate-600">Khu vực: <b>${escHtml(p.ward_name)}</b></div>
-              ${p.note ? `<div class="text-slate-500">${escHtml(p.note)}</div>` : ''}
-            </div>`
-          );
+          selectPlace('tourism', p, 'Điểm du lịch');
           return;
         }
       }
@@ -706,41 +908,22 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
 
       // 3. Check POI unclustered point
       if (map.getLayer('pois-unclustered')) {
-        const pHits = map.queryRenderedFeatures(e.point, { layers: ['pois-unclustered'] });
+        const poiLayers = ['pois-icons', 'pois-unclustered'].filter((id) => map.getLayer(id));
+        const pHits = map.queryRenderedFeatures(e.point, { layers: poiLayers });
         if (pHits.length > 0) {
           const p = pHits[0].properties;
-          showPopup(
-            e.lngLat,
-            `<div class="text-xs space-y-1">
-              <div class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[10px] border border-emerald-200">${escHtml(p.category_vi)}</div>
-              <div class="font-semibold text-slate-900 text-sm">${escHtml(p.name)}</div>
-              <div class="text-slate-600">Khu vực: <b>${escHtml(p.ward_name)}</b></div>
-              ${p.address ? `<div class="text-slate-500">Địa chỉ: ${escHtml(p.address)}</div>` : ''}
-              ${p.opening_hours ? `<div class="text-slate-500">Giờ mở cửa: ${escHtml(p.opening_hours)}</div>` : ''}
-              <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Nguồn: ${escHtml(p.source)}</div>
-            </div>`
-          );
+          selectPlace('poi', p);
           return;
         }
       }
 
       // 4. Check Company unclustered point
       if (map.getLayer('companies-unclustered')) {
-        const bHits = map.queryRenderedFeatures(e.point, { layers: ['companies-unclustered'] });
+        const companyLayers = ['companies-icons', 'companies-unclustered'].filter((id) => map.getLayer(id));
+        const bHits = map.queryRenderedFeatures(e.point, { layers: companyLayers });
         if (bHits.length > 0) {
           const p = bHits[0].properties;
-          showPopup(
-            e.lngLat,
-            `<div class="text-xs space-y-1">
-              <div class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold text-[10px] border border-amber-200">Doanh nghiệp · ${escHtml(p.industry)}</div>
-              <div class="font-semibold text-slate-900 text-sm">${escHtml(p.name)}</div>
-              <div class="text-slate-600">Khu vực: <b>${escHtml(p.ward_name)}</b></div>
-              ${p.tax_code ? `<div class="text-slate-600">MST: ${escHtml(p.tax_code)}</div>` : ''}
-              ${p.address ? `<div class="text-slate-500">Địa chỉ: ${escHtml(p.address)}</div>` : ''}
-              <div class="text-slate-500">Trạng thái: ${escHtml(p.status)} · Độ chính xác tọa độ: ${escHtml(p.geocode_accuracy)}</div>
-              <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Nguồn: ${escHtml(p.source)}</div>
-            </div>`
-          );
+          selectPlace('company', p);
           return;
         }
       }
@@ -804,11 +987,15 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         return;
       }
       const interactiveLayers = [
+        'tourism-landmarks-icons',
         'tourism-landmarks-points',
+        'competitors-icons',
         'competitors-points',
         'pois-clusters',
+        'pois-icons',
         'pois-unclustered',
         'companies-clusters',
+        'companies-icons',
         'companies-unclustered',
         'tourism-fill',
         'potential-fill',
@@ -860,6 +1047,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     map.once('idle', () => {
       if (!map.isStyleLoaded() || styleReadyRef.current) return;
       styleReadyRef.current = true;
+      registerPlaceMarkerIcons(map);
       syncAllLayersAndData();
     });
     map.setStyle(opt.style, { diff: false });

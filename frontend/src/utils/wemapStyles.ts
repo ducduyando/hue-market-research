@@ -63,7 +63,8 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         style: makeRasterStyle(
           'satellite',
           ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri'
+          'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+          23
         ),
       },
     ]
@@ -105,7 +106,8 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         style: makeRasterStyle(
           'satellite',
           ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri | Rendered via WeMap GL JS'
+          'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community | Rendered via WeMap GL JS',
+          23
         ),
       },
     ];

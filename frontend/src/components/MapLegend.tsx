@@ -48,7 +48,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
         : 'Tổng dân số (người)';
 
   return (
-    <div className="bg-white/92 backdrop-blur-xs border border-slate-200/90 rounded-lg shadow-sm px-2.5 py-2 text-[10px] w-[198px] pointer-events-auto">
+    <div className="bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl shadow-md px-3 py-2.5 text-[10px] w-[216px] pointer-events-auto">
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}
@@ -92,26 +92,29 @@ export const MapLegend: React.FC<MapLegendProps> = ({
 
           <div className="space-y-1 pt-0.5">
             {layers.pois && (
-              <div className="flex items-center gap-1.5 text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-teal-600 border border-white shadow-xs shrink-0" />
-                <span>Địa điểm (POI)</span>
+              <div className="space-y-1">
+                <div className="font-medium text-slate-700">Địa điểm · chạm biểu tượng để xem</div>
+                <div className="grid grid-cols-3 gap-x-2 gap-y-1 text-[9px] text-slate-600">
+                  <span>🍜 Ăn uống</span><span>🚉 Nhà ga</span><span>🏨 Lưu trú</span><span>🎓 Giáo dục</span>
+                  <span>🏥 Y tế</span><span>🏦 Ngân hàng</span><span>🏛️ Du lịch</span>
+                </div>
               </div>
             )}
             {layers.companies && (
               <div className="flex items-center gap-1.5 text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-amber-600 border border-slate-800 shrink-0" />
+                <span className="text-sm">🏬</span>
                 <span>Doanh nghiệp</span>
               </div>
             )}
             {analysisMode === 'tourism' && (
               <div className="flex items-center gap-1.5 text-orange-800 font-medium">
-                <span className="w-2 h-2 rounded-full bg-orange-600 border border-white ring-1 ring-orange-400 shrink-0" />
+                <span className="text-sm">🏛️</span>
                 <span>Điểm du lịch nổi bật</span>
               </div>
             )}
             {analysisMode === 'competitors' && (
               <div className="flex items-center gap-1.5 text-rose-700 font-medium">
-                <span className="w-2 h-2 rounded-full bg-rose-600 ring-1 ring-rose-200 shrink-0" />
+                <span className="text-sm">🎯</span>
                 <span>Đối thủ cùng ngành</span>
               </div>
             )}

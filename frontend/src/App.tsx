@@ -13,6 +13,7 @@ import type {
   WardProperties,
   PopulationMetric,
   SearchResultItem,
+  SelectedMapPlace,
 } from './types/gis';
 import { BASEMAP_OPTIONS, ROAD_CLASSES } from './utils/wemapStyles';
 import {
@@ -39,6 +40,9 @@ const RightAnalytics = lazy(() =>
 const WeMapCanvas = lazy(() =>
   import('./components/WeMapCanvas').then((module) => ({ default: module.WeMapCanvas })),
 );
+const PlaceDetailsCard = lazy(() =>
+  import('./components/PlaceDetailsCard').then((module) => ({ default: module.PlaceDetailsCard })),
+);
 
 export function App() {
   // Keep Left Layer/Filter panel closed by default so the map gets ~70% breathing room
@@ -50,7 +54,9 @@ export function App() {
   // Investor-first default landing: "Gợi ý" (Market Potential) with Top 3 decision cards
   const [rightTab, setRightTab] = useState<'tourism' | 'stats' | 'analysis' | 'rankings'>('analysis');
   const [analysisMode, setAnalysisMode] = useState<AnalysisMode>('potential');
-  const [basemapId, setBasemapId] = useState(BASEMAP_OPTIONS[0].id);
+  const [basemapId, setBasemapId] = useState(
+    () => BASEMAP_OPTIONS.find((item) => item.id === 'esri-street')?.id || BASEMAP_OPTIONS[0].id,
+  );
 
   // Hue Tourism & Spending state
   const [tourismSeason, setTourismSeason] = useState<'all' | 'peak' | 'rainy'>('all');
@@ -211,6 +217,9 @@ export function App() {
     && rightTab === 'analysis'
     && analysisMode === 'radius';
   const isRadiusPickActive = isSiteComparisonActive || isSingleRadiusActive;
+
+  // Place information card shown when a user selects a map marker
+  const [selectedMapPlace, setSelectedMapPlace] = useState<SelectedMapPlace | null>(null);
 
   // Map navigation state
   const [flyToTarget, setFlyToTarget] = useState<{ lon: number; lat: number; zoom?: number; ts: number } | null>(null);
@@ -1130,13 +1139,33 @@ export function App() {
             radiusPickActive={isRadiusPickActive}
             hideLegend={isCompactViewport && rightOpen}
             selectedWardCode={selectedWardCode}
-            onSelectWard={(code) => setSelectedWardCode(code)}
+            onSelectWard={(code) => {
+              setSelectedMapPlace(null);
+              setSelectedWardCode(code);
+            }}
+            onSelectPlace={setSelectedMapPlace}
             onPickRadiusCenter={handlePickRadiusCenter}
             onViewportChange={handleViewportChange}
             flyToTarget={flyToTarget}
             resetExtentSignal={resetExtentSignal}
           />
         </Suspense>
+
+        {selectedMapPlace && (
+          <div
+            className={`absolute z-30 ${leftOpen && !isCompactViewport ? 'left-[306px]' : 'left-3'} ${
+              isCompactViewport && rightOpen ? 'bottom-[calc(45svh+12px)]' : 'bottom-3'
+            }`}
+          >
+            <Suspense fallback={<div className="h-24 w-[320px] rounded-2xl bg-white shadow-xl" />}>
+              <PlaceDetailsCard
+                place={selectedMapPlace}
+                onClose={() => setSelectedMapPlace(null)}
+                onShowSatellite={() => setBasemapId('satellite')}
+              />
+            </Suspense>
+          </div>
+        )}
 
         {rightOpen && (
           <div className={isCompactViewport
