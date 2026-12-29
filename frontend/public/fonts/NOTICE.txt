@@ -1,0 +1,3 @@
+Glyph data: smp-noto-glyphs 2.0.0 (MIT), generated from bundled Noto Sans SDF glyphs.
+Underlying Noto Sans font data is licensed under SIL Open Font License 1.1.
+See https://github.com/digidem/styled-map-package/tree/main/packages/glyphs and https://openfontlicense.org/ for license and source details.

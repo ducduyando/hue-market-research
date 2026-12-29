@@ -1,9 +1,12 @@
 import type {
+  BusinessPreset,
   CompanyProperties,
   FilterOptions,
+  FinanceOverrides,
   GeoJSONFeatureCollection,
   PoiProperties,
   SearchResultItem,
+  TourismOverviewResponse,
   WardProperties,
 } from '../types/gis';
 
@@ -23,7 +26,25 @@ async function request<T>(path: string, params?: Record<string, string | number 
     let msg = `HTTP ${resp.status}`;
     try {
       const body = await resp.json();
-      msg = body.detail || body.error || msg;
+      const detail: unknown = body.detail;
+      if (typeof detail === 'string') {
+        msg = detail;
+      } else if (Array.isArray(detail)) {
+        msg = detail.map((item: unknown) => {
+          if (typeof item !== 'object' || item === null) return String(item);
+          const location = 'loc' in item && Array.isArray(item.loc)
+            ? item.loc.filter((part: unknown): part is string => typeof part === 'string').slice(-1)[0]
+            : undefined;
+          const message = 'msg' in item && typeof item.msg === 'string'
+            ? item.msg
+            : JSON.stringify(item);
+          return location ? `${location}: ${message}` : message;
+        }).join('; ');
+      } else if (detail && typeof detail === 'object') {
+        msg = JSON.stringify(detail);
+      } else if (typeof body.error === 'string') {
+        msg = body.error;
+      }
     } catch {
       // ignore json parse error
     }
@@ -38,7 +59,7 @@ export const api = {
   getWards: (params?: { unit_type?: string; search?: string }) =>
     request<GeoJSONFeatureCollection<WardProperties>>('/api/wards', params),
   getWardDetail: (wardCode: string) => request<any>(`/api/wards/${wardCode}`),
-  getRoads: (params?: { road_class?: string; bbox?: string; zoom?: number; page_size?: number }) =>
+  getRoads: (params?: { road_class?: string; bbox?: string; zoom?: number; page?: number; page_size?: number }) =>
     request<GeoJSONFeatureCollection>('/api/roads', { page_size: 8000, ...params }),
   getPois: (params?: { ward_code?: string; category?: string; search?: string; bbox?: string; page_size?: number }) =>
     request<GeoJSONFeatureCollection<PoiProperties>>('/api/pois', { page_size: 10000, ...params }),
@@ -50,11 +71,46 @@ export const api = {
   getWardStatistics: (wardCode: string) => request<any>(`/api/statistics/wards/${wardCode}`),
   getFilterOptions: () => request<FilterOptions>('/api/metadata/filters'),
   getDataQuality: () => request<any>('/api/data-quality'),
+  getBusinessPresets: () => request<{ presets: BusinessPreset[] }>('/api/analysis/presets'),
+  getTourismOverview: (params?: {
+    season?: 'all' | 'peak' | 'rainy';
+    time_of_day?: 'all' | 'day' | 'night';
+    avg_spend_million?: number;
+    intl_share_pct?: number;
+  }) => request<TourismOverviewResponse>('/api/tourism/overview', params),
   getBusinessConcentration: () => request<any>('/api/analysis/business-concentration'),
   getCompetitors: (businessType: string, wardCode?: string) =>
     request<any>('/api/analysis/competitors', { business_type: businessType, ward_code: wardCode }),
-  getRadiusAnalysis: (lat: number, lon: number, radiusM: number, businessType?: string) =>
-    request<any>('/api/analysis/radius', { lat, lon, radius_m: radiusM, business_type: businessType }),
+  getRadiusAnalysis: (
+    lat: number,
+    lon: number,
+    radiusM: number,
+    businessType?: string,
+    scenario?: {
+      season?: 'all' | 'peak' | 'rainy';
+      time_of_day?: 'all' | 'day' | 'night';
+      avg_spend_million?: number;
+      intl_share_pct?: number;
+    },
+    financeOverrides?: FinanceOverrides,
+  ) =>
+    request<any>('/api/analysis/radius', {
+      lat,
+      lon,
+      radius_m: radiusM,
+      business_type: businessType,
+      season: scenario?.season,
+      time_of_day: scenario?.time_of_day,
+      avg_spend_million: scenario?.avg_spend_million,
+      intl_share_pct: scenario?.intl_share_pct,
+      monthly_rent_million: financeOverrides?.monthly_rent_million,
+      initial_capex_million: financeOverrides?.initial_capex_million,
+      avg_ticket_vnd: financeOverrides?.avg_ticket_vnd,
+      peak_orders_per_day: financeOverrides?.peak_orders_per_day,
+      adr_vnd: financeOverrides?.adr_vnd,
+      room_count: financeOverrides?.room_count,
+      peak_occupancy_pct: financeOverrides?.peak_occupancy_pct,
+    }),
   getMarketPotential: (params: {
     business_type: string;
     w_pop_density: number;
