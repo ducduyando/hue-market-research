@@ -120,8 +120,7 @@
       },
       "geocoding": {
         "wemap_api_key_configured": false,
-        "active_geocoder": "OSM Nominatim (fallback; set WEMAP_API_KEY in .env to enable WeMap Geocoding API)",
-        "cache_file": "/Users/doduy/.gemini/antigravity/scratch/hue-market-research/data/raw/geocode_cache.json",
+        "cache_file": "data/raw/geocode_cache.json",
         "cache_entries": 10,
         "company_records_total": 343,
         "company_records_exact_osm_coords": 343,
@@ -243,8 +242,35 @@
               "from_cache": false
             }
           ]
-        }
+        },
+        "provider_results_in_sample": {
+          "photon_osm": 10
+        },
+        "provider_note": "Historical sample predates Hue bounding-box enforcement; do not treat as a verification of the bounded provider flow."
       }
     }
+  },
+  "cross_layer_osm_entities": {
+    "poi_company_overlap_count": 290,
+    "unique_entity_count": 2120,
+    "identity_key": [
+      "osm_type",
+      "osm_id"
+    ],
+    "market_score_counting_policy": "Company entities that overlap POIs are excluded from the business-activity score component; thematic layer records remain available separately."
+  },
+  "poi_data_coverage": {
+    "minimum_poi_count_for_competition_score": 5,
+    "wards_with_sufficient_poi_data": 33,
+    "wards_with_insufficient_poi_data": 7,
+    "insufficient_data_ward_codes": [
+      "19918",
+      "20017",
+      "20050",
+      "20056",
+      "20161",
+      "20179",
+      "20182"
+    ]
   }
 }

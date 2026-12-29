@@ -9,6 +9,7 @@ __pycache__/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/public/fonts/
 *.tsbuildinfo
 
 # Environment secrets (NEVER commit real API keys or DB credentials)

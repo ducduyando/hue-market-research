@@ -19,6 +19,16 @@ from psycopg2.extras import execute_values
 from config import DATABASE_URL, PROCESSED_DIR, ROOT_DIR
 
 
+def _company_osm_type(company_id: str) -> str:
+    parts = str(company_id).split("_", 2)
+    if len(parts) != 3 or parts[0] != "comp":
+        raise ValueError(f"Cannot determine OSM type from company id: {company_id}")
+    try:
+        return {"n": "node", "w": "way", "r": "relation"}[parts[1]]
+    except KeyError as exc:
+        raise ValueError(f"Unknown OSM type prefix in company id: {company_id}") from exc
+
+
 def load_to_postgis(db_url: str) -> None:
     schema_sql = (ROOT_DIR / "database" / "schema.sql").read_text(encoding="utf-8")
     conn = psycopg2.connect(db_url)
@@ -142,9 +152,12 @@ def load_to_postgis(db_url: str) -> None:
 
             # 6. Companies (bulk insert)
             comp_gdf = gpd.read_file(PROCESSED_DIR / "companies.geojson")
+            if "osm_type" not in comp_gdf.columns:
+                comp_gdf["osm_type"] = comp_gdf["id"].map(_company_osm_type)
             comp_values = [
                 (
-                    r["id"], int(r["osm_id"]), r["tax_code"] if r["tax_code"] else None,
+                    r["id"], int(r["osm_id"]), r["osm_type"],
+                    r["tax_code"] if r["tax_code"] else None,
                     r["name"], r["industry"], r["address"] or "", r["phone"] or "",
                     r["website"] or "", r["status"], float(r["lon"]), float(r["lat"]),
                     r["ward_code"], r["ward_name"], r["geocode_method"], r["geocode_accuracy"],
@@ -156,13 +169,13 @@ def load_to_postgis(db_url: str) -> None:
                 cur,
                 """
                 INSERT INTO companies (
-                    id, osm_id, tax_code, name, industry, address, phone, website, status,
+                    id, osm_id, osm_type, tax_code, name, industry, address, phone, website, status,
                     lon, lat, ward_code, ward_name, geocode_method, geocode_accuracy,
                     source, geom
                 ) VALUES %s
                 """,
                 comp_values,
-                template="(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, ST_SetSRID(ST_GeomFromText(%s), 4326))",
+                template="(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, ST_SetSRID(ST_GeomFromText(%s), 4326))",
                 page_size=1000,
             )
 
