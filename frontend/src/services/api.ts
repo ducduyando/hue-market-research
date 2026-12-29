@@ -1,9 +1,12 @@
 import type {
+  BusinessPreset,
   CompanyProperties,
   FilterOptions,
+  FinanceOverrides,
   GeoJSONFeatureCollection,
   PoiProperties,
   SearchResultItem,
+  TourismOverviewResponse,
   WardProperties,
 } from '../types/gis';
 
@@ -68,11 +71,46 @@ export const api = {
   getWardStatistics: (wardCode: string) => request<any>(`/api/statistics/wards/${wardCode}`),
   getFilterOptions: () => request<FilterOptions>('/api/metadata/filters'),
   getDataQuality: () => request<any>('/api/data-quality'),
+  getBusinessPresets: () => request<{ presets: BusinessPreset[] }>('/api/analysis/presets'),
+  getTourismOverview: (params?: {
+    season?: 'all' | 'peak' | 'rainy';
+    time_of_day?: 'all' | 'day' | 'night';
+    avg_spend_million?: number;
+    intl_share_pct?: number;
+  }) => request<TourismOverviewResponse>('/api/tourism/overview', params),
   getBusinessConcentration: () => request<any>('/api/analysis/business-concentration'),
   getCompetitors: (businessType: string, wardCode?: string) =>
     request<any>('/api/analysis/competitors', { business_type: businessType, ward_code: wardCode }),
-  getRadiusAnalysis: (lat: number, lon: number, radiusM: number, businessType?: string) =>
-    request<any>('/api/analysis/radius', { lat, lon, radius_m: radiusM, business_type: businessType }),
+  getRadiusAnalysis: (
+    lat: number,
+    lon: number,
+    radiusM: number,
+    businessType?: string,
+    scenario?: {
+      season?: 'all' | 'peak' | 'rainy';
+      time_of_day?: 'all' | 'day' | 'night';
+      avg_spend_million?: number;
+      intl_share_pct?: number;
+    },
+    financeOverrides?: FinanceOverrides,
+  ) =>
+    request<any>('/api/analysis/radius', {
+      lat,
+      lon,
+      radius_m: radiusM,
+      business_type: businessType,
+      season: scenario?.season,
+      time_of_day: scenario?.time_of_day,
+      avg_spend_million: scenario?.avg_spend_million,
+      intl_share_pct: scenario?.intl_share_pct,
+      monthly_rent_million: financeOverrides?.monthly_rent_million,
+      initial_capex_million: financeOverrides?.initial_capex_million,
+      avg_ticket_vnd: financeOverrides?.avg_ticket_vnd,
+      peak_orders_per_day: financeOverrides?.peak_orders_per_day,
+      adr_vnd: financeOverrides?.adr_vnd,
+      room_count: financeOverrides?.room_count,
+      peak_occupancy_pct: financeOverrides?.peak_occupancy_pct,
+    }),
   getMarketPotential: (params: {
     business_type: string;
     w_pop_density: number;

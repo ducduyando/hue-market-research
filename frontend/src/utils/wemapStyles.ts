@@ -160,3 +160,12 @@ export const CHOROPLETH_POTENTIAL_STOPS: Array<[number, string]> = [
   [65, '#10B981'],
   [78, '#047857'],
 ];
+
+export const CHOROPLETH_TOURISM_STOPS: Array<[number, string]> = [
+  [0, '#FFF7ED'],
+  [20, '#FED7AA'],
+  [40, '#FDBA74'],
+  [60, '#FB923C'],
+  [78, '#EA580C'],
+  [90, '#B91C1C'],
+];

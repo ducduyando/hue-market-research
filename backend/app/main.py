@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import analysis, layers, search, statistics
+from app.routers import analysis, layers, search, statistics, tourism
 from app.schemas import HealthResponse
 from app.services.spatial_store import store
 
@@ -80,4 +80,5 @@ def health():
 app.include_router(layers.router)
 app.include_router(statistics.router)
 app.include_router(analysis.router)
+app.include_router(tourism.router)
 app.include_router(search.router)

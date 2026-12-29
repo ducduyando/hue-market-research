@@ -11,17 +11,42 @@ Implements:
 
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
 import math
 import re
 from typing import Any, Optional
 
+import numpy as np
 import pandas as pd
+from shapely import transform as shapely_transform
 from shapely.geometry import Point, mapping
-from shapely.ops import transform
 
-from app.services.spatial_store import SpatialStore, TO_UTM48N, TO_WGS84, normalize_search
+from app.services.spatial_store import (
+    SpatialStore,
+    TO_UTM48N_TRANSFORMER,
+    TO_WGS84_TRANSFORMER,
+    normalize_search,
+)
+from app.services.tourism import (
+    HUE_KEY_LANDMARKS,
+    analyze_tourism_overview,
+    compute_radius_tourism_context,
+)
 
 LOW_POI_COUNT_THRESHOLD = 5
+URBAN_RENT_WARD_CODES = {"19753", "19774", "19777", "19813", "19815"}
+_PHO_TAY_LANDMARK = next(
+    (lm for lm in HUE_KEY_LANDMARKS if lm["id"] == "lm_pho_tay"),
+    {"lon": 107.594159, "lat": 16.469621},
+)
+_PHO_TAY_UTM = Point(*TO_UTM48N_TRANSFORMER.transform(_PHO_TAY_LANDMARK["lon"], _PHO_TAY_LANDMARK["lat"]))
+UNIT_ECONOMICS_DISCLAIMER = (
+    "Ước tính sơ bộ theo giả định vận hành và dữ liệu GIS tham khảo — "
+    "hãy chỉnh tiền thuê và giá bán theo mặt bằng thực tế trước khi ký hợp đồng."
+)
+UNSUPPORTED_FINANCE_NOTE = (
+    "Mô hình này phụ thuộc vốn lưu động/giấy phép đặc thù, không áp dụng mẫu ước tính F&B/Lưu trú."
+)
 
 # Business type presets mapping user-friendly Vietnamese retail types -> POI & Company matchers
 BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
@@ -32,6 +57,32 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["cafe", "ca phe", "coffee", "tra sua", "highlands", "phuc long", "trung nguyen"],
         "company_industries": {"Ẩm thực & F&B"},
         "default_weights": {"pop_density": 0.30, "poi_density": 0.25, "low_competition": 0.20, "road_access": 0.15, "business_activity": 0.10},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "orders",
+            "initial_capex_million": 180,
+            "avg_ticket_vnd": 45000,
+            "contribution_margin_pct": 60,
+            "fixed_staff_overhead_million": 28,
+            "peak_orders_per_day": 95,
+        },
+    },
+    "hue_specialty": {
+        "label": "Quán đặc sản Huế (Bún bò, Cơm hến, Bánh)",
+        "poi_subcategories": set(),
+        "poi_categories": set(),
+        "keywords": ["bun bo", "com hen", "banh beo", "banh khoai", "banh ep", "banh loc", "nem lui", "che", "com cung dinh", "mon hue", "dac san"],
+        "company_industries": set(),
+        "default_weights": {"pop_density": 0.25, "poi_density": 0.30, "low_competition": 0.25, "road_access": 0.15, "business_activity": 0.05},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "orders",
+            "initial_capex_million": 150,
+            "avg_ticket_vnd": 55000,
+            "contribution_margin_pct": 55,
+            "fixed_staff_overhead_million": 28,
+            "peak_orders_per_day": 95,
+        },
     },
     "restaurant": {
         "label": "Nhà hàng & Quán ăn",
@@ -39,7 +90,34 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "poi_categories": set(),
         "keywords": ["nha hang", "quan an", "bun bo", "com", "restaurant", "am thuc", "kfc", "lotteria", "jollibee"],
         "company_industries": {"Ẩm thực & F&B"},
-        "default_weights": {"pop_density": 0.30, "poi_density": 0.25, "low_competition": 0.20, "road_access": 0.15, "business_activity": 0.10},
+        "default_weights": {"pop_density": 0.35, "poi_density": 0.20, "low_competition": 0.20, "road_access": 0.15, "business_activity": 0.10},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "orders",
+            "initial_capex_million": 300,
+            "avg_ticket_vnd": 150000,
+            "contribution_margin_pct": 50,
+            "fixed_staff_overhead_million": 52,
+            "peak_orders_per_day": 65,
+        },
+    },
+    "homestay": {
+        "label": "Homestay & Lưu trú nhỏ",
+        "poi_subcategories": {"guest_house", "hostel", "apartment", "chalet"},
+        "poi_categories": set(),
+        "keywords": ["homestay", "nha nghi", "villa", "hostel", "guest house"],
+        "company_industries": set(),
+        "default_weights": {"pop_density": 0.10, "poi_density": 0.40, "low_competition": 0.25, "road_access": 0.15, "business_activity": 0.10},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "rooms",
+            "initial_capex_million": 350,
+            "adr_vnd": 600000,
+            "room_count": 6,
+            "contribution_margin_pct": 70,
+            "fixed_staff_overhead_million": 15,
+            "peak_occupancy_pct": 65,
+        },
     },
     "convenience": {
         "label": "Siêu thị & Cửa hàng tiện lợi",
@@ -48,6 +126,15 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["winmart", "vinmart", "coopmart", "bach hoa", "sieu thi", "tien loi", "tap hoa", "mart"],
         "company_industries": {"Thương mại & Bán lẻ"},
         "default_weights": {"pop_density": 0.35, "poi_density": 0.20, "low_competition": 0.20, "road_access": 0.15, "business_activity": 0.10},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "orders",
+            "initial_capex_million": 180,
+            "avg_ticket_vnd": 75000,
+            "contribution_margin_pct": 22,
+            "fixed_staff_overhead_million": 20,
+            "peak_orders_per_day": 145,
+        },
     },
     "pharmacy": {
         "label": "Nhà thuốc & Phòng khám",
@@ -56,6 +143,7 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["nha thuoc", "duoc", "long chau", "pharmacity", "phong kham", "benh vien"],
         "company_industries": {"Y tế & Dược phẩm"},
         "default_weights": {"pop_density": 0.40, "poi_density": 0.15, "low_competition": 0.25, "road_access": 0.15, "business_activity": 0.05},
+        "finance_defaults": {"supported": False},
     },
     "hotel": {
         "label": "Khách sạn & Lưu trú du lịch",
@@ -64,6 +152,16 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["hotel", "khach san", "resort", "homestay", "nha nghi", "villa"],
         "company_industries": {"Du lịch & Lưu trú"},
         "default_weights": {"pop_density": 0.15, "poi_density": 0.35, "low_competition": 0.15, "road_access": 0.20, "business_activity": 0.15},
+        "finance_defaults": {
+            "supported": True,
+            "mode": "rooms",
+            "initial_capex_million": 1200,
+            "adr_vnd": 900000,
+            "room_count": 18,
+            "contribution_margin_pct": 65,
+            "fixed_staff_overhead_million": 60,
+            "peak_occupancy_pct": 62,
+        },
     },
     "bank": {
         "label": "Ngân hàng & Tài chính",
@@ -72,6 +170,7 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["ngan hang", "bank", "atm", "vietcombank", "bidv", "vietinbank", "agribank", "bao hiem"],
         "company_industries": {"Tài chính - Ngân hàng - Bảo hiểm"},
         "default_weights": {"pop_density": 0.25, "poi_density": 0.20, "low_competition": 0.15, "road_access": 0.15, "business_activity": 0.25},
+        "finance_defaults": {"supported": False},
     },
     "education": {
         "label": "Giáo dục & Đào tạo",
@@ -80,8 +179,250 @@ BUSINESS_TYPE_PRESETS: dict[str, dict[str, Any]] = {
         "keywords": ["truong", "dai hoc", "anh ngu", "trung tam dao tao", "mam non"],
         "company_industries": set(),
         "default_weights": {"pop_density": 0.40, "poi_density": 0.15, "low_competition": 0.20, "road_access": 0.20, "business_activity": 0.05},
+        "finance_defaults": {"supported": False},
     },
 }
+
+
+def get_business_presets() -> list[dict[str, Any]]:
+    return [
+        {
+            "key": k,
+            "label": v["label"],
+            "default_weights": v["default_weights"],
+            "finance_defaults": v["finance_defaults"],
+        }
+        for k, v in BUSINESS_TYPE_PRESETS.items()
+    ]
+
+
+def _get_rent_tier(
+    ward_code: str,
+    density: float,
+    distance_to_pho_tay_m: Optional[float] = None,
+) -> dict[str, Any]:
+    if ward_code == "19789" and (distance_to_pho_tay_m is None or distance_to_pho_tay_m <= 1800.0):
+        return {
+            "rent_tier": "prime",
+            "rent_tier_label": "Phố Tây / Mặt tiền lõi Thuận Hóa",
+            "rent_range_million": [30, 100],
+            "suggested_rent_million": 45.0,
+            "deposit_months": 3,
+        }
+    if ward_code in URBAN_RENT_WARD_CODES or ward_code == "19789" or density >= 1800.0:
+        return {
+            "rent_tier": "urban",
+            "rent_tier_label": "Lõi Di sản & Nội đô (Phú Xuân, Kim Long, Vỹ Dạ, An Cựu, Thủy Xuân)",
+            "rent_range_million": [15, 40],
+            "suggested_rent_million": 22.0,
+            "deposit_months": 3,
+        }
+    if density < 250.0:
+        return {
+            "rent_tier": "outer",
+            "rent_tier_label": "Vùng ven, Biển/Phá & Chân Mây – Lăng Cô",
+            "rent_range_million": [5, 12],
+            "suggested_rent_million": 8.0,
+            "deposit_months": 2,
+        }
+    return {
+        "rent_tier": "outer",
+        "rent_tier_label": "Vùng ven, Biển/Phá & Chân Mây – Lăng Cô",
+        "rent_range_million": [8, 20],
+        "suggested_rent_million": 12.0,
+        "deposit_months": 2,
+    }
+
+
+def _round1(val: float) -> float:
+    rounded = float(Decimal(f"{val:.12f}").quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    return 0.0 if rounded == 0.0 else rounded
+
+
+def _fit_status_for_ceiling(req_cap: float, comfortable_max: float, tight_max: float) -> str:
+    if req_cap <= comfortable_max:
+        return "comfortable"
+    if req_cap <= tight_max:
+        return "tight"
+    return "over_budget"
+
+
+def compute_unit_economics(
+    business_type: Optional[str],
+    ward_code: str,
+    density: float,
+    baseline_tourist_share_pct: float,
+    distance_to_pho_tay_m: Optional[float] = None,
+    monthly_rent_million: Optional[float] = None,
+    initial_capex_million: Optional[float] = None,
+    avg_ticket_vnd: Optional[float] = None,
+    peak_orders_per_day: Optional[float] = None,
+    adr_vnd: Optional[float] = None,
+    room_count: Optional[int] = None,
+    peak_occupancy_pct: Optional[float] = None,
+) -> dict[str, Any]:
+    rent_info = _get_rent_tier(ward_code, density, distance_to_pho_tay_m=distance_to_pho_tay_m)
+    user_override = monthly_rent_million is not None and monthly_rent_million > 0
+    rent_val = float(monthly_rent_million) if user_override else float(rent_info["suggested_rent_million"])
+    deposit_months = int(rent_info["deposit_months"])
+
+    bt = (business_type or "").strip().lower()
+    preset = BUSINESS_TYPE_PRESETS.get(bt)
+    fd = preset["finance_defaults"] if preset else {"supported": False}
+    if not fd.get("supported", False):
+        return {
+            "status": "unsupported",
+            "mode": None,
+            "note": UNSUPPORTED_FINANCE_NOTE,
+            "assumptions": {
+                "rent_tier": rent_info["rent_tier"],
+                "rent_tier_label": rent_info["rent_tier_label"],
+                "rent_range_million": rent_info["rent_range_million"],
+                "monthly_rent_million": round(rent_val, 1),
+                "deposit_months": deposit_months,
+                "rent_source": "user_input" if user_override else "tier_assumption",
+            },
+            "warnings": [],
+            "disclaimer": UNIT_ECONOMICS_DISCLAIMER,
+        }
+
+    mode = str(fd["mode"])
+    D = 30.0
+    capex_val = (
+        float(initial_capex_million)
+        if (initial_capex_million is not None and initial_capex_million > 0)
+        else float(fd["initial_capex_million"])
+    )
+    overhead_val = float(fd["fixed_staff_overhead_million"])
+    contribution_margin_pct = float(fd["contribution_margin_pct"])
+    M = max(contribution_margin_pct / 100.0, 1e-6)
+    F = rent_val + overhead_val
+
+    s = max(0.0, min(1.0, float(baseline_tourist_share_pct) / 100.0))
+    s_eff = max(s, 0.70) if bt in {"homestay", "hotel"} else s
+    s_eff_pct = round(s_eff * 100.0, 1)
+    s_calc = s_eff_pct / 100.0
+
+    used_avg_ticket_vnd: Optional[float] = None
+    used_peak_orders_per_day: Optional[float] = None
+    used_adr_vnd: Optional[float] = None
+    used_room_count: Optional[int] = None
+    used_peak_occupancy_pct: Optional[float] = None
+    break_even_orders_per_day: Optional[int] = None
+    break_even_occupancy_raw: Optional[float] = None
+
+    break_even_revenue_raw = F / M
+    if mode == "orders":
+        used_avg_ticket_vnd = (
+            float(avg_ticket_vnd)
+            if (avg_ticket_vnd is not None and avg_ticket_vnd > 0)
+            else float(fd["avg_ticket_vnd"])
+        )
+        used_peak_orders_per_day = (
+            float(peak_orders_per_day)
+            if (peak_orders_per_day is not None and peak_orders_per_day > 0)
+            else float(fd["peak_orders_per_day"])
+        )
+        P = max(used_avg_ticket_vnd / 1_000_000.0, 1e-9)
+        break_even_orders_per_day = int(math.ceil(F / (P * M * D)))
+        r_peak = used_peak_orders_per_day * D * P
+    else:
+        used_adr_vnd = (
+            float(adr_vnd)
+            if (adr_vnd is not None and adr_vnd > 0)
+            else float(fd["adr_vnd"])
+        )
+        used_room_count = (
+            int(room_count)
+            if (room_count is not None and room_count >= 1)
+            else int(fd["room_count"])
+        )
+        used_peak_occupancy_pct = (
+            float(peak_occupancy_pct)
+            if (peak_occupancy_pct is not None and peak_occupancy_pct > 0)
+            else float(fd["peak_occupancy_pct"])
+        )
+        A = max(used_adr_vnd / 1_000_000.0, 1e-9)
+        N = max(used_room_count, 1)
+        break_even_occupancy_raw = 100.0 * F / (N * D * A * M)
+        r_peak = N * D * A * (used_peak_occupancy_pct / 100.0)
+
+    cf_peak_raw = r_peak * M - F
+    retention_raw = s_calc * 0.40 + (1.0 - s_calc) * 0.90
+    r_rainy = r_peak * retention_raw
+    cf_rainy_raw = r_rainy * M - F
+    rainy_4m_deficit_raw = 4.0 * max(0.0, -cf_rainy_raw)
+    recommended_reserve_raw = max(3.0 * F, rainy_4m_deficit_raw)
+    deposit_raw = rent_val * deposit_months
+    required_capital_raw = capex_val + deposit_raw + recommended_reserve_raw
+    annual_raw = 8.0 * cf_peak_raw + 4.0 * cf_rainy_raw
+
+    payback_months: Optional[int] = None
+    if annual_raw > 0:
+        balance = -capex_val
+        for i in range(120):
+            month = (i % 12) + 1
+            balance += cf_peak_raw if month <= 8 else cf_rainy_raw
+            if balance >= 0:
+                payback_months = i + 1
+                break
+
+    warnings: list[str] = []
+    if mode == "rooms" and break_even_occupancy_raw is not None and break_even_occupancy_raw > 100.0:
+        warnings.append("UNREACHABLE_BREAK_EVEN")
+    if cf_peak_raw <= 0:
+        warnings.append("PEAK_NEGATIVE_CASHFLOW")
+    if annual_raw <= 0:
+        warnings.append("NEGATIVE_ANNUAL_CASHFLOW")
+    if cf_rainy_raw < 0:
+        warnings.append("RAINY_SEASON_LOSS")
+
+    return {
+        "status": "calculated",
+        "mode": mode,
+        "assumptions": {
+            "rent_tier": rent_info["rent_tier"],
+            "rent_tier_label": rent_info["rent_tier_label"],
+            "rent_range_million": rent_info["rent_range_million"],
+            "monthly_rent_million": _round1(rent_val),
+            "initial_capex_million": _round1(capex_val),
+            "fixed_staff_overhead_million": _round1(overhead_val),
+            "contribution_margin_pct": _round1(contribution_margin_pct),
+            "deposit_months": deposit_months,
+            "avg_ticket_vnd": used_avg_ticket_vnd,
+            "peak_orders_per_day": used_peak_orders_per_day,
+            "adr_vnd": used_adr_vnd,
+            "room_count": used_room_count,
+            "peak_occupancy_pct": used_peak_occupancy_pct,
+            "baseline_tourist_share_pct": s_eff_pct,
+            "rent_source": "user_input" if user_override else "tier_assumption",
+        },
+        "break_even": {
+            "revenue_million": _round1(break_even_revenue_raw),
+            "orders_per_day": break_even_orders_per_day,
+            "occupancy_pct": (
+                _round1(break_even_occupancy_raw)
+                if break_even_occupancy_raw is not None
+                else None
+            ),
+        },
+        "peak": {"revenue_million": _round1(r_peak), "cashflow_million": _round1(cf_peak_raw)},
+        "rainy": {
+            "retention_pct": _round1(retention_raw * 100.0),
+            "revenue_million": _round1(r_rainy),
+            "cashflow_million": _round1(cf_rainy_raw),
+            "four_month_deficit_million": _round1(rainy_4m_deficit_raw),
+        },
+        "capital": {
+            "deposit_million": _round1(deposit_raw),
+            "reserve_million": _round1(recommended_reserve_raw),
+            "required_million": _round1(required_capital_raw),
+        },
+        "annual_cashflow_million": _round1(annual_raw),
+        "payback_months": payback_months,
+        "warnings": warnings,
+        "disclaimer": UNIT_ECONOMICS_DISCLAIMER,
+    }
 
 
 def _name_keyword_mask(df: pd.DataFrame, keywords: list[str]) -> pd.Series:
@@ -432,26 +773,51 @@ def _match_business_type(
     business_type: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
     bt = business_type.strip().lower()
+    has_specific_subcategory = _has_specific_poi_subcategory(pois_df)
+
+    # Resolve overlapping OSM entities that already carry a specific POI subcategory:
+    # broad company industry labels (e.g., "Ẩm thực & F&B" or "Thương mại & Bán lẻ")
+    # must not override a more specific OSM tag (e.g., fast_food KFC or mobile_phone shop).
+    specific_poi_identities = {
+        identity
+        for _, row in pois_df.loc[has_specific_subcategory].iterrows()
+        if (identity := _osm_identity(row)) is not None
+    }
+    if specific_poi_identities and not comps_df.empty:
+        comp_deferred_to_specific_poi = comps_df.apply(
+            lambda row: (identity := _osm_identity(row)) is not None and identity in specific_poi_identities,
+            axis=1,
+        )
+    else:
+        comp_deferred_to_specific_poi = pd.Series(False, index=comps_df.index, dtype=bool)
+
     if bt in BUSINESS_TYPE_PRESETS:
         preset = BUSINESS_TYPE_PRESETS[bt]
         label = preset["label"]
-        has_specific_subcategory = _has_specific_poi_subcategory(pois_df)
         poi_mask = pois_df["subcategory"].isin(preset["poi_subcategories"])
         poi_mask |= pois_df["category"].isin(preset["poi_categories"]) & ~has_specific_subcategory
         if preset["keywords"]:
-            poi_mask |= _name_keyword_mask(pois_df, preset["keywords"]) & ~has_specific_subcategory
+            # For narrow name-based segments (hue_specialty inside food_beverage, homestay inside accommodation),
+            # allow matching explicit names even when OSM uses a broader subcategory like "restaurant" or "hotel".
+            if bt == "hue_specialty":
+                poi_mask |= _name_keyword_mask(pois_df, preset["keywords"]) & (pois_df["category"] == "food_beverage")
+            elif bt == "homestay":
+                poi_mask |= _name_keyword_mask(pois_df, preset["keywords"]) & (pois_df["category"] == "accommodation")
+            else:
+                poi_mask |= _name_keyword_mask(pois_df, preset["keywords"]) & ~has_specific_subcategory
 
         comp_mask = comps_df["industry"].isin(preset["company_industries"])
         if preset["keywords"]:
             comp_mask |= _name_keyword_mask(comps_df, preset["keywords"])
+        comp_mask &= ~comp_deferred_to_specific_poi
         return pois_df[poi_mask], comps_df[comp_mask], label
 
-    has_specific_subcategory = _has_specific_poi_subcategory(pois_df)
     poi_mask = pois_df["subcategory"].fillna("").astype(str).str.lower() == bt
     poi_mask |= (pois_df["category"].fillna("").astype(str).str.lower() == bt) & ~has_specific_subcategory
     poi_mask |= _name_keyword_mask(pois_df, [business_type]) & ~has_specific_subcategory
     comp_mask = comps_df["industry"].fillna("").astype(str).str.lower() == bt
     comp_mask |= _name_keyword_mask(comps_df, [business_type])
+    comp_mask &= ~comp_deferred_to_specific_poi
     return pois_df[poi_mask], comps_df[comp_mask], business_type
 
 
@@ -555,18 +921,37 @@ def analyze_competitors(store: SpatialStore, business_type: str, ward_code: Opti
     }
 
 
+def _project_geometry(geom, transformer):
+    def _transform_coords(coords: np.ndarray) -> np.ndarray:
+        x, y = transformer.transform(coords[:, 0], coords[:, 1])
+        return np.column_stack((x, y))
+
+    return shapely_transform(geom, _transform_coords)
+
+
 def analyze_radius(
     store: SpatialStore,
     lon: float,
     lat: float,
     radius_m: float,
     business_type: Optional[str] = None,
+    season: str = "all",
+    time_of_day: str = "all",
+    avg_spend_million: float = 2.1,
+    intl_share_pct: float = 30.0,
+    monthly_rent_million: Optional[float] = None,
+    initial_capex_million: Optional[float] = None,
+    avg_ticket_vnd: Optional[float] = None,
+    peak_orders_per_day: Optional[float] = None,
+    adr_vnd: Optional[float] = None,
+    room_count: Optional[int] = None,
+    peak_occupancy_pct: Optional[float] = None,
 ) -> dict[str, Any]:
     # Transform center to UTM 48N (meters) and create accurate circular buffer
     center_wgs = Point(lon, lat)
-    center_utm = transform(TO_UTM48N, center_wgs)
+    center_utm = _project_geometry(center_wgs, TO_UTM48N_TRANSFORMER)
     buffer_utm = center_utm.buffer(radius_m, quad_segs=48)
-    buffer_wgs = transform(TO_WGS84, buffer_utm)
+    buffer_wgs = _project_geometry(buffer_utm, TO_WGS84_TRANSFORMER)
     area_km2 = round(buffer_utm.area / 1_000_000.0, 3)
 
     # Spatial index query on POIs & Companies (UTM 48N)
@@ -594,12 +979,14 @@ def analyze_radius(
     # Area-weighted population estimate across intersecting wards (explicitly marked as estimated!)
     intersecting_wards = []
     est_pop_total = 0.0
+    total_overlap_area_km2 = 0.0
     for wi in ward_idxs:
         w_utm_geom = store.wards_utm_gdf.geometry.iloc[wi]
         inter = buffer_utm.intersection(w_utm_geom)
         if inter.is_empty:
             continue
         inter_km2 = inter.area / 1_000_000.0
+        total_overlap_area_km2 += inter_km2
         ward_geom_km2 = w_utm_geom.area / 1_000_000.0
         share = min(1.0, inter_km2 / ward_geom_km2) if ward_geom_km2 > 0 else 0.0
         w_row = store.wards_gdf.iloc[wi]
@@ -610,10 +997,24 @@ def analyze_radius(
             "ward_name": str(w_row["name"]),
             "overlap_area_km2": round(inter_km2, 3),
             "overlap_pct": round(share * 100.0, 2),
+            "_exact_share": share,
             "ward_official_population": int(w_row["population"]),
             "estimated_population_in_radius": int(round(est_w_pop)),
         })
     intersecting_wards.sort(key=lambda x: x["overlap_area_km2"], reverse=True)
+    buffer_area_exact_km2 = buffer_utm.area / 1_000_000.0
+    buffer_coverage_pct = (
+        round(min(100.0, (total_overlap_area_km2 / buffer_area_exact_km2) * 100.0), 1)
+        if buffer_area_exact_km2 > 0
+        else 0.0
+    )
+    is_partially_outside_province = buffer_coverage_pct < 98.0
+    coverage_note = (
+        f"Lưu ý vùng biên: chỉ {buffer_coverage_pct}% diện tích vòng tròn nằm trong địa giới Thành phố Huế; "
+        "dân số ước tính và POI/đối thủ chỉ phản ánh phần nằm trong tỉnh."
+        if is_partially_outside_province
+        else None
+    )
 
     poi_by_cat = (
         pois_in.groupby(["category", "category_vi"]).size().reset_index(name="count")
@@ -634,9 +1035,13 @@ def analyze_radius(
     competitors_list = []
     if business_type:
         pm, cm, _ = _match_business_type(pois_in, comps_in, business_type)
-        seen = set()
+        seen_osm_ids: set[tuple[str, str]] = set()
         for _, r in pm.iterrows():
-            seen.add(int(r["osm_id"]))
+            identity = _osm_identity(r)
+            if identity is not None and identity in seen_osm_ids:
+                continue
+            if identity is not None:
+                seen_osm_ids.add(identity)
             competitors_list.append({
                 "id": str(r["id"]),
                 "name": str(r["name"]),
@@ -648,8 +1053,11 @@ def analyze_radius(
                 "lat": float(r["lat"]),
             })
         for _, r in cm.iterrows():
-            if int(r["osm_id"]) in seen:
+            identity = _osm_identity(r)
+            if identity is not None and identity in seen_osm_ids:
                 continue
+            if identity is not None:
+                seen_osm_ids.add(identity)
             competitors_list.append({
                 "id": str(r["id"]),
                 "name": str(r["name"]),
@@ -690,21 +1098,73 @@ def analyze_radius(
         for _, r in comps_in.head(100).iterrows()
     ]
 
+    tourism_context = compute_radius_tourism_context(
+        store=store,
+        lon=lon,
+        lat=lat,
+        pois_in=pois_in,
+        intersecting_wards=intersecting_wards,
+        estimated_population=int(round(est_pop_total)),
+        season=season,
+        time_of_day=time_of_day,
+        avg_spend_million=avg_spend_million,
+        intl_share_pct=intl_share_pct,
+    )
+    public_intersecting_wards = [
+        {k: v for k, v in iw.items() if not k.startswith("_")}
+        for iw in intersecting_wards
+    ]
+
+    center_ward_code = ""
+    center_ward_name = ""
+    for wi in ward_idxs:
+        if store.wards_utm_gdf.geometry.iloc[wi].covers(center_utm):
+            cw_row = store.wards_gdf.iloc[wi]
+            center_ward_code = str(cw_row.get("ward_code", ""))
+            center_ward_name = str(cw_row.get("name", ""))
+            break
+    if not center_ward_code and intersecting_wards:
+        center_ward_code = intersecting_wards[0]["ward_code"]
+        center_ward_name = intersecting_wards[0]["ward_name"]
+    center_ward_density = 0.0
+    if center_ward_code and "ward_code" in store.wards_gdf.columns and "density" in store.wards_gdf.columns:
+        matched_ward = store.wards_gdf[store.wards_gdf["ward_code"] == center_ward_code]
+        if not matched_ward.empty:
+            center_ward_density = float(matched_ward.iloc[0].get("density", 0.0) or 0.0)
+    distance_to_pho_tay_m = float(center_utm.distance(_PHO_TAY_UTM))
+    unit_economics = compute_unit_economics(
+        business_type=business_type,
+        ward_code=center_ward_code,
+        density=center_ward_density,
+        baseline_tourist_share_pct=float(tourism_context.get("baseline_tourist_share_pct", tourism_context.get("tourist_share_pct", 0.0))),
+        distance_to_pho_tay_m=distance_to_pho_tay_m,
+        monthly_rent_million=monthly_rent_million,
+        initial_capex_million=initial_capex_million,
+        avg_ticket_vnd=avg_ticket_vnd,
+        peak_orders_per_day=peak_orders_per_day,
+        adr_vnd=adr_vnd,
+        room_count=room_count,
+        peak_occupancy_pct=peak_occupancy_pct,
+    )
+
     return {
         "center": {"lon": round(lon, 6), "lat": round(lat, 6)},
+        "center_ward_code": center_ward_code,
+        "center_ward_name": center_ward_name,
         "radius_m": radius_m,
         "radius_km": round(radius_m / 1000.0, 2),
         "distance_type": "straight_line_geodesic",
         "distance_note": (
-            "Đây là bán kính địa lý đường chim bay (Euclidean buffer trên hệ quy chiếu UTM Zone 48N / EPSG:32648), "
-            "khác với khoảng cách di chuyển thực tế theo mạng lưới đường giao thông (isochrone / routing)."
+            "Đây là khoảng cách tính theo đường chim bay, có thể ngắn hơn quãng đường di chuyển thực tế trên đường phố."
         ),
         "area_km2": area_km2,
-        "intersecting_wards": intersecting_wards,
+        "buffer_coverage_pct": buffer_coverage_pct,
+        "is_partially_outside_province": is_partially_outside_province,
+        "coverage_note": coverage_note,
+        "intersecting_wards": public_intersecting_wards,
         "estimated_population": int(round(est_pop_total)),
         "population_estimation_method": (
-            "Ước tính phân bổ đồng đều theo tỷ lệ diện tích giao cắt (Areal Interpolation) từ số liệu dân số "
-            "chính thức cấp xã/phường năm 2025. Lưu ý: giả định mật độ dân cư phân bố đều trong từng xã/phường."
+            "Dân số trong vòng tròn được ước tính theo tỷ lệ diện tích giao cắt với các xã/phường (số liệu dân số chính thức 2025)."
         ),
         "poi_count": int(len(pois_in)),
         "company_count": int(len(comps_in)),
@@ -713,6 +1173,8 @@ def analyze_radius(
         "competitor_filter": business_type,
         "competitor_count": len(competitors_list),
         "competitors": competitors_list[:80],
+        "tourism_context": tourism_context,
+        "unit_economics": unit_economics,
         "buffer_geojson": {
             "type": "FeatureCollection",
             "features": [
@@ -802,13 +1264,91 @@ def analyze_market_potential(
             return "Trung bình"
         return "Thấp"
 
+    # Share the cleaned tourism POI aggregation so attraction/accommodation counts match /api/tourism/overview
+    from app.services.tourism import _get_static_tourism_aggregates
+
+    tourism_static = _get_static_tourism_aggregates(store)
+    accom_by_ward = tourism_static["accom_by_ward"]
+    attr_by_ward = tourism_static["attr_by_ward"]
+    baseline_overview = analyze_tourism_overview(store, season="all")
+    baseline_share_by_ward = {
+        w["ward_code"]: float(w["tourist_spending_share_pct"])
+        for w in baseline_overview["wards"]
+    }
+
     rankings = []
     for _, r in df.iterrows():
         score_val = float(r["market_potential_score"])
         t = tier(score_val)
+        wc = str(r["ward_code"])
+        accom_cnt = int(accom_by_ward.get(wc, 0))
+        attr_cnt = int(attr_by_ward.get(wc, 0))
+        comp_cnt = int(r["sector_comp_count"])
+        poi_sufficient = bool(r["poi_data_sufficient"])
+
+        # Clear plain-Vietnamese strength & main risk for investor decision cards
+        pop_vi = f"{int(r['population']):,}".replace(",", ".")
+        density_vi = f"{int(round(float(r['density']))):,}".replace(",", ".")
+        if accom_cnt >= 30:
+            strength = f"Tập trung {accom_cnt} chỗ ở & lưu lượng du lịch cao"
+        elif attr_cnt >= 15:
+            strength = f"Gần {attr_cnt} điểm di sản/tham quan và {pop_vi} dân"
+        elif float(r["density"]) >= 3000:
+            strength = f"Mật độ dân cư cao ({density_vi} ng/km²)"
+        else:
+            strength = f"Mặt bằng thoáng, {pop_vi} dân tại chỗ"
+
+        if not poi_sufficient:
+            main_risk = f"Ít dữ liệu bản đồ ({int(r['poi_count'])} điểm) — cần khảo sát thực tế"
+        elif comp_cnt >= 40:
+            main_risk = f"Cạnh tranh rất cao ({comp_cnt} đối thủ) — cần kiểm tra giá thuê & ngày mưa"
+        elif comp_cnt >= 15:
+            main_risk = f"Đã có {comp_cnt} đối thủ — cần chọn phân khúc rõ nét"
+        elif accom_cnt <= 5 and business_type.lower() in {"hotel", "homestay"}:
+            main_risk = "Cần kiểm tra quy hoạch khu vực & thói quen lưu trú qua đêm"
+        else:
+            main_risk = "Cần kiểm tra lưu lượng xe thực tế và sức mua mùa mưa"
+
+        ward_density = float(r["density"])
+        ue = compute_unit_economics(
+            business_type=business_type,
+            ward_code=wc,
+            density=ward_density,
+            baseline_tourist_share_pct=baseline_share_by_ward.get(wc, 0.0),
+        )
+        ue_assumptions = ue["assumptions"]
+        if ue["status"] == "calculated":
+            req_cap: Optional[float] = float(ue["capital"]["required_million"])
+            rainy_cf: Optional[float] = float(ue["rainy"]["cashflow_million"])
+            annual_cf: Optional[float] = float(ue["annual_cashflow_million"])
+            fit_by_tier = {
+                "under_300": _fit_status_for_ceiling(req_cap, 255.0, 300.0),
+                "300_800": _fit_status_for_ceiling(req_cap, 680.0, 800.0),
+                "over_800": _fit_status_for_ceiling(req_cap, 1600.0, 2500.0),
+            }
+        else:
+            req_cap = None
+            rainy_cf = None
+            annual_cf = None
+            fit_by_tier = {
+                "under_300": "unsupported",
+                "300_800": "unsupported",
+                "over_800": "unsupported",
+            }
+        budget_fit = {
+            "rent_tier": ue_assumptions["rent_tier"],
+            "rent_tier_label": ue_assumptions["rent_tier_label"],
+            "rent_range_million": ue_assumptions["rent_range_million"],
+            "suggested_rent_million": ue_assumptions["monthly_rent_million"],
+            "required_capital_million": req_cap,
+            "rainy_cashflow_million": rainy_cf,
+            "annual_cashflow_million": annual_cf,
+            "fit_by_tier": fit_by_tier,
+        }
+
         rec = {
             "rank": int(r["rank"]),
-            "ward_code": str(r["ward_code"]),
+            "ward_code": wc,
             "ward_name": str(r["name"]),
             "unit_type": str(r["unit_type"]),
             "market_potential_score": score_val,
@@ -817,13 +1357,17 @@ def analyze_market_potential(
             "area_km2": float(r["area_km2"]),
             "density": float(r["density"]),
             "poi_count": int(r["poi_count"]),
+            "accommodation_count": accom_cnt,
+            "attraction_count": attr_cnt,
             "company_count": int(r["company_count"]),
             "unique_company_count": int(r["unique_company_count"]),
-            "sector_competitors": int(r["sector_comp_count"]),
+            "sector_competitors": comp_cnt,
+            "strength": strength,
+            "main_risk": main_risk,
             "data_status": (
-                "đủ dữ liệu" if bool(r["poi_data_sufficient"]) else "thiếu dữ liệu"
+                "đủ dữ liệu" if poi_sufficient else "thiếu dữ liệu"
             ),
-            "poi_data_sufficient": bool(r["poi_data_sufficient"]),
+            "poi_data_sufficient": poi_sufficient,
             "road_density_km_per_km2": float(r["road_density_km_per_km2"]),
             "components": {
                 "pop_density": float(r["score_pop_density"]),
@@ -832,6 +1376,7 @@ def analyze_market_potential(
                 "road_access": float(r["score_road_access"]),
                 "business_activity": float(r["score_business_activity"]),
             },
+            "budget_fit": budget_fit,
         }
         rankings.append(rec)
 

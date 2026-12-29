@@ -22,15 +22,14 @@ import psycopg2
 from pyproj import Transformer
 from shapely import STRtree
 from shapely.geometry import Point, box, mapping
-from shapely.ops import transform
 from unidecode import unidecode
 
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-TO_UTM48N = Transformer.from_crs("EPSG:4326", "EPSG:32648", always_xy=True).transform
-TO_WGS84 = Transformer.from_crs("EPSG:32648", "EPSG:4326", always_xy=True).transform
+TO_UTM48N_TRANSFORMER = Transformer.from_crs("EPSG:4326", "EPSG:32648", always_xy=True)
+TO_WGS84_TRANSFORMER = Transformer.from_crs("EPSG:32648", "EPSG:4326", always_xy=True)
 WARD_DISPLAY_SIMPLIFY_METERS = 5.0
 
 
