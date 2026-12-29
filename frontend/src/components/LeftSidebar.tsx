@@ -3,8 +3,6 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
-  Eye,
-  EyeOff,
   Filter,
   Map,
   MapPin,
@@ -12,11 +10,19 @@ import {
   Route,
   SlidersHorizontal,
   Users,
+  X,
 } from 'lucide-react';
-import type { FilterOptions, LayerVisibility, PopulationMetric } from '../types/gis';
+import type { AnalysisMode, FilterOptions, LayerVisibility, PopulationMetric } from '../types/gis';
 import { POI_CATEGORY_COLORS, ROAD_CLASSES } from '../utils/wemapStyles';
 
+const POI_CATEGORY_EMOJI: Record<string, string> = {
+  food_beverage: '🍜', retail_market: '🛒', shopping_mall: '🛍️', education: '🎓',
+  healthcare: '🏥', finance: '🏦', accommodation: '🏨', tourism_leisure: '🏛️',
+  government: '🏢', industrial: '🏭', other: '📍',
+};
+
 interface LeftSidebarProps {
+  analysisMode?: AnalysisMode;
   layers: LayerVisibility;
   onToggleLayer: (key: keyof LayerVisibility) => void;
   layerOpacity: { wards: number; population: number; roads: number };
@@ -33,6 +39,7 @@ interface LeftSidebarProps {
   selectedIndustry: string;
   onSelectIndustry: (ind: string) => void;
   onResetFilters: () => void;
+  onClose?: () => void;
   counts: {
     wards: number;
     roads: number;
@@ -42,6 +49,7 @@ interface LeftSidebarProps {
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  analysisMode = 'explore',
   layers,
   onToggleLayer,
   layerOpacity,
@@ -58,9 +66,17 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   selectedIndustry,
   onSelectIndustry,
   onResetFilters,
+  onClose,
   counts,
 }) => {
   const [roadsExpanded, setRoadsExpanded] = React.useState(false);
+
+  const popOverriddenByMode = analysisMode === 'tourism' || analysisMode === 'potential';
+  const effectiveActiveLayers = Object.entries(layers).filter(([key, val]) => {
+    if (!val) return false;
+    if (key === 'population' && popOverriddenByMode) return false;
+    return true;
+  }).length;
 
   const hasActiveFilter =
     Boolean(selectedWardCode) || selectedPoiCategories.length > 0 || Boolean(selectedIndustry);
@@ -68,149 +84,156 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const layerItems: Array<{
     key: keyof LayerVisibility;
     title: string;
-    subtitle: string;
+    meta: string;
     icon: React.ReactNode;
     accent: string;
   }> = [
     {
-      key: 'province',
-      title: '1. Địa giới hành chính tỉnh',
-      subtitle: 'Thành phố Huế (2025 · 4.947 km²)',
-      icon: <Map className="w-3.5 h-3.5" />,
-      accent: 'text-blue-800',
-    },
-    {
-      key: 'wards',
-      title: '2. Địa giới xã / phường',
-      subtitle: `${counts.wards} ĐVHC mới (21 phường, 19 xã)`,
-      icon: <SlidersHorizontal className="w-3.5 h-3.5" />,
-      accent: 'text-indigo-700',
-    },
-    {
-      key: 'roads',
-      title: '3. Hệ thống giao thông',
-      subtitle: `${counts.roads.toLocaleString('vi-VN')} tuyến (7 cấp đường)`,
-      icon: <Route className="w-3.5 h-3.5" />,
-      accent: 'text-orange-600',
-    },
-    {
-      key: 'pois',
-      title: '4. Points of Interest (POI)',
-      subtitle: `${counts.pois.toLocaleString('vi-VN')} địa điểm · clustering`,
-      icon: <MapPin className="w-3.5 h-3.5" />,
-      accent: 'text-emerald-700',
-    },
-    {
       key: 'population',
-      title: '5. Phân bố dân số (Choropleth)',
-      subtitle: 'Chính thức NQ 1675/NQ-UBTVQH15',
+      title: 'Màu mật độ dân số',
+      meta: '40 xã/phường',
       icon: <Users className="w-3.5 h-3.5" />,
       accent: 'text-sky-700',
     },
     {
+      key: 'pois',
+      title: 'Địa điểm (Quán ăn, Du lịch...)',
+      meta: `${counts.pois.toLocaleString('vi-VN')} điểm`,
+      icon: <MapPin className="w-3.5 h-3.5" />,
+      accent: 'text-teal-700',
+    },
+    {
       key: 'companies',
-      title: '6. Hệ thống doanh nghiệp',
-      subtitle: `${counts.companies.toLocaleString('vi-VN')} doanh nghiệp & cơ sở`,
+      title: 'Doanh nghiệp & Cơ sở KD',
+      meta: `${counts.companies.toLocaleString('vi-VN')} cơ sở`,
       icon: <Building2 className="w-3.5 h-3.5" />,
       accent: 'text-amber-700',
+    },
+    {
+      key: 'roads',
+      title: 'Đường giao thông',
+      meta: `${counts.roads.toLocaleString('vi-VN')} tuyến`,
+      icon: <Route className="w-3.5 h-3.5" />,
+      accent: 'text-orange-600',
+    },
+    {
+      key: 'wards',
+      title: 'Ranh giới 40 xã / phường',
+      meta: '21 phường · 19 xã',
+      icon: <SlidersHorizontal className="w-3.5 h-3.5" />,
+      accent: 'text-indigo-700',
+    },
+    {
+      key: 'province',
+      title: 'Đường viền TP. Huế',
+      meta: '4.947 km²',
+      icon: <Map className="w-3.5 h-3.5" />,
+      accent: 'text-blue-800',
     },
   ];
 
   return (
-    <aside className="w-[300px] bg-white border-r border-slate-200 flex flex-col h-full shrink-0 z-20">
-      <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-800">Quản lý 6 lớp dữ liệu GIS</span>
-        <span className="text-[11px] text-slate-500 tabular-nums">
-          {Object.values(layers).filter(Boolean).length}/6 đang bật
-        </span>
+    <aside className="flex h-full w-full shrink-0 flex-col bg-white border-r border-slate-200">
+      <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div className="text-xs font-semibold text-slate-900">Lớp bản đồ &amp; Bộ lọc</div>
+        {onClose && (
+          <button
+            type="button"
+            aria-label="Đóng bảng lớp bản đồ"
+            onClick={onClose}
+            className="p-1 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto gis-scroll p-3 space-y-4">
-        {/* 6 Layer Toggles */}
-        <div className="space-y-2">
+        {/* Compact 6 Map Layers Switch List FIRST */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-semibold text-slate-800">Các lớp hiển thị trên bản đồ</span>
+            <span className="text-[10px] text-slate-500 tabular-nums">
+              {effectiveActiveLayers}/6 đang hiện
+            </span>
+          </div>
+
           {layerItems.map((item) => {
             const active = layers[item.key];
             return (
               <div
                 key={item.key}
                 className={`rounded-lg border transition-colors ${
-                  active ? 'border-slate-300 bg-slate-50/70' : 'border-slate-200/80 bg-white'
+                  active ? 'border-slate-200 bg-slate-50/70' : 'border-transparent hover:bg-slate-50'
                 }`}
               >
-                <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                <div className="px-2 py-1.5 flex items-center justify-between gap-2">
                   <button
+                    type="button"
                     onClick={() => onToggleLayer(item.key)}
-                    className="flex items-start gap-2 text-left min-w-0 flex-1"
+                    className="flex items-center gap-2 text-left min-w-0 flex-1"
                   >
-                    <span className={`mt-0.5 ${active ? item.accent : 'text-slate-400'}`}>
-                      {item.icon}
-                    </span>
+                    <span className={active ? item.accent : 'text-slate-400'}>{item.icon}</span>
                     <div className="min-w-0">
                       <div className={`text-xs font-medium truncate ${active ? 'text-slate-900' : 'text-slate-500'}`}>
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">{item.subtitle}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{item.meta}</div>
                     </div>
                   </button>
 
                   <button
-                    onClick={() => onToggleLayer(item.key)}
+                    type="button"
+                    role="switch"
+                    aria-checked={active}
                     aria-label={`Bật hoặc tắt ${item.title}`}
-                    className={`p-1 rounded transition-colors ${
-                      active ? 'text-blue-700 bg-blue-50 hover:bg-blue-100' : 'text-slate-400 hover:bg-slate-100'
+                    onClick={() => onToggleLayer(item.key)}
+                    className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                      active ? 'bg-blue-700' : 'bg-slate-200'
                     }`}
                   >
-                    {active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                        active ? 'translate-x-4' : 'translate-x-0.5'
+                      }`}
+                    />
                   </button>
                 </div>
 
-                {/* Ward opacity */}
-                {item.key === 'wards' && active && (
-                  <div className="px-2.5 pb-2 pt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                    <span>Độ mờ nền</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={80}
-                      value={Math.round(layerOpacity.wards * 100)}
-                      onChange={(e) => onChangeOpacity('wards', Number(e.target.value) / 100)}
-                      className="flex-1 accent-blue-700 h-1"
-                    />
-                    <span className="tabular-nums w-7 text-right">{Math.round(layerOpacity.wards * 100)}%</span>
+                {item.key === 'population' && active && popOverriddenByMode && (
+                  <div className="px-2 pb-2 pt-1 border-t border-slate-200/60 text-[10px] text-amber-800">
+                    Đang hiển thị màu của chế độ {analysisMode === 'tourism' ? 'Du lịch' : 'Gợi ý'}. Chuyển sang Tổng quan để chỉnh màu dân số.
                   </div>
                 )}
 
-                {/* Population metric + opacity */}
-                {item.key === 'population' && active && (
-                  <div className="px-2.5 pb-2.5 pt-1 space-y-2 border-t border-slate-200/70">
+                {item.key === 'population' && active && !popOverriddenByMode && (
+                  <div className="px-2 pb-2 pt-1 space-y-1.5 border-t border-slate-200/60">
                     <div className="grid grid-cols-2 gap-1 bg-slate-200/70 p-0.5 rounded-md">
                       <button
+                        type="button"
                         onClick={() => onChangePopulationMetric('density')}
-                        className={`text-[11px] py-1 rounded font-medium transition-colors ${
-                          populationMetric === 'density'
-                            ? 'bg-white text-blue-800 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                        className={`text-[10px] py-1 rounded font-medium ${
+                          populationMetric === 'density' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600'
                         }`}
                       >
-                        Mật độ (ng/km²)
+                        Mật độ dân
                       </button>
                       <button
+                        type="button"
                         onClick={() => onChangePopulationMetric('population')}
-                        className={`text-[11px] py-1 rounded font-medium transition-colors ${
-                          populationMetric === 'population'
-                            ? 'bg-white text-blue-800 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                        className={`text-[10px] py-1 rounded font-medium ${
+                          populationMetric === 'population' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600'
                         }`}
                       >
                         Tổng dân số
                       </button>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-2 text-[10px] text-slate-500">
                       <span>Độ đậm</span>
                       <input
                         type="range"
                         min={15}
-                        max={95}
+                        max={90}
                         value={Math.round(layerOpacity.population * 100)}
                         onChange={(e) => onChangeOpacity('population', Number(e.target.value) / 100)}
                         className="flex-1 accent-blue-700 h-1"
@@ -220,41 +243,33 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   </div>
                 )}
 
-                {/* Road sub-groups */}
                 {item.key === 'roads' && active && (
-                  <div className="px-2.5 pb-2 pt-1 border-t border-slate-200/70">
+                  <div className="px-2 pb-2 pt-1 border-t border-slate-200/60">
                     <button
+                      type="button"
                       onClick={() => setRoadsExpanded((v) => !v)}
-                      className="w-full flex items-center justify-between text-[11px] font-medium text-slate-600 hover:text-slate-900 py-0.5"
+                      className="w-full flex items-center justify-between text-[10px] font-medium text-slate-600 hover:text-slate-900 py-0.5"
                     >
-                      <span>Lọc 7 nhóm cấp đường ({enabledRoadClasses.length}/7)</span>
-                      {roadsExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                      <span>Chọn loại đường ({enabledRoadClasses.length}/7)</span>
+                      {roadsExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     </button>
                     {roadsExpanded && (
-                      <div className="mt-1.5 space-y-1">
-                        {ROAD_CLASSES.map((rc) => {
-                          const checked = enabledRoadClasses.includes(rc.key);
-                          return (
-                            <label
-                              key={rc.key}
-                              className="flex items-center justify-between gap-2 text-[11px] text-slate-700 cursor-pointer py-0.5"
-                            >
-                              <span className="flex items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => onToggleRoadClass(rc.key)}
-                                  className="rounded accent-blue-700"
-                                />
-                                <span
-                                  className="inline-block w-4 rounded-full"
-                                  style={{ backgroundColor: rc.color, height: `${Math.max(2, rc.width)}px` }}
-                                />
-                                <span>{rc.label}</span>
-                              </span>
-                            </label>
-                          );
-                        })}
+                      <div className="mt-1 space-y-1">
+                        {ROAD_CLASSES.map((rc) => (
+                          <label key={rc.key} className="flex items-center gap-2 text-[10px] text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={enabledRoadClasses.includes(rc.key)}
+                              onChange={() => onToggleRoadClass(rc.key)}
+                              className="rounded accent-blue-700"
+                            />
+                            <span
+                              className="inline-block w-3.5 rounded-full"
+                              style={{ backgroundColor: rc.color, height: `${Math.max(2, rc.width)}px` }}
+                            />
+                            <span>{rc.label}</span>
+                          </label>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -264,35 +279,35 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           })}
         </div>
 
-        {/* Filters Section */}
-        <div className="pt-2 border-t border-slate-200 space-y-3">
+        {/* Quick Filters BELOW map layers */}
+        <div className="pt-3 border-t border-slate-200 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5 text-slate-500" />
-              Bộ lọc khu vực & ngành hàng
+              Lọc nhanh
             </span>
             {hasActiveFilter && (
               <button
+                type="button"
                 onClick={onResetFilters}
                 className="text-[11px] font-medium text-blue-700 hover:text-blue-900 flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
-                Đặt lại
+                Xóa lọc
               </button>
             )}
           </div>
 
-          {/* Ward Filter */}
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-600 block">
-              Xã / Phường (40 ĐVHC năm 2025)
+              Khu vực (40 xã/phường)
             </label>
             <select
               value={selectedWardCode}
               onChange={(e) => onSelectWardCode(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
             >
-              <option value="">Toàn Thành phố Huế (40 xã/phường)</option>
+              <option value="">Toàn Thành phố Huế</option>
               {filterOptions?.wards.map((w) => (
                 <option key={w.ward_code} value={w.ward_code}>
                   {w.name} ({w.population.toLocaleString('vi-VN')} dân)
@@ -301,45 +316,46 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </select>
           </div>
 
-          {/* POI Category Filter */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-slate-600 block">
-              Danh mục POI {selectedPoiCategories.length > 0 ? `(đã chọn ${selectedPoiCategories.length})` : '(tất cả)'}
+              Loại địa điểm {selectedPoiCategories.length > 0 ? `(đã chọn ${selectedPoiCategories.length})` : ''}
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1">
               {(filterOptions?.poi_categories || []).map((c) => {
                 const selected = selectedPoiCategories.includes(c.category);
                 const meta = POI_CATEGORY_COLORS[c.category] || { color: '#64748B', short: c.category };
                 return (
                   <button
                     key={c.category}
+                    type="button"
                     onClick={() => onTogglePoiCategory(c.category)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] border transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border transition-colors ${
                       selected
-                        ? 'bg-blue-50 border-blue-600 text-blue-900 font-medium'
+                        ? 'bg-blue-600 border-blue-600 text-white font-medium'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                    <span className="text-[12px] leading-none">{POI_CATEGORY_EMOJI[c.category] || '📍'}</span>
                     <span>{meta.short}</span>
-                    <span className="text-[10px] text-slate-400 tabular-nums">{c.count}</span>
+                    <span className={`text-[10px] tabular-nums ${selected ? 'text-blue-100' : 'text-slate-400'}`}>
+                      {c.count}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Company Industry Filter */}
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-600 block">
-              Ngành nghề doanh nghiệp
+              Ngành doanh nghiệp
             </label>
             <select
               value={selectedIndustry}
               onChange={(e) => onSelectIndustry(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
             >
-              <option value="">Tất cả ngành nghề</option>
+              <option value="">Tất cả ngành</option>
               {filterOptions?.company_industries.map((ind) => (
                 <option key={ind.industry} value={ind.industry}>
                   {ind.industry} ({ind.count})
@@ -347,14 +363,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               ))}
             </select>
           </div>
-
-          <button
-            onClick={onResetFilters}
-            className="w-full py-1.5 px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Đặt lại tất cả bộ lọc
-          </button>
         </div>
       </div>
     </aside>

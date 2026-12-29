@@ -122,6 +122,7 @@ CREATE INDEX IF NOT EXISTS idx_pois_name_trgm ON pois USING GIN (name gin_trgm_o
 CREATE TABLE IF NOT EXISTS companies (
     id VARCHAR(32) PRIMARY KEY,
     osm_id BIGINT NOT NULL,
+    osm_type VARCHAR(16) NOT NULL,
     tax_code VARCHAR(32),
     name VARCHAR(255) NOT NULL,
     industry VARCHAR(120) NOT NULL,
@@ -138,6 +139,8 @@ CREATE TABLE IF NOT EXISTS companies (
     source TEXT NOT NULL,
     geom GEOMETRY(Point, 4326) NOT NULL
 );
+
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS osm_type VARCHAR(16);
 
 CREATE INDEX IF NOT EXISTS idx_companies_geom ON companies USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_companies_industry ON companies (industry);

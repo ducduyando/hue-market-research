@@ -11,6 +11,7 @@ Dual-mode Spatial Store for Hue City Market Research GIS.
 from __future__ import annotations
 
 import json
+import logging
 import math
 from pathlib import Path
 from typing import Any, Optional
@@ -26,8 +27,11 @@ from unidecode import unidecode
 
 from app.config import settings
 
+logger = logging.getLogger(__name__)
+
 TO_UTM48N = Transformer.from_crs("EPSG:4326", "EPSG:32648", always_xy=True).transform
 TO_WGS84 = Transformer.from_crs("EPSG:32648", "EPSG:4326", always_xy=True).transform
+WARD_DISPLAY_SIMPLIFY_METERS = 5.0
 
 
 def normalize_search(text: str) -> str:
@@ -86,7 +90,12 @@ class SpatialStore:
                 self._load_from_postgis(settings.database_url)
                 self.storage_engine = "PostgreSQL + PostGIS (GIST) + STRtree cache"
             except Exception as exc:
-                print(f"[WARN] PostGIS unavailable ({exc}); falling back to Local GeoJSON + STRtree R-tree.")
+                logger.warning(
+                    "PostGIS unavailable or not populated (%s); falling back to GeoJSON "
+                    "at %s.",
+                    exc,
+                    data_dir,
+                )
                 self._load_from_geojson(data_dir)
                 self.storage_engine = "Local GeoJSON + Shapely STRtree (R-tree)"
         else:
@@ -116,6 +125,19 @@ class SpatialStore:
 
             self.companies_gdf = gpd.read_postgis("SELECT * FROM companies", conn, geom_col="geom")
             self.companies_gdf = self.companies_gdf.rename_geometry("geometry").set_crs("EPSG:4326")
+
+            datasets = {
+                "provinces": self.province_gdf,
+                "wards": self.wards_gdf,
+                "roads": self.roads_gdf,
+                "pois": self.pois_gdf,
+                "companies": self.companies_gdf,
+            }
+            empty_tables = [name for name, dataset in datasets.items() if dataset.empty]
+            if empty_tables:
+                raise RuntimeError(
+                    f"PostGIS tables contain no data: {', '.join(empty_tables)}"
+                )
         finally:
             conn.close()
 
@@ -179,13 +201,23 @@ class SpatialStore:
 
         self.wards_features = []
         self.wards_by_code = {}
+        wards_display_gdf = self.wards_gdf.to_crs("EPSG:32648").copy()
+        wards_display_gdf.geometry = wards_display_gdf.geometry.simplify(
+            WARD_DISPLAY_SIMPLIFY_METERS,
+            preserve_topology=True,
+        )
+        wards_display_gdf = wards_display_gdf.to_crs("EPSG:4326")
+        if not wards_display_gdf.geometry.is_valid.all():
+            raise RuntimeError("Simplified ward display geometry contains invalid polygons")
+
         for _, row in self.wards_gdf.iterrows():
             props = clean_props({k: v for k, v in row.items() if not k.startswith("_")})
+            display_geom = wards_display_gdf.loc[row.name].geometry
             feat = {
                 "type": "Feature",
                 "id": props["ward_code"],
                 "properties": props,
-                "geometry": mapping(row.geometry),
+                "geometry": mapping(display_geom),
             }
             self.wards_features.append(feat)
             self.wards_by_code[props["ward_code"]] = feat

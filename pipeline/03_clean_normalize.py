@@ -493,6 +493,7 @@ def process_companies(prov_geom) -> dict:
         rows.append({
             "id": f"comp_{c['osm_type'][0]}_{c['osm_id']}",
             "osm_id": int(c["osm_id"]),
+            "osm_type": c["osm_type"],
             "tax_code": tax_code if tax_code else None,
             "name": name,
             "industry": industry,
