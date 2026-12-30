@@ -607,6 +607,27 @@ export interface RoadClassConfig {
   width: number;
 }
 
+export interface SelectedMapPlace {
+  id: string;
+  kind: 'poi' | 'company' | 'competitor' | 'tourism';
+  name: string;
+  category?: string;
+  categoryLabel?: string;
+  subcategory?: string;
+  industry?: string;
+  address?: string;
+  phone?: string;
+  website?: string;
+  openingHours?: string;
+  wardName?: string;
+  status?: string;
+  taxCode?: string;
+  source?: string;
+  lat: number;
+  lon: number;
+  note?: string;
+}
+
 export interface SearchResultItem {
   type: 'ward' | 'poi' | 'company' | string;
   id: string;

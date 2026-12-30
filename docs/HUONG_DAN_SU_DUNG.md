@@ -120,7 +120,7 @@ npm run build
 
 Giao diện gồm **3 khu vực**:
 - **Thanh đầu trang (Header):** Logo **`Huế GIS`** (bấm để thu về toàn cảnh TP Huế), nút **`Lớp & Lọc`**, **Ô tìm kiếm gộp**, **5 chế độ phân tích** (`Radar → Du lịch → Đối thủ → Khảo sát → Tổng quan`), nút **Ẩn/Hiện bảng phân tích**.
-- **Bản đồ trung tâm (WeMap GL JS):** Phóng to/thu nhỏ, kéo xoay, bấm vào từng cụm số (cluster), từng điểm hoặc từng xã/phường để xem popup chi tiết.
+- **Bản đồ trung tâm (WeMap GL JS):** Phóng to/thu nhỏ, kéo xoay, bấm vào cụm số (cluster), xã/phường hoặc biểu tượng địa điểm (POI / Doanh nghiệp / Đối thủ / Điểm du lịch ở `zoom ≥ 12.5`) để mở thẻ **Chi tiết địa điểm & Google Street View 360°** (có thể dán thêm URL ảnh Google Maps lưu cục bộ, bật nhanh **Vệ tinh** hoặc mở chỉ đường).
 - **Bảng phân tích bên phải** *(trên điện thoại/tablet tự chuyển thành bảng kéo từ dưới lên)*: Hiển thị số liệu GIS trung thực và công cụ khảo sát theo chế độ đang chọn.
 
 ---

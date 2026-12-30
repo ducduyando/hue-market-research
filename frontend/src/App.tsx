@@ -23,6 +23,7 @@ import type {
   ProvinceStatisticsResponse,
   RadiusAnalysisResponse,
   SearchResultItem,
+  SelectedMapPlace,
   TourismOverviewResponse,
   WardProperties,
   WardStatisticsResponse,
@@ -44,6 +45,9 @@ const RightAnalytics = lazy(() =>
 );
 const WeMapCanvas = lazy(() =>
   import('./components/WeMapCanvas').then((module) => ({ default: module.WeMapCanvas })),
+);
+const PlaceDetailsCard = lazy(() =>
+  import('./components/PlaceDetailsCard').then((module) => ({ default: module.PlaceDetailsCard })),
 );
 
 export function App() {
@@ -126,6 +130,7 @@ export function App() {
   const [comparisonSites, setComparisonSites] = useState<Array<{ id: string; label: string; lat: number; lon: number; overrides?: FinanceOverrides; premises?: Premises }>>([]);
   const [comparisonData, setComparisonData] = useState<Record<string, { result?: RadiusAnalysisResponse; loading?: boolean; error?: string }>>({});
   const [comparisonNotice, setComparisonNotice] = useState<string | null>(null);
+  const [selectedMapPlace, setSelectedMapPlace] = useState<SelectedMapPlace | null>(null);
 
   const [radarEnabled, setRadarEnabled] = useState(true);
   const inRadar = radarEnabled && analysisMode === 'potential';
@@ -738,6 +743,7 @@ export function App() {
     restoreRightAfterLeftRef.current = false;
     setSiteComparisonMode(false);
     setComparisonNotice(null);
+    setSelectedMapPlace(null);
     setAnalysisMode(mode);
     if (mode === 'tourism') {
       if (isCompactViewport) setLeftOpen(false);
@@ -975,6 +981,7 @@ export function App() {
   };
 
   const focusRadarWard = (code: string, lat?: number, lon?: number) => {
+    setSelectedMapPlace(null);
     setRadarPoint(inRadar && lat != null && lon != null ? { code, lat, lon } : null);
     setSelectedWardCode(code);
     if (!inRadar) return;
@@ -993,6 +1000,7 @@ export function App() {
   };
 
   const handleSelectWard = (wardCode: string, lon?: number, lat?: number) => {
+    setSelectedMapPlace(null);
     setSelectedWardCode(wardCode);
     if (lon !== undefined && lat !== undefined) {
       setFlyToTarget({ lon, lat, zoom: 12.4, ts: Date.now() });
@@ -1061,7 +1069,10 @@ export function App() {
         hasActiveFilter={Boolean(selectedWardCode) || selectedPoiCategories.length > 0 || Boolean(selectedIndustry)}
         rightOpen={rightOpen}
         onToggleRight={handleToggleRight}
-        onResetExtent={() => setResetExtentSignal((n) => n + 1)}
+        onResetExtent={() => {
+          setSelectedMapPlace(null);
+          setResetExtentSignal((n) => n + 1);
+        }}
       />
 
       {errorBanner && (
@@ -1127,52 +1138,71 @@ export function App() {
           </div>
         )}
 
-        <Suspense fallback={<div className="h-full min-w-0 flex-1 bg-slate-100" />}>
-          <WeMapCanvas
-            basemapId={basemapId}
-            onChangeBasemap={setBasemapId}
-            onUsingBackupBasemapChange={setUsingBackupBasemap}
-            recommendations={inRadar ? (radar.config.site ? undefined : radar.pins) : suggestions.topThreeRankings}
-            sitePoint={inRadar && radar.config.site && radarPoint?.code === selectedWardCode ? radarPoint : null}
-            onSelectRecommendation={(code) => {
-              handleSelectWard(code);
-              setRightOpen(true);
-              if (isCompactViewport) setLeftOpen(false);
-            }}
-            layers={layers}
-            layerOpacity={layerOpacity}
-            populationMetric={populationMetric}
-            enabledRoadClasses={enabledRoadClasses}
-            analysisMode={analysisMode}
-            provinceData={provinceData}
-            wardsData={wardsData}
-            roadsData={roadsData}
-            poisData={poisData}
-            companiesData={companiesData}
-            competitorsData={competitorData?.geojson || null}
-            potentialData={inRadar ? radarMap : potentialMapData}
-            tourismData={tourismMapData}
-            tourismLandmarksData={tourismOverview?.landmarks_geojson || null}
-            radiusBufferData={
-              isSiteComparisonActive
-                ? comparisonBuffersData
-                : isSingleRadiusActive
-                  ? radiusResult?.buffer_geojson || null
-                  : null
-            }
-            radiusCenter={isSingleRadiusActive ? radiusCenter : null}
-            comparisonSites={comparisonSitesData}
-            siteComparisonMode={isSiteComparisonActive}
-            radiusPickActive={isRadiusPickActive}
-            hideLegend={isCompactViewport && rightOpen}
-            selectedWardCode={selectedWardCode}
-            onSelectWard={focusRadarWard}
-            onPickRadiusCenter={handlePickRadiusCenter}
-            onViewportChange={handleViewportChange}
-            flyToTarget={flyToTarget}
-            resetExtentSignal={resetExtentSignal}
-          />
-        </Suspense>
+        <div className="relative flex-1 min-w-0 min-h-0 flex">
+          <Suspense fallback={<div className="h-full min-w-0 flex-1 bg-slate-100" />}>
+            <WeMapCanvas
+              basemapId={basemapId}
+              onChangeBasemap={setBasemapId}
+              onUsingBackupBasemapChange={setUsingBackupBasemap}
+              recommendations={inRadar ? (radar.config.site ? undefined : radar.pins) : suggestions.topThreeRankings}
+              sitePoint={inRadar && radar.config.site && radarPoint?.code === selectedWardCode ? radarPoint : null}
+              onSelectRecommendation={(code) => {
+                handleSelectWard(code);
+                setRightOpen(true);
+                if (isCompactViewport) setLeftOpen(false);
+              }}
+              layers={layers}
+              layerOpacity={layerOpacity}
+              populationMetric={populationMetric}
+              enabledRoadClasses={enabledRoadClasses}
+              analysisMode={analysisMode}
+              provinceData={provinceData}
+              wardsData={wardsData}
+              roadsData={roadsData}
+              poisData={poisData}
+              companiesData={companiesData}
+              competitorsData={competitorData?.geojson || null}
+              potentialData={inRadar ? radarMap : potentialMapData}
+              tourismData={tourismMapData}
+              tourismLandmarksData={tourismOverview?.landmarks_geojson || null}
+              radiusBufferData={
+                isSiteComparisonActive
+                  ? comparisonBuffersData
+                  : isSingleRadiusActive
+                    ? radiusResult?.buffer_geojson || null
+                    : null
+              }
+              radiusCenter={isSingleRadiusActive ? radiusCenter : null}
+              comparisonSites={comparisonSitesData}
+              siteComparisonMode={isSiteComparisonActive}
+              radiusPickActive={isRadiusPickActive}
+              hideLegend={isCompactViewport && rightOpen}
+              selectedWardCode={selectedWardCode}
+              onSelectWard={focusRadarWard}
+              onSelectPlace={setSelectedMapPlace}
+              onPickRadiusCenter={handlePickRadiusCenter}
+              onViewportChange={handleViewportChange}
+              flyToTarget={flyToTarget}
+              resetExtentSignal={resetExtentSignal}
+            />
+          </Suspense>
+
+          {selectedMapPlace && (
+            <div
+              className={`absolute z-30 bottom-3 ${
+                leftOpen && !isCompactViewport ? 'left-[315px]' : 'left-3'
+              } max-h-[calc(100%-24px)] overflow-y-auto`}
+            >
+              <Suspense fallback={<div className="h-24 w-[320px] rounded-2xl bg-white shadow-xl" />}>
+                <PlaceDetailsCard
+                  place={selectedMapPlace}
+                  onClose={() => setSelectedMapPlace(null)}
+                  onShowSatellite={() => setBasemapId('satellite')}
+                />
+              </Suspense>
+            </div>
+          )}
+        </div>
 
         {rightOpen && (
           <div className={isCompactViewport

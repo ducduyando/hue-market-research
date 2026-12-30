@@ -30,7 +30,7 @@ function makeRasterStyle(id: string, tiles: string[], attribution: string, maxzo
         type: 'raster',
         source: 'basemap',
         minzoom: 0,
-        maxzoom: 22,
+        maxzoom: Math.max(22, maxzoom),
       },
     ],
   };
@@ -75,7 +75,8 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         style: makeRasterStyle(
           'satellite',
           ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri'
+          'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+          23
         ),
       },
     ]
@@ -87,7 +88,8 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         style: makeRasterStyle(
           'esri-light-gray',
           ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri | Rendered via WeMap GL JS'
+          'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community | Rendered via WeMap GL JS',
+          23
         ),
       },
       BACKUP_MAP,
@@ -108,7 +110,8 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         style: makeRasterStyle(
           'satellite',
           ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri | Rendered via WeMap GL JS'
+          'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community | Rendered via WeMap GL JS',
+          23
         ),
       },
     ];

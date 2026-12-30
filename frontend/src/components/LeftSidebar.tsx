@@ -15,6 +15,20 @@ import {
 import type { AnalysisMode, FilterOptions, LayerVisibility, PopulationMetric } from '../types/gis';
 import { BASEMAP_OPTIONS, POI_CATEGORY_COLORS, ROAD_CLASSES } from '../utils/wemapStyles';
 
+const POI_CATEGORY_EMOJI: Record<string, string> = {
+  food_beverage: '🍜',
+  retail_market: '🛒',
+  shopping_mall: '🛍️',
+  education: '🎓',
+  healthcare: '🏥',
+  finance: '🏦',
+  accommodation: '🏨',
+  tourism_leisure: '🏛️',
+  government: '🏢',
+  industrial: '🏭',
+  other: '📍',
+};
+
 interface LeftSidebarProps {
   basemapId: string;
   onChangeBasemap: (id: string) => void;
@@ -351,9 +365,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {!selected && (
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
-                    )}
+                    <span className="text-[12px] leading-none">{POI_CATEGORY_EMOJI[c.category] || '📍'}</span>
                     <span>{meta.short}</span>
                     <span className={`text-[10px] tabular-nums ${selected ? 'text-teal-100' : 'text-slate-400'}`}>
                       {c.count}

@@ -143,6 +143,7 @@ Compose mặc định dùng cổng `5432`, `8000`, `5173`; nếu đang chạy �
 | **④ Khảo sát** | Chọn ngành và bán kính → bấm đúng vị trí trên bản đồ → điền khối **`Ghi chú mặt bằng`** (địa chỉ, diện tích, mặt tiền, giá thuê chủ nhà báo, đỗ xe, ngập lụt) → **`+ So sánh`**. Để trống nếu chưa biết giá, nhập `0` nếu miễn thuê. |
 | **④B So sánh** | Mở **So sánh 2–3 điểm** → chọn các điểm trên bản đồ → **In / Lưu PDF**. |
 | **⑤ Tổng quan** | Xem KPI toàn Huế (hoặc bấm 1 phường/xã xem thông tin sáp nhập 2025), biểu đồ ngang, tab **Bảng 40 xã** và mục **Chất lượng dữ liệu (10/10 đạt)**. |
+| **Chi tiết địa điểm & Street View** | Phóng to (`zoom ≥ 12.5`) và bấm trực tiếp biểu tượng POI / Doanh nghiệp / Đối thủ / Điểm du lịch để mở thẻ **Street View 360°**, thông tin liên hệ, chuyển nhanh nền **Ảnh vệ tinh**, chỉ đường Google Maps hoặc lưu thêm URL ảnh thực tế (trên trình duyệt). |
 
 ---
 
