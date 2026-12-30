@@ -6,6 +6,7 @@ Ward-level Market Metrics Aggregation, and Final Processed Dataset Export.
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from config import (
     PROCESSED_DIR,
     RAW_BOUNDARIES_DIR,
     RAW_OSM_DIR,
+    RAW_OVERTURE_DIR,
 )
 
 STAGING_DIR = PROCESSED_DIR / "_staging"
@@ -107,6 +109,13 @@ def main():
     prov_gdf["road_count"] = int(len(roads_gdf))
     prov_gdf["road_length_km"] = round(float(roads_gdf["length_km"].sum()), 2)
 
+    # Ensure nullable Int64 for osm_id so GeoJSON/CSV serialize clean integers or null (never float/NaN)
+    if "osm_id" in pois_joined.columns:
+        pois_joined["osm_id"] = pd.array(
+            [int(v) if pd.notna(v) else pd.NA for v in pois_joined["osm_id"]],
+            dtype="Int64",
+        )
+
     # 3. Export final processed datasets (GeoJSON + CSV)
     prov_gdf.to_file(PROCESSED_DIR / "province.geojson", driver="GeoJSON")
     wards_gdf.to_file(PROCESSED_DIR / "wards.geojson", driver="GeoJSON")
@@ -124,16 +133,85 @@ def main():
     prov_geom = prov_gdf.geometry.iloc[0]
     pop_df = pd.read_csv(PROCESSED_DIR / "population.csv", dtype={"ward_code": str})
     clean_summary = json.loads((STAGING_DIR / "clean_summary.json").read_text(encoding="utf-8"))
-    geocode_report = json.loads((STAGING_DIR / "geocoding_report.json").read_text(encoding="utf-8"))
+    geocode_report_path = STAGING_DIR / "geocoding_report.json"
+    if geocode_report_path.exists():
+        geocode_report = json.loads(geocode_report_path.read_text(encoding="utf-8"))
+    else:
+        existing_qr_path = PROCESSED_DIR / "data_quality_report.json"
+        if existing_qr_path.exists():
+            existing_qr = json.loads(existing_qr_path.read_text(encoding="utf-8"))
+            geocode_report = (
+                existing_qr.get("layers", {})
+                .get("layer_6_companies", {})
+                .get("geocoding", {})
+            )
+        else:
+            geocode_report = {}
     bnd_manifest = json.loads((RAW_BOUNDARIES_DIR / "collection_manifest.json").read_text(encoding="utf-8"))
     osm_manifest = json.loads((RAW_OSM_DIR / "osm_manifest.json").read_text(encoding="utf-8"))
-    poi_osm_ids = set(
-        zip(pois_joined["osm_type"].astype(str), pois_joined["osm_id"].astype(str))
+    overture_manifest_path = RAW_OVERTURE_DIR / "overture_manifest.json"
+    overture_manifest = (
+        json.loads(overture_manifest_path.read_text(encoding="utf-8"))
+        if overture_manifest_path.exists()
+        else None
     )
-    company_osm_ids = set(
-        zip(comp_joined["osm_type"].astype(str), comp_joined["osm_id"].astype(str))
-    )
-    cross_layer_osm_overlap = poi_osm_ids & company_osm_ids
+
+    # Apply the identical compatibility and distance policy used by the API.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+    from app.services.analytics import resolve_company_entities
+
+    unique_companies, overlap = resolve_company_entities(pois_joined, comp_joined)
+    poi_by_source = pois_joined["source"].value_counts().to_dict() if "source" in pois_joined.columns else {}
+
+    layer_4_pois = {
+        "cleaning_stats": clean_summary["pois"],
+        "source_url": osm_manifest["source_url"],
+        "license": osm_manifest["license"],
+        "collected_at": osm_manifest["collected_at"],
+        "raw_records": clean_summary["pois"]["raw_count"],
+        "processed_records": int(len(pois_joined)),
+        "duplicates_removed": clean_summary["pois"]["duplicates_removed"],
+        "unmatched_boundary_dropped": pois_unmatched,
+        "wards_with_pois": int((wards_gdf["poi_count"] > 0).sum()),
+        "by_category": pois_joined["category"].value_counts().to_dict(),
+        "by_source": poi_by_source,
+        **{
+            key: clean_summary["pois"][key]
+            for key in (
+                "osm_raw_count",
+                "overture_raw_count",
+                "overture_filtered_out",
+                "overture_location_exception_filtered",
+                "overture_category_conflict_filtered",
+                "overture_category_conflicts_reclassified",
+                "overture_address_corrected",
+                "overture_numbered_street_conflicts",
+                "osm_numbered_street_conflicts",
+                "ambiguous_address_duplicates_quarantined",
+            )
+            if key in clean_summary["pois"]
+        },
+    }
+    layer_4_pois["location_precision"] = {
+        "coordinate_source": "source point coordinates; category and address corrections do not increase coordinate precision",
+        "coordinate_accuracy_field": "geocode_accuracy",
+        "accuracy_counts": (
+            pois_joined["geocode_accuracy"].fillna("unspecified").value_counts().to_dict()
+            if "geocode_accuracy" in pois_joined.columns
+            else {}
+        ),
+    }
+    tripmap_refs = pois_joined.loc[pois_joined["source"].str.startswith("Tripmap"), "source_ref"]
+    layer_4_pois["manual_source_refs"] = list(tripmap_refs)
+    if overture_manifest and any(s.startswith("Overture") for s in poi_by_source):
+        layer_4_pois["source_url"] = (
+            f"{osm_manifest['source_url']} + {overture_manifest['source_url']}"
+        )
+        layer_4_pois["license"] = (
+            f"{osm_manifest['license']} | {overture_manifest['license']}"
+        )
+        layer_4_pois["overture_release"] = overture_manifest["release"]
+        layer_4_pois["overture_collected_at"] = overture_manifest["collected_at"]
 
     checks = {
         "ward_count_equals_40": len(wards_gdf) == 40,
@@ -162,10 +240,9 @@ def main():
         "integrity_checks": checks,
         "all_checks_passed": all(checks.values()),
         "cross_layer_osm_entities": {
-            "poi_company_overlap_count": len(cross_layer_osm_overlap),
-            "unique_entity_count": (
-                len(poi_osm_ids) + len(company_osm_ids) - len(cross_layer_osm_overlap)
-            ),
+            **overlap,
+            "poi_company_overlap_count": overlap["cross_layer_overlap_count"],
+            "unique_entity_count": len(pois_joined) + len(unique_companies),
             "identity_key": ["osm_type", "osm_id"],
             "market_score_counting_policy": (
                 "Company entities that overlap POIs are excluded from the business-activity "
@@ -210,17 +287,7 @@ def main():
                 "total_length_km": clean_summary["roads"]["total_km"],
                 "by_class": clean_summary["roads"]["by_class"],
             },
-            "layer_4_pois": {
-                "source_url": osm_manifest["source_url"],
-                "license": osm_manifest["license"],
-                "collected_at": osm_manifest["collected_at"],
-                "raw_records": clean_summary["pois"]["raw_count"],
-                "processed_records": int(len(pois_joined)),
-                "duplicates_removed": clean_summary["pois"]["duplicates_removed"],
-                "unmatched_boundary_dropped": pois_unmatched,
-                "wards_with_pois": int((wards_gdf["poi_count"] > 0).sum()),
-                "by_category": pois_joined["category"].value_counts().to_dict(),
-            },
+            "layer_4_pois": layer_4_pois,
             "layer_5_population": {
                 "source_url": bnd_manifest["sources"][0]["url"],
                 "license": bnd_manifest["sources"][0]["license"],
@@ -233,6 +300,7 @@ def main():
                 "max_ward_population": int(pop_df["population"].max()),
             },
             "layer_6_companies": {
+                "cleaning_stats": clean_summary["companies"],
                 "source_url": osm_manifest["source_url"],
                 "license": osm_manifest["license"],
                 "collected_at": osm_manifest["collected_at"],
@@ -242,6 +310,23 @@ def main():
                 "unmatched_boundary_dropped": comp_unmatched,
                 "wards_with_companies": int((wards_gdf["company_count"] > 0).sum()),
                 "by_industry": comp_joined["industry"].value_counts().to_dict(),
+                **{
+                    key: clean_summary["companies"][key]
+                    for key in (
+                        "numbered_street_conflicts",
+                        "ambiguous_address_duplicates_quarantined",
+                    )
+                    if key in clean_summary["companies"]
+                },
+                "location_precision": {
+                    "coordinate_accuracy_field": "geocode_accuracy",
+                    "accuracy_counts": (
+                        comp_joined["geocode_accuracy"].fillna("unspecified").value_counts().to_dict()
+                        if "geocode_accuracy" in comp_joined.columns
+                        else {}
+                    ),
+                    "interpretation": "geocode accuracy describes coordinate precision; address conflicts and corrections are reported separately",
+                },
                 "geocoding": geocode_report,
             },
         },

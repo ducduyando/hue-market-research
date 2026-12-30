@@ -1,6 +1,12 @@
 import React from 'react';
 import { Download, X } from 'lucide-react';
-import type { FinanceOverrides, Premises, RadiusAnalysisResponse } from '../types/gis';
+import type {
+  CompareOverlapResponse,
+  FinanceOverrides,
+  Premises,
+  RadiusAnalysisResponse,
+  TravelMode,
+} from '../types/gis';
 import { describePremises } from '../utils/marketPotential';
 
 export interface ComparisonSite {
@@ -22,6 +28,12 @@ interface SiteComparisonProps {
   sites: ComparisonSite[];
   data: Record<string, ComparisonSiteEntry>;
   radiusM: number;
+  travelMode?: TravelMode;
+  travelMinutes?: number;
+  overlapData?: CompareOverlapResponse | null;
+  overlapLoading?: boolean;
+  overlapError?: string | null;
+  onRetryOverlap?: () => void;
   businessLabel: string;
   scenarioLabel?: string;
   duplicateNotice?: string | null;
@@ -61,7 +73,7 @@ const CORE_METRICS: MetricDef[] = [
     label: 'Đối thủ',
     bestMode: 'min',
     getValue: (r) => r?.competitor_count,
-    format: (value) => Number(value).toLocaleString('vi-VN'),
+    format: (value) => value === 0 ? 'Chưa ghi nhận' : Number(value).toLocaleString('vi-VN'),
   },
   {
     key: 'poi_count',
@@ -71,6 +83,23 @@ const CORE_METRICS: MetricDef[] = [
     format: (value) => Number(value).toLocaleString('vi-VN'),
   },
 ];
+
+const ROAD_CONTEXT_METRIC: MetricDef = {
+  key: 'road_context',
+  label: 'Đường gần nhất',
+  getValue: (r) => {
+    const rc = r?.road_context;
+    if (!rc) return undefined;
+    const base = rc.road_class_vi || rc.road_class || rc.nearest_road_name;
+    if (!base) return undefined;
+    const dist =
+      typeof rc.distance_m === 'number' && Number.isFinite(rc.distance_m)
+        ? ` (~${Math.round(rc.distance_m)} m)`
+        : '';
+    return rc.oneway ? `${base}${dist} · 1 chiều` : `${base}${dist}`;
+  },
+  format: (value) => String(value),
+};
 
 const TOURISM_METRICS: MetricDef[] = [
   {
@@ -124,6 +153,12 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
   sites,
   data,
   radiusM,
+  travelMode = 'radius',
+  travelMinutes = 10,
+  overlapData = null,
+  overlapLoading = false,
+  overlapError = null,
+  onRetryOverlap,
   businessLabel,
   scenarioLabel,
   duplicateNotice = null,
@@ -139,20 +174,47 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
 
   const readySites = sites.filter((site) => Boolean(data[site.id]?.result));
   const failedSites = sites.filter((site) => Boolean(data[site.id]?.error));
-  const canExport = sites.length >= 2 && readySites.length === sites.length;
+  const allSitesReady = sites.length >= 2 && readySites.length === sites.length;
+  const canCompareCompetitors = readySites.every(({ id }) => {
+    const result = data[id]?.result;
+    return (result?.poi_count ?? 0) >= 5 && (result?.competitor_count ?? 0) > 0;
+  });
+  const canExport = allSitesReady && !overlapLoading;
+  const hasFallback = Boolean(overlapData?.has_fallback)
+    || readySites.some((site) => Boolean(data[site.id]?.result?.isochrone_fallback));
   const radiusLabel = radiusM >= 1000 ? `${(radiusM / 1000).toLocaleString('vi-VN')} km` : `${radiusM} m`;
+  const catchmentLabel = travelMode === 'walk'
+    ? `Đi bộ ${travelMinutes} phút`
+    : travelMode === 'motorbike'
+      ? `Đi xe máy ${travelMinutes} phút`
+      : `Bán kính ${radiusLabel}`;
   const hasTourismContext = sites.some((site) => Boolean(data[site.id]?.result?.tourism_context));
+  const hasRoadContext = sites.some((site) => Boolean(data[site.id]?.result?.road_context));
+  const coreMetrics = hasRoadContext ? [...CORE_METRICS, ROAD_CONTEXT_METRIC] : CORE_METRICS;
   const metricGroups: Array<{ key: string; title: string; metrics: MetricDef[] }> = [
-    { key: 'core', title: 'Thị trường', metrics: CORE_METRICS },
+    { key: 'core', title: 'Thị trường', metrics: coreMetrics },
     ...(hasTourismContext ? [{ key: 'tourism', title: 'Du lịch', metrics: TOURISM_METRICS }] : []),
   ];
   const activeMetrics = metricGroups.flatMap((group) => group.metrics);
+  const populationMethods = Array.from(new Set(readySites
+    .map((site) => data[site.id]?.result?.population_estimation_method?.trim())
+    .filter((method): method is string => Boolean(method))));
+
+  const overlapBadgeClass = (pct: number) => (
+    pct < 15
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      : pct < 40
+        ? 'bg-amber-100 text-amber-800 border-amber-200'
+        : 'bg-rose-100 text-rose-800 border-rose-200'
+  );
 
   // Short trade-off summary ONLY when all selected sites are ready (never pick an arbitrary tie winner!)
   let tradeoffSummary = '';
-  if (canExport) {
+  if (allSitesReady) {
     const popWinner = findUniqueExtreme(readySites, (s) => data[s.id]?.result?.estimated_population, 'max');
-    const compWinner = findUniqueExtreme(readySites, (s) => data[s.id]?.result?.competitor_count, 'min');
+    const compWinner = canCompareCompetitors
+      ? findUniqueExtreme(readySites, (s) => data[s.id]?.result?.competitor_count, 'min')
+      : null;
     const accomWinner = hasTourismContext
       ? findUniqueExtreme(readySites, (s) => data[s.id]?.result?.tourism_context?.nearby_accommodations, 'max')
       : null;
@@ -169,7 +231,7 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
     <section className="space-y-3" data-testid="site-comparison">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[11px] leading-relaxed text-slate-600">
-          Bấm bản đồ để chọn 2–3 điểm cùng bán kính {radiusLabel} · {businessLabel}.
+          Bấm bản đồ để chọn 2–3 điểm cùng {catchmentLabel.toLowerCase()} · {businessLabel}.
           {scenarioLabel ? ` Kịch bản: ${scenarioLabel}.` : ''}
         </p>
         {sites.length > 0 && (
@@ -201,6 +263,65 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
               ? `${readySites.length}/${sites.length} điểm đã có dữ liệu · đang chờ các điểm còn lại...`
               : tradeoffSummary || `${readySites.length}/${sites.length} điểm đã sẵn sàng so sánh.`}
       </div>
+
+      {allSitesReady && (overlapLoading || overlapError || overlapData) && (
+        <div
+          data-testid="overlap-summary"
+          className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5 text-[11px]"
+        >
+          <div className="font-semibold text-teal-950">Độ phủ ròng &amp; Trùng vùng khách</div>
+          {overlapLoading && !overlapData ? (
+            <div className="text-slate-500">Đang tính độ trùng vùng giữa các điểm...</div>
+          ) : overlapError && !overlapLoading ? (
+            <div className="flex items-start justify-between gap-2 text-rose-700" role="alert">
+              <span>{overlapError}</span>
+              {onRetryOverlap && (
+                <button
+                  type="button"
+                  onClick={onRetryOverlap}
+                  className="shrink-0 rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-medium text-rose-800 hover:bg-rose-100"
+                >
+                  Thử lại
+                </button>
+              )}
+            </div>
+          ) : overlapData ? (
+            <>
+              <div className="flex items-center justify-between gap-2 tabular-nums">
+                <span className="text-slate-600">Dân số phủ ròng (không trùng):</span>
+                <span className="font-bold text-teal-950">
+                  ~{Number(overlapData.net_estimated_population).toLocaleString('vi-VN')} người
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 tabular-nums">
+                <span className="text-slate-600">
+                  Độ trùng vùng: <b className="text-slate-900">{Number(overlapData.overlap_pct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</b>
+                </span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${overlapBadgeClass(overlapData.overlap_pct)}`}
+                >
+                  {overlapData.assessment}
+                </span>
+              </div>
+              {overlapData.pairs.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5 tabular-nums">
+                  {overlapData.pairs.map((pair, idx) => (
+                    <span
+                      key={`${pair.from_label}__${pair.to_label}__${idx}`}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700"
+                    >
+                      {pair.from_label}–{pair.to_label}: {Number(pair.overlap_pct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="text-[10px] leading-snug text-slate-500 pt-0.5">
+                {overlapData.overlap_method_note || 'Tỷ lệ trùng chung tính bằng diện tích phủ bởi từ 2 điểm trở lên chia tổng diện tích phủ ròng (dân số trùng tính trên cùng vùng phủ ≥2 điểm); từng cặp tính trên diện tích vùng nhỏ hơn.'}
+              </p>
+            </>
+          ) : null}
+        </div>
+      )}
 
       {sites.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -243,12 +364,15 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
                     </th>
                   </tr>
                   {group.metrics.map((metric) => {
-                    const uniqueWinner = metric.bestMode && canExport
-                      ? findUniqueExtreme(readySites, (s) => {
-                          const v = metric.getValue(data[s.id]?.result);
-                          return typeof v === 'number' && Number.isFinite(v) ? v : null;
-                        }, metric.bestMode)
-                      : null;
+                    const uniqueWinner =
+                      metric.bestMode
+                      && allSitesReady
+                      && !(metric.key === 'competitor_count' && !canCompareCompetitors)
+                        ? findUniqueExtreme(readySites, (s) => {
+                            const v = metric.getValue(data[s.id]?.result);
+                            return typeof v === 'number' && Number.isFinite(v) ? v : null;
+                          }, metric.bestMode)
+                        : null;
                     return (
                       <tr key={metric.key}>
                         <th className="sticky left-0 bg-white px-2 py-2 text-left font-medium text-slate-700">
@@ -295,9 +419,19 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
         </div>
       )}
 
+      {hasFallback && (
+        <div
+          role="alert"
+          data-testid="comparison-fallback-banner"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2 text-[10.5px] font-medium text-amber-950"
+        >
+          Một số điểm thưa dữ liệu đường OSM nên hệ thống tạm dùng bán kính tham chiếu ước tính.
+        </div>
+      )}
+
       {sites.some((site) => data[site.id]?.result?.is_partially_outside_province) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[10px] text-amber-900">
-          Lưu ý vùng biên: một số vòng tròn khảo sát nằm một phần ngoài địa giới TP. Huế (biển/tỉnh lân cận).
+          Lưu ý vùng biên: một số vùng khảo sát nằm một phần ngoài địa giới TP. Huế (biển/tỉnh lân cận).
         </div>
       )}
 
@@ -315,9 +449,23 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
         <section id="site-comparison-print" className="hidden print:block">
           <h1 className="text-xl font-bold text-slate-900">Báo cáo So sánh Vị trí Khảo sát — TP. Huế</h1>
           <p className="mb-3 text-sm text-slate-600">
-            Bán kính: {radiusLabel} · Mô hình: {businessLabel}
+            {catchmentLabel} · Mô hình: {businessLabel}
             {scenarioLabel ? ` · Kịch bản du lịch: ${scenarioLabel}` : ''} · {new Date().toLocaleDateString('vi-VN')}
           </p>
+          {overlapError ? (
+            <p className="mb-3 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+              Độ trùng vùng khách: chưa tính được do lỗi kết nối.
+            </p>
+          ) : overlapData ? (
+            <div className="mb-3 rounded border border-slate-300 bg-slate-50 p-2 text-sm text-slate-800">
+              <p>
+                Dân số phủ ròng (không trùng): ~{Number(overlapData.net_estimated_population).toLocaleString('vi-VN')} người · Độ trùng vùng: {Number(overlapData.overlap_pct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}% ({overlapData.assessment})
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {overlapData.overlap_method_note || 'Tỷ lệ trùng chung tính bằng diện tích phủ bởi từ 2 điểm trở lên chia tổng diện tích phủ ròng (dân số trùng tính trên cùng vùng phủ ≥2 điểm); từng cặp tính trên diện tích vùng nhỏ hơn.'}
+              </p>
+            </div>
+          ) : null}
           {tradeoffSummary && (
             <p className="mb-3 rounded border border-teal-300 bg-teal-50 p-2 text-sm font-medium text-teal-950">
               Tóm tắt nhanh: {tradeoffSummary}
@@ -349,13 +497,21 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
               ))}
             </tbody>
           </table>
+          {hasFallback && (
+            <p className="mt-3 text-xs font-medium text-amber-900">
+              Một số điểm thưa dữ liệu đường OSM nên hệ thống tạm dùng bán kính tham chiếu ước tính.
+            </p>
+          )}
           {sites.some((site) => data[site.id]?.result?.is_partially_outside_province) && (
             <p className="mt-3 text-xs text-amber-900">
               Cảnh báo vùng biên: có điểm khảo sát mở rộng một phần ra ngoài ranh giới hành chính TP. Huế.
             </p>
           )}
           <p className="mt-3 text-xs text-slate-600">
-            Dân số ước tính theo phần diện tích giao cắt với số liệu chính thức 2025. Giá thuê và ghi chú mặt bằng do bạn nhập.
+            {populationMethods.length > 0
+              ? `Phương pháp dân số: ${populationMethods.join(' · ')} `
+              : 'Dân số là giá trị ước tính; phương pháp chưa có trong dữ liệu trả về. '}
+            Giá thuê và ghi chú mặt bằng do bạn nhập.
           </p>
         </section>
       )}

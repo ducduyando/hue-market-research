@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
+  Camera,
   CheckCircle2,
   Database,
   Landmark,
@@ -15,7 +16,10 @@ import {
 import type {
   AnalysisMode,
   BusinessConcentrationResponse,
+  CompareOverlapResponse,
+  CompetitionCounts,
   CompetitorsResponse,
+  CompetitionLevel,
   DataQualityResponse,
   FinanceOverrides,
   MarketPotentialResponse,
@@ -23,7 +27,12 @@ import type {
   Premises,
   ProvinceStatisticsResponse,
   RadiusAnalysisResponse,
+  RadiusCompetitorItem,
+  RadiusPlaceGroup,
+  GeoJSONFeatureCollection,
+  RoadContext,
   TourismOverviewResponse,
+  TravelMode,
   WardStatisticsResponse,
 } from '../types/gis';
 import type { rankSuggestions } from '../utils/marketPotential';
@@ -37,19 +46,107 @@ const BAR_COLORS = [
   '#d97706', '#ea580c', '#0284c7', '#115e59', '#64748b',
 ];
 
-const BUSINESS_TYPES = [
-  { key: 'cafe', label: 'Cà phê & trà sữa' },
-  { key: 'hue_specialty', label: 'Đặc sản Huế' },
-  { key: 'restaurant', label: 'Nhà hàng & quán ăn' },
-  { key: 'homestay', label: 'Homestay' },
-  { key: 'hotel', label: 'Khách sạn' },
-  { key: 'convenience', label: 'Siêu thị & tiện lợi' },
-  { key: 'pharmacy', label: 'Nhà thuốc & Phòng khám' },
-  { key: 'bank', label: 'Ngân hàng & Tài chính' },
-  { key: 'education', label: 'Giáo dục & Đào tạo' },
+const BUSINESS_TYPE_GROUPS = [
+  'F&B (Ăn uống & Đồ uống)',
+  'Lưu trú',
+  'Bán lẻ & Dịch vụ',
+] as const;
+
+type BusinessTypeGroup = (typeof BUSINESS_TYPE_GROUPS)[number];
+
+const BUSINESS_TYPES: ReadonlyArray<{
+  key: string;
+  label: string;
+  group: BusinessTypeGroup;
+  hasIndirect: boolean;
+}> = [
+  { key: 'cafe', label: 'Cà phê & trà sữa', group: 'F&B (Ăn uống & Đồ uống)', hasIndirect: true },
+  { key: 'restaurant', label: 'Nhà hàng & quán ăn', group: 'F&B (Ăn uống & Đồ uống)', hasIndirect: false },
+  { key: 'homestay', label: 'Homestay', group: 'Lưu trú', hasIndirect: true },
+  { key: 'hotel', label: 'Khách sạn', group: 'Lưu trú', hasIndirect: true },
+  { key: 'convenience', label: 'Siêu thị & cửa hàng tiện lợi', group: 'Bán lẻ & Dịch vụ', hasIndirect: true },
+  { key: 'pharmacy', label: 'Nhà thuốc & phòng khám', group: 'Bán lẻ & Dịch vụ', hasIndirect: true },
+  { key: 'bank', label: 'Ngân hàng', group: 'Bán lẻ & Dịch vụ', hasIndirect: true },
+  { key: 'education', label: 'Giáo dục', group: 'Bán lẻ & Dịch vụ', hasIndirect: true },
 ];
 
+function BusinessTypeOptions() {
+  return (
+    <>
+      {BUSINESS_TYPE_GROUPS.map((group) => (
+        <optgroup key={group} label={group}>
+          {BUSINESS_TYPES.filter((b) => b.group === group).map((b) => (
+            <option key={b.key} value={b.key}>
+              {b.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
+
+const COMPETITION_LEVEL_STYLES: Record<CompetitionLevel, string> = {
+  direct: 'bg-rose-50 border-rose-400 text-rose-900',
+  indirect: 'bg-orange-50 border-orange-400 text-orange-900',
+  unknown: 'bg-slate-100 border-slate-400 text-slate-900',
+};
+
+function CompetitionLevelPicker({
+  counts,
+  value,
+  onChange,
+  label,
+  showIndirect = true,
+}: {
+  counts?: CompetitionCounts;
+  value: CompetitionLevel;
+  onChange: (level: CompetitionLevel) => void;
+  label: string;
+  showIndirect?: boolean;
+}) {
+  const levels = showIndirect
+    ? ([
+        ['direct', 'Trực tiếp'],
+        ['indirect', 'Gián tiếp'],
+        ['unknown', 'Chưa rõ'],
+      ] as const)
+    : ([
+        ['direct', 'Trực tiếp'],
+        ['unknown', 'Chưa rõ'],
+      ] as const);
+  return (
+    <div className={`grid ${showIndirect ? 'grid-cols-3' : 'grid-cols-2'} gap-1`} aria-label={label}>
+      {levels.map(([level, title]) => (
+        <button key={level} type="button" aria-pressed={value === level}
+          aria-label={counts ? `${title} ${counts[level].toLocaleString('vi-VN')}` : title}
+          onClick={() => onChange(level)}
+          className={`rounded-lg border px-1.5 py-1.5 text-[10px] leading-tight transition-colors ${value === level ? `${COMPETITION_LEVEL_STYLES[level]} shadow-sm` : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+          <span className="block font-medium">{title}</span>
+          <span className="tabular-nums">{counts?.[level]?.toLocaleString('vi-VN') ?? '…'}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const RADIUS_PRESETS = [500, 1000, 2000, 5000];
+const TRAVEL_MINUTE_PRESETS = [5, 10, 15] as const;
+const formatEstimatedPopulation = (value: number) => {
+  const rounded = value >= 10000 ? Math.round(value / 1000) * 1000 : Math.round(value / 100) * 100;
+  return `~${rounded.toLocaleString('vi-VN')}`;
+};
+const populationMethodLabel = (method?: string) => {
+  const value = method?.trim() || '';
+  if (/worldpop/i.test(value)) return 'WorldPop 100 m';
+  if (/diện tích|area[-_ ]based|area-weight/i.test(value)) return 'Theo diện tích';
+  return value || 'Chưa rõ phương pháp';
+};
+const TRAVEL_MODE_OPTIONS: ReadonlyArray<{ key: TravelMode; label: string }> = [
+  { key: 'radius', label: 'Bán kính' },
+  { key: 'walk', label: 'Đi bộ' },
+  { key: 'motorbike', label: 'Xe máy' },
+];
 const POTENTIAL_WEIGHT_LABELS: Record<string, string> = {
   pop_density: 'Mật độ dân số',
   poi_density: 'Mức độ sầm uất',
@@ -57,6 +154,43 @@ const POTENTIAL_WEIGHT_LABELS: Record<string, string> = {
   road_access: 'Đường giao thông',
   business_activity: 'Hoạt động kinh doanh',
 };
+const ROAD_CLASS_DNA_LABELS: Record<string, string> = {
+  national: 'Gần Quốc lộ',
+  provincial: 'Gần Tỉnh lộ',
+  main: 'Gần đường chính',
+  residential: 'Gần đường dân sinh',
+  internal: 'Gần đường nội bộ',
+  alley: 'Gần kiệt / hẻm',
+};
+
+function hasSparseCoverage(ward: CompetitorsResponse['by_ward'][number]) {
+  return ward.poi_data_sufficient === false || ward.competition_level === 'Thiếu dữ liệu'
+    || (ward.poi_count != null && ward.poi_count < 5);
+}
+
+function formatRoadContextChip(
+  rc: Partial<Pick<RoadContext, 'nearest_road_name' | 'road_class_vi' | 'distance_m'>>,
+): string {
+  const displayName = (rc.nearest_road_name ?? '')
+    .replace(/\(\s*không tên\s*\)/gi, 'không tên')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const roadClassVi = (rc.road_class_vi ?? '').trim();
+
+  if (displayName) {
+    const distanceSuffix =
+      rc.distance_m != null && Number.isFinite(rc.distance_m)
+        ? ` (~${Math.round(rc.distance_m)} m)`
+        : '';
+    const baseLabel = `Gần ${displayName}${distanceSuffix}`;
+    const shouldAppendClass =
+      roadClassVi.length > 0
+      && !displayName.toLowerCase().includes(roadClassVi.toLowerCase());
+    return shouldAppendClass ? `${baseLabel} · ${roadClassVi}` : baseLabel;
+  }
+
+  return roadClassVi;
+}
 
 interface BarListItem {
   key: string;
@@ -154,18 +288,35 @@ interface RightAnalyticsProps {
   businessType: string;
   onChangeBusinessType: (bt: string) => void;
   competitorData: CompetitorsResponse | null;
+  competitionLevel?: CompetitionLevel;
+  onChangeCompetitionLevel?: (level: CompetitionLevel) => void;
   // Radius analysis
   radiusM: number;
   onChangeRadiusM: (r: number) => void;
+  travelMode?: TravelMode;
+  travelMinutes?: 5 | 10 | 15;
+  onChangeTravelMode?: (mode: TravelMode) => void;
+  onChangeTravelMinutes?: (minutes: 5 | 10 | 15) => void;
   radiusCenter?: { lat: number; lon: number } | null;
   radiusResult: RadiusAnalysisResponse | null;
   radiusLoading: boolean;
+  radiusPlaceGroup?: RadiusPlaceGroup | null;
+  radiusPlacesData?: GeoJSONFeatureCollection<object> | null;
+  radiusPlacesLoading?: boolean;
+  radiusPlacesError?: string | null;
+  onToggleRadiusPlaceGroup?: (group: RadiusPlaceGroup) => void;
   financeOverrides?: FinanceOverrides;
   onChangeFinanceOverrides?: React.Dispatch<React.SetStateAction<FinanceOverrides>>;
   siteComparisonMode: boolean;
   comparisonSites: ComparisonSite[];
   comparisonData: Record<string, ComparisonSiteEntry>;
   comparisonNotice?: string | null;
+  overlapData?: CompareOverlapResponse | null;
+  overlapLoading?: boolean;
+  overlapError?: string | null;
+  onRetryOverlap?: () => void;
+  onOpenSurveyStreetView?: () => void;
+  onSelectCompetitorPlace?: (item: RadiusCompetitorItem) => void;
   onStartSiteComparison: () => void;
   onAddCurrentRadiusToComparison?: () => void;
   onRemoveComparisonSite: (id: string) => void;
@@ -216,17 +367,34 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   businessType,
   onChangeBusinessType,
   competitorData,
+  competitionLevel = 'direct',
+  onChangeCompetitionLevel = () => undefined,
   radiusM,
   onChangeRadiusM,
+  travelMode = 'radius',
+  travelMinutes = 10,
+  onChangeTravelMode,
+  onChangeTravelMinutes,
   radiusCenter = null,
   radiusResult,
   radiusLoading,
+  radiusPlaceGroup = null,
+  radiusPlacesData = null,
+  radiusPlacesLoading = false,
+  radiusPlacesError = null,
+  onToggleRadiusPlaceGroup,
   financeOverrides: financeOverridesProp,
   onChangeFinanceOverrides,
   siteComparisonMode,
   comparisonSites,
   comparisonData,
   comparisonNotice = null,
+  overlapData = null,
+  overlapLoading = false,
+  overlapError = null,
+  onRetryOverlap,
+  onOpenSurveyStreetView,
+  onSelectCompetitorPlace,
   onStartSiteComparison,
   onAddCurrentRadiusToComparison,
   onRemoveComparisonSite,
@@ -249,11 +417,20 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   const [expandedWardCode, setExpandedWardCode] = useState<string | null>(null);
   const [potentialSearch, setPotentialSearch] = useState('');
   const [competitorSearch, setCompetitorSearch] = useState('');
+  const [competitorView, setCompetitorView] = useState<'crowded' | 'whitespaces'>('crowded');
 
   const financeOverrides = financeOverridesProp ?? uncontrolledOverrides;
   const updateFinanceOverrides = onChangeFinanceOverrides ?? setUncontrolledOverrides;
+  const hasIndirect = BUSINESS_TYPES.find((b) => b.key === businessType)?.hasIndirect ?? true;
 
   void radiusCenter;
+
+  const radiusLabel = radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`;
+  const catchmentLabel = travelMode === 'walk'
+    ? `Đi bộ ${travelMinutes} phút`
+    : travelMode === 'motorbike'
+      ? `Xe máy ${travelMinutes} phút`
+      : `Bán kính ${radiusLabel}`;
 
   const isWardScope = Boolean(selectedWardCode && wardStats);
   const kpis = isWardScope ? wardStats?.kpis : provinceStats?.kpis;
@@ -315,11 +492,35 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   );
 
   const filteredCompetitorWards = useMemo(() => {
-    const rows = competitorData?.by_ward || [];
+    const rows = (competitorData?.by_ward || []).slice();
     const q = competitorSearch.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) => String(r.ward_name).toLowerCase().includes(q));
-  }, [competitorData?.by_ward, competitorSearch]);
+    const filtered = q
+      ? rows.filter((r) => String(r.ward_name).toLowerCase().includes(q))
+      : rows;
+    if (competitionLevel !== 'direct' || competitorView === 'crowded') return filtered;
+    const rankBucket = (item: typeof filtered[number]) => {
+      if (hasSparseCoverage(item)) return 3;
+      if (item.competitor_count === 0 && item.population >= 10000) return 0;
+      if (item.competitor_count > 0) return 1;
+      return 2;
+    };
+    const rpcScore = (item: typeof filtered[number]) => (
+      item.residents_per_competitor != null
+        ? item.residents_per_competitor
+        : item.competitor_count > 0
+          ? item.population / item.competitor_count
+          : 0
+    );
+    return filtered.sort((a, b) => {
+      const bucketDiff = rankBucket(a) - rankBucket(b);
+      if (bucketDiff !== 0) return bucketDiff;
+      if (rankBucket(a) === 1) {
+        const diff = rpcScore(b) - rpcScore(a);
+        if (diff !== 0) return diff;
+      }
+      return (b.population || 0) - (a.population || 0);
+    });
+  }, [competitorData?.by_ward, competitorSearch, competitorView, competitionLevel]);
 
   const maxCompetitorCount = useMemo(
     () => Math.max(...(competitorData?.by_ward || []).map((r) => r.competitor_count), 1),
@@ -351,6 +552,9 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
   const isRadar = Boolean(radarPanel);
   const panelRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    setCompetitorSearch('');
+  }, [businessType]);
   React.useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
   }, [analysisMode, siteComparisonMode, activeTab, isRadar]);
@@ -467,7 +671,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-teal-700" />
-                    Dân số (2025)
+                    Dân số ước tính (2025)
                   </div>
                   <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_population).toLocaleString('vi-VN')}
@@ -480,7 +684,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-teal-600" />
-                    Địa điểm (POI)
+                    Địa điểm ghi nhận (POI)
                   </div>
                   <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_pois).toLocaleString('vi-VN')}
@@ -493,13 +697,13 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5 text-amber-600" />
-                    Doanh nghiệp
+                    Doanh nghiệp ghi nhận
                   </div>
                   <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_companies).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[10px] text-slate-500 tabular-nums">
-                    {Number(kpis.companies_per_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} DN/km²
+                    {Number(kpis.companies_per_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} doanh nghiệp/km²
                   </div>
                 </div>
 
@@ -551,7 +755,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
               >
                 <option value="population">Xếp theo dân số</option>
                 <option value="density">Xếp theo mật độ dân</option>
-                <option value="companies_per_km2">Xếp theo DN / km²</option>
+                <option value="companies_per_km2">Xếp theo doanh nghiệp / km²</option>
               </select>
             </div>
 
@@ -561,9 +765,9 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   <tr>
                     <th className="py-2 px-2 text-left font-medium">#</th>
                     <th className="py-2 px-2 text-left font-medium">Xã / Phường</th>
-                    <th className="py-2 px-2 text-right font-medium">Dân số</th>
+                    <th className="py-2 px-2 text-right font-medium">Dân số ước tính</th>
                     <th className="py-2 px-2 text-right font-medium">Mật độ</th>
-                    <th className="py-2 px-2 text-right font-medium">DN</th>
+                    <th className="py-2 px-2 text-right font-medium">Doanh nghiệp</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -602,7 +806,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 </div>
                 <div className="text-[11px] text-slate-600 space-y-1">
                   <div>• Địa giới & Dân số 2025: <b>sapnhap.bando.com.vn</b> (chính thức)</div>
-                  <div>• Đường, Quán ăn & Doanh nghiệp: <b>OpenStreetMap</b></div>
+                  <div>• Đường & Doanh nghiệp: <b>OpenStreetMap</b> · Địa điểm (POI): <b>OpenStreetMap, Overture Maps và Tripmap</b></div>
                   <div>• Ảnh thực tế: <b>Wikimedia Commons</b> (CC BY / CC BY-SA / Public Domain)</div>
                 </div>
               </div>
@@ -616,7 +820,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
             <div className="panel-art">
               <img src={selectedWardName ? photoFor(selectedWardName) : '/hue/town.jpg'} alt="" />
               <div className="hero-content">
-                <span className="hero-kicker">Phân tích OSM đã khử trùng</span>
+                <span className="hero-kicker">Phân tích POI & Doanh nghiệp đã khử trùng</span>
                 <h1>Đối thủ cạnh tranh</h1>
               </div>
             </div>
@@ -630,13 +834,11 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 onChange={(e) => onChangeBusinessType(e.target.value)}
                 className="w-full h-10 px-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
               >
-                {BUSINESS_TYPES.map((b) => (
-                  <option key={b.key} value={b.key}>
-                    {b.label}
-                  </option>
-                ))}
+                <BusinessTypeOptions />
               </select>
             </div>
+
+            <CompetitionLevelPicker counts={competitorData?.competition_counts} value={competitionLevel} onChange={onChangeCompetitionLevel} label="Mức độ cạnh tranh" showIndirect={hasIndirect} />
 
             {competitorData && (
               <>
@@ -658,12 +860,12 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="grid grid-cols-2 gap-2 tabular-nums">
                   <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
                     <div className="text-[11px] text-rose-700 truncate">
-                      {selectedWardCode ? `Tại ${selectedWardName || 'khu vực chọn'}` : 'Tổng đối thủ'}
+                      {selectedWardCode ? `Tại ${selectedWardName || 'khu vực chọn'}` : competitionLevel === 'direct' ? 'Đối thủ trực tiếp' : competitionLevel === 'indirect' ? 'Đối thủ gián tiếp' : 'Điểm chưa rõ'}
                     </div>
                     <div className="text-lg font-bold text-rose-900">
                       {selectedWardCode && competitorData.filtered_competitors !== undefined
-                        ? competitorData.filtered_competitors
-                        : competitorData.total_competitors}
+                        ? competitorData.filtered_competitors || 'Chưa ghi nhận'
+                        : competitorData.total_competitors || 'Chưa ghi nhận'}
                     </div>
                     {selectedWardCode && competitorData.filtered_competitors !== undefined && (
                       <div className="text-[10px] text-rose-700/80">
@@ -672,7 +874,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     )}
                   </div>
                   <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                    <div className="text-[11px] text-slate-600">Có mặt tại</div>
+                    <div className="text-[11px] text-slate-600">Ghi nhận tại</div>
                     <div className="text-lg font-bold text-teal-950">
                       {competitorData.wards_with_competitors}/40{' '}
                       <span className="text-xs font-normal text-slate-500">xã/phường</span>
@@ -681,6 +883,39 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 </div>
 
                 <div className="space-y-2">
+                  <p className="text-[10px] text-slate-500">
+                    {competitionLevel === 'direct'
+                      ? 'Cùng phân khúc, được tính vào điểm Radar.'
+                      : competitionLevel === 'indirect'
+                        ? 'Loại hình liên quan, không tính vào điểm cạnh tranh.'
+                        : 'Thiếu thông tin phân loại. Cần kiểm tra thêm.'}
+                  </p>
+                  {competitionLevel === 'direct' && <div className="inline-flex w-full rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    <button
+                      type="button"
+                      aria-pressed={competitorView === 'crowded'}
+                      onClick={() => setCompetitorView('crowded')}
+                      className={`flex-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                        competitorView === 'crowded'
+                          ? 'bg-white text-teal-800 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Đông đối thủ
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={competitorView === 'whitespaces'}
+                      onClick={() => setCompetitorView('whitespaces')}
+                      className={`flex-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                        competitorView === 'whitespaces'
+                          ? 'bg-white text-teal-800 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Vùng ít đối thủ
+                    </button>
+                  </div>}
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
                     <input
@@ -696,7 +931,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                       <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
                         <tr>
                           <th className="py-2 px-2 text-left font-medium">Xã / Phường</th>
-                          <th className="py-2 px-2 text-right font-medium">Số lượng</th>
+                          <th className="py-2 px-2 text-right font-medium">Số ghi nhận</th>
                           <th className="py-2 px-2 text-right font-medium">/km²</th>
                           <th className="py-2 px-2 text-right font-medium">Mức độ</th>
                         </tr>
@@ -704,6 +939,13 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                       <tbody className="divide-y divide-slate-100 tabular-nums">
                         {filteredCompetitorWards.map((r) => {
                           const sharePct = Math.round((r.competitor_count / maxCompetitorCount) * 100);
+                          const isInsufficient = hasSparseCoverage(r);
+                          const unrecorded = !isInsufficient && r.competitor_count === 0;
+                          const effectiveRpc = r.residents_per_competitor != null
+                            ? r.residents_per_competitor
+                            : r.competitor_count > 0 && r.population > 0
+                              ? Math.round(r.population / r.competitor_count)
+                              : null;
                           return (
                             <tr
                               key={r.ward_code}
@@ -714,6 +956,11 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                             >
                               <td className="py-1.5 px-2 font-medium text-teal-950">
                                 <div>{r.ward_name}</div>
+                                {competitionLevel === 'direct' && competitorView === 'whitespaces' && !isInsufficient && effectiveRpc != null && (
+                                  <div className="text-[10px] font-normal text-teal-800">
+                                    ~{effectiveRpc.toLocaleString('vi-VN')} dân / đối thủ
+                                  </div>
+                                )}
                                 <div className="mt-1 h-1 w-full max-w-[110px] rounded-full bg-slate-100 overflow-hidden">
                                   <div
                                     className="h-full rounded-full bg-rose-500/80"
@@ -728,14 +975,16 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                               <td className="py-1.5 px-2 text-right">
                                 <span
                                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                                    r.competition_level === 'Cao'
-                                      ? 'bg-rose-100 text-rose-800'
-                                      : r.competition_level === 'Trung bình'
-                                        ? 'bg-amber-100 text-amber-800'
-                                        : 'bg-emerald-100 text-emerald-800'
+                                    isInsufficient || unrecorded
+                                      ? 'bg-slate-100 text-slate-600'
+                                      : r.competition_level === 'Cao'
+                                        ? 'bg-rose-100 text-rose-800'
+                                        : r.competition_level === 'Trung bình'
+                                          ? 'bg-amber-100 text-amber-800'
+                                          : 'bg-emerald-100 text-emerald-800'
                                   }`}
                                 >
-                                  {r.competition_level}
+                                  {isInsufficient ? 'Thiếu dữ liệu' : unrecorded ? 'Chưa ghi nhận' : r.competition_level}
                                 </span>
                               </td>
                             </tr>
@@ -745,6 +994,9 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     </table>
                   </div>
                 </div>
+                <p className="text-[10px] leading-relaxed text-slate-500 px-0.5">
+                  OSM, Overture Maps và Tripmap · Nhãn trên nền bản đồ có thể khác.
+                </p>
               </>
             )}
           </div>
@@ -753,23 +1005,73 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {/* ================= MODE 4: RADIUS & SITE COMPARISON ================= */}
         {analysisMode === 'radius' && (
           <div className="space-y-3.5">
-            <div className="area-filters">
-              <label>
-                <Store size={15} />
+            <div className="space-y-2">
+              <label className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700">
+                <Store size={15} className="shrink-0 text-teal-700" />
                 <select
                   aria-label="Loại hình kinh doanh"
                   value={businessType}
                   onChange={(e) => onChangeBusinessType(e.target.value)}
+                  className="min-w-0 flex-1 bg-transparent font-medium text-teal-950 focus:outline-none"
                 >
-                  {BUSINESS_TYPES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                  <BusinessTypeOptions />
                 </select>
               </label>
-              <label>
-                <span className="shrink-0">Bán kính</span>
-                <select aria-label="Bán kính" value={radiusM} onChange={(e) => onChangeRadiusM(Number(e.target.value))}>
-                  {RADIUS_PRESETS.map((r) => <option value={r} key={r}>{r >= 1000 ? r / 1000 + ' km' : r + ' m'}</option>)}
-                </select>
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Chế độ vùng khảo sát"
+                  className="inline-flex min-w-[204px] flex-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+                >
+                  {TRAVEL_MODE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      aria-pressed={travelMode === opt.key}
+                      onClick={() => onChangeTravelMode?.(opt.key)}
+                      className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                        travelMode === opt.key
+                          ? 'bg-white text-teal-800 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {travelMode === 'radius' ? (
+                  <select
+                    aria-label="Bán kính"
+                    value={radiusM}
+                    onChange={(e) => onChangeRadiusM(Number(e.target.value))}
+                    className="h-9 shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-teal-950 focus:outline-none focus:border-teal-600"
+                  >
+                    {RADIUS_PRESETS.map((r) => <option value={r} key={r}>{r >= 1000 ? r / 1000 + ' km' : r + ' m'}</option>)}
+                  </select>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label="Thời gian di chuyển"
+                    className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+                  >
+                    {TRAVEL_MINUTE_PRESETS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={travelMinutes === m}
+                        onClick={() => onChangeTravelMinutes?.(m)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors tabular-nums ${
+                          travelMinutes === m
+                            ? 'bg-teal-800 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {m}p
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             {siteComparisonMode && (
@@ -777,6 +1079,12 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 sites={comparisonSites}
                 data={comparisonData}
                 radiusM={radiusM}
+                travelMode={travelMode}
+                travelMinutes={travelMinutes}
+                overlapData={overlapData}
+                overlapLoading={overlapLoading}
+                overlapError={overlapError}
+                onRetryOverlap={onRetryOverlap}
                 businessLabel={BUSINESS_TYPES.find((item) => item.key === businessType)?.label || businessType}
                 duplicateNotice={comparisonNotice}
                 onRemoveSite={onRemoveComparisonSite}
@@ -788,7 +1096,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
             {!siteComparisonMode && radiusLoading && (
               <div className="p-4 text-xs text-center text-slate-500 bg-white rounded-xl border border-slate-200">
-                Đang tính dữ liệu trong bán kính {radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`}...
+                Đang tính dữ liệu trong {catchmentLabel.toLowerCase()}...
               </div>
             )}
 
@@ -797,7 +1105,9 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="panel-art">
                   <img src="/hue/town.jpg" alt="" />
                   <div className="hero-content">
-                    <span className="hero-kicker">Khảo sát bán kính</span>
+                    <span className="hero-kicker">
+                      {travelMode === 'radius' ? 'Khảo sát bán kính' : `Khảo sát ${catchmentLabel.toLowerCase()}`}
+                    </span>
                     <h1>Chọn điểm trên bản đồ</h1>
                   </div>
                 </div>
@@ -809,7 +1119,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
             {!siteComparisonMode && !radiusLoading && radiusResult && (
               <div className="space-y-3">
-                {/* Compact visual ward header card with photo + Add to comparison CTA */}
+                {/* Compact visual ward header card with photo + Street View + Add to comparison CTA */}
                 <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5">
                   <img
                     src={photoFor(radiusResult.center_ward_name || 'Huế')}
@@ -822,11 +1132,21 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
-                        Bán kính {radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`}
+                        {catchmentLabel}
                       </span>
                       <span className="text-[10.5px] text-slate-500 tabular-nums">
                         {Number(radiusResult.area_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km²
                       </span>
+                      {onOpenSurveyStreetView && (
+                        <button
+                          type="button"
+                          onClick={onOpenSurveyStreetView}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-200 px-2 py-0.5 text-[10px] font-semibold text-teal-900 transition-colors"
+                        >
+                          <Camera className="h-2.5 w-2.5" />
+                          Street View
+                        </button>
+                      )}
                     </div>
                   </div>
                   {onAddCurrentRadiusToComparison && (
@@ -842,6 +1162,56 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   )}
                 </div>
 
+                {radiusResult.isochrone_fallback && radiusResult.distance_note && (
+                  <div
+                    role="alert"
+                    data-testid="isochrone-fallback-banner"
+                    className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-950 flex items-start gap-2"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{radiusResult.distance_note}</span>
+                  </div>
+                )}
+
+                {(radiusResult.road_context || (radiusResult.location_dna?.length ?? 0) > 0) && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-teal-950">Chân dung vị trí</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {radiusResult.road_context && formatRoadContextChip(radiusResult.road_context) && (
+                        <span className="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-800">
+                          {formatRoadContextChip(radiusResult.road_context)}
+                        </span>
+                      )}
+                      {radiusResult.road_context?.oneway && (
+                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10.5px] font-semibold text-amber-900">
+                          1 chiều
+                        </span>
+                      )}
+                      {radiusResult.location_dna
+                        ?.filter((tag) => {
+                          if (radiusResult.road_context?.oneway && tag === 'Đường 1 chiều') return false;
+                          const roadClassVi = radiusResult.road_context?.road_class_vi?.trim().toLowerCase();
+                          if (roadClassVi) {
+                            const normalizedTag = tag.trim().toLowerCase();
+                            if (normalizedTag === `gần ${roadClassVi}`) return false;
+                            const roadClass = radiusResult.road_context?.road_class;
+                            const explicitLabel = roadClass ? ROAD_CLASS_DNA_LABELS[roadClass]?.toLowerCase() : undefined;
+                            if (explicitLabel && normalizedTag === explicitLabel) return false;
+                          }
+                          return true;
+                        })
+                        .map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10.5px] font-medium text-teal-900"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Uniform 2x2 Icon KPI Grid */}
                 <div className="grid grid-cols-2 gap-2 tabular-nums">
                   <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
@@ -849,35 +1219,111 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                       <Users className="w-3 h-3 text-teal-700" /> Dân số ước tính
                     </div>
                     <div className="text-base font-bold text-teal-950 mt-0.5">
-                      ~{Number(radiusResult.estimated_population).toLocaleString('vi-VN')}
+                      {formatEstimatedPopulation(Number(radiusResult.estimated_population))}
+                    </div>
+                    <div className="text-[10px] text-slate-500" title={radiusResult.population_estimation_method}>
+                      {populationMethodLabel(radiusResult.population_estimation_method)}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/90">
+                  <button
+                    type="button"
+                    aria-pressed={radiusPlaceGroup === 'competitors'}
+                    disabled={radiusResult.competitor_count === 0 && (!hasIndirect || (radiusResult.competition_counts?.indirect ?? 0) === 0) && (radiusResult.competition_counts?.unknown ?? 0) === 0 && radiusPlaceGroup !== 'competitors'}
+                    onClick={() => onToggleRadiusPlaceGroup?.('competitors')}
+                    className={`p-2.5 rounded-xl text-left transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${radiusPlaceGroup === 'competitors' ? 'bg-rose-100 border-2 border-rose-500 shadow-sm' : 'bg-rose-50/70 border border-rose-200/90'}`}
+                  >
                     <div className="text-[10.5px] text-rose-700 flex items-center gap-1">
-                      <Store className="w-3 h-3 text-rose-600" /> Đối thủ trong vùng
+                      <span className="h-2 w-2 rounded-full bg-[#e11d48]" />
+                      <Store className="w-3 h-3 text-rose-600" /> Đối thủ trong vùng <span className="font-semibold">· Trực tiếp</span>
                     </div>
-                    <div className="text-base font-bold text-rose-900 mt-0.5">{radiusResult.competitor_count}</div>
+                    <div className="text-sm font-bold text-rose-900 mt-0.5">
+                      {radiusResult.competitor_count || 'Chưa ghi nhận'}
+                    </div>
+                    {radiusResult.competitor_count > 0 && radiusResult.poi_count >= 5 && radiusResult.residents_per_competitor != null && (
+                      <div className="text-[10px] font-semibold text-rose-800">
+                        ~{radiusResult.residents_per_competitor.toLocaleString('vi-VN')} dân / đối thủ
+                      </div>
+                    )}
                     <div className="text-[10px] text-rose-700/80">
-                      POI: {radiusResult.poi_count} · DN: {radiusResult.company_count}
+                      POI: {radiusResult.poi_count} · Doanh nghiệp: {radiusResult.company_count}
                     </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={radiusPlaceGroup === 'accommodation'}
+                    disabled={(radiusResult.tourism_context?.nearby_accommodations ?? 0) === 0 && radiusPlaceGroup !== 'accommodation'}
+                    onClick={() => onToggleRadiusPlaceGroup?.('accommodation')}
+                    className={`p-2.5 rounded-xl text-left transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${radiusPlaceGroup === 'accommodation' ? 'bg-blue-50 border-2 border-blue-500 shadow-sm' : 'bg-white border border-slate-200/90'}`}
+                  >
                     <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
-                      <Landmark className="w-3 h-3 text-teal-700" /> Lưu trú gần đó
+                      <span className="h-2 w-2 rounded-full bg-[#2563eb]" />
+                      <Landmark className="w-3 h-3 text-blue-600" /> Lưu trú gần đó
                     </div>
-                    <div className="text-base font-bold text-teal-950 mt-0.5">
-                      {radiusResult.tourism_context?.nearby_accommodations ?? 0}
+                    <div className="text-base font-bold text-blue-900 mt-0.5">
+                      {radiusPlaceGroup === 'accommodation'
+                        ? radiusPlacesLoading ? 'Đang tải…' : radiusPlacesError ? 'Lỗi tải' : radiusPlacesData?.features.length ?? radiusResult.tourism_context?.nearby_accommodations ?? '—'
+                        : radiusResult.tourism_context?.nearby_accommodations ?? '—'}
                     </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={radiusPlaceGroup === 'food_beverage'}
+                    disabled={(radiusResult.tourism_context?.nearby_fb_count ?? 0) === 0 && radiusPlaceGroup !== 'food_beverage'}
+                    onClick={() => onToggleRadiusPlaceGroup?.('food_beverage')}
+                    className={`p-2.5 rounded-xl text-left transition-colors hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${radiusPlaceGroup === 'food_beverage' ? 'bg-violet-50 border-2 border-violet-500 shadow-sm' : 'bg-white border border-slate-200/90'}`}
+                  >
                     <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-amber-600" /> Ăn uống gần đó
+                      <span className="h-2 w-2 rounded-full bg-[#9333ea]" />
+                      <MapPin className="w-3 h-3 text-violet-600" /> Ăn uống gần đó
                     </div>
-                    <div className="text-base font-bold text-teal-950 mt-0.5">
-                      {radiusResult.tourism_context?.nearby_fb_count ?? 0}
+                    <div className="text-base font-bold text-violet-900 mt-0.5">
+                      {radiusPlaceGroup === 'food_beverage'
+                        ? radiusPlacesLoading ? 'Đang tải…' : radiusPlacesError ? 'Lỗi tải' : radiusPlacesData?.features.length ?? radiusResult.tourism_context?.nearby_fb_count ?? '—'
+                        : radiusResult.tourism_context?.nearby_fb_count ?? '—'}
                     </div>
-                  </div>
+                  </button>
                 </div>
+                {radiusPlaceGroup === 'competitors' && <CompetitionLevelPicker counts={radiusResult.competition_counts} value={competitionLevel} onChange={onChangeCompetitionLevel} label="Mức độ cạnh tranh trong vùng" showIndirect={hasIndirect} />}
+                {radiusPlaceGroup && radiusPlacesError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11px] text-rose-800">Không thể tải địa điểm trong vùng khảo sát: {radiusPlacesError}</p>}
+
+                {(radiusResult.competitor_count === 0 || (radiusResult.poi_count ?? 0) < 5) && (
+                  <div
+                    role="note"
+                    data-testid="basemap-poi-notice"
+                    className="rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-[10.5px] leading-relaxed text-amber-950 flex items-start gap-1.5"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      {(radiusResult.poi_count ?? 0) < 5 ? 'Dữ liệu thưa. ' : ''}
+                      Có thể còn cơ sở chưa được thống kê. Hãy kiểm tra thực địa.
+                    </span>
+                  </div>
+                )}
+
+                <p className="text-[10px] leading-relaxed text-slate-500 px-0.5">
+                  OSM, Overture Maps và Tripmap · Nhãn trên nền bản đồ có thể khác.
+                </p>
+
+                {(radiusResult.synergy_anchors?.length ?? 0) > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+                    <div className="text-[11px] font-semibold text-teal-950">Nguồn kéo khách quanh đây</div>
+                    <div className="grid grid-cols-2 gap-1.5 tabular-nums">
+                      {radiusResult.synergy_anchors?.map((anchor) => (
+                        <div
+                          key={anchor.key}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2 py-1.5"
+                        >
+                          <span className="text-[10.5px] text-slate-600 truncate" title={anchor.label}>
+                            {anchor.label}
+                          </span>
+                          <span className="text-xs font-bold text-teal-950 shrink-0">
+                            {anchor.count.toLocaleString('vi-VN')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Nearest 3 Hue landmarks chips */}
                 {radiusResult.tourism_context?.nearest_landmarks?.length > 0 && (
@@ -997,19 +1443,24 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 {radiusResult.competitors?.length > 0 && (
                   <details className="rounded-xl border border-slate-200 bg-white overflow-hidden">
                     <summary className="disclosure-summary px-3 py-2 text-xs font-semibold text-teal-950">
-                      Đối thủ gần nhất ({Math.min(radiusResult.competitors.length, 20)} / {radiusResult.competitor_count})
+                      Đối thủ trực tiếp gần nhất ({Math.min(radiusResult.competitors.length, 20)} / {radiusResult.competitor_count})
                     </summary>
                     <div className="max-h-44 overflow-y-auto gis-scroll divide-y divide-slate-100 border-t border-slate-100">
                       {radiusResult.competitors.slice(0, 20).map((c) => (
-                        <div key={c.id} className="px-3 py-1.5 text-[11px] flex items-center justify-between gap-2">
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => onSelectCompetitorPlace?.(c)}
+                          className="w-full text-left px-3 py-1.5 text-[11px] flex items-center justify-between gap-2 hover:bg-teal-50/50 transition-colors cursor-pointer"
+                        >
                           <div className="min-w-0">
                             <div className="font-medium text-slate-800 truncate">{c.name}</div>
-                            <div className="text-[10px] text-slate-500 truncate">{c.ward_name}</div>
+                            <div className="text-[10px] text-slate-500 truncate">{c.address || c.ward_name}</div>
                           </div>
                           <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded shrink-0 tabular-nums">
                             {Math.round(c.distance_m)} m
                           </span>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </details>
@@ -1061,7 +1512,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                     value={businessType}
                     onChange={(e) => onChangeBusinessType(e.target.value)}
                   >
-                    {BUSINESS_TYPES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                    <BusinessTypeOptions />
                   </select>
                 </label>
                 <button

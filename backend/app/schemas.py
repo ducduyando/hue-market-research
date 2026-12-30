@@ -8,7 +8,7 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class HealthResponse(BaseModel):
+class HealthResponse(StrictModel):
     status: str
     storage_engine: str
     province: str
@@ -113,7 +113,7 @@ class GeoJSONFeatureModel(StrictModel):
     geometry: Optional[GeoJSONGeometry] = None
 
 
-class GeoJSONResponse(BaseModel):
+class GeoJSONResponse(StrictModel):
     type: Literal["FeatureCollection"] = "FeatureCollection"
     features: list[GeoJSONFeatureModel]
     meta: Optional[GeoJSONMeta] = None
@@ -304,6 +304,8 @@ class WardStatisticsResponse(StrictModel):
 
 
 class SearchResultItemModel(StrictModel):
+    source: Optional[str] = None
+    source_ref: Optional[str] = None
     type: str
     id: str
     name: str
@@ -383,6 +385,15 @@ class CompetitorWardItem(StrictModel):
     competitors_per_km2: float
     competitors_per_1k_pop: float
     competition_level: str
+    residents_per_competitor: Optional[int] = None
+    poi_count: int = 0
+    poi_data_sufficient: bool = False
+
+
+class CompetitionCounts(StrictModel):
+    direct: int
+    indirect: int
+    unknown: int
 
 
 class CompetitorsResponse(StrictModel):
@@ -391,6 +402,7 @@ class CompetitorsResponse(StrictModel):
     available_presets: list[CompetitorPresetOption]
     total_competitors: int
     filtered_competitors: int
+    competition_counts: CompetitionCounts
     wards_with_competitors: int
     by_ward: list[CompetitorWardItem]
     geojson: GeoJSONResponse
@@ -429,6 +441,8 @@ class IntersectingWard(StrictModel):
 
 
 class RadiusCompetitorItem(StrictModel):
+    source: Optional[str] = None
+    source_ref: Optional[str] = None
     id: str
     name: str
     type: str
@@ -440,6 +454,8 @@ class RadiusCompetitorItem(StrictModel):
 
 
 class RadiusPoiPreview(StrictModel):
+    source: Optional[str] = None
+    source_ref: Optional[str] = None
     id: str
     name: str
     category: str
@@ -452,6 +468,8 @@ class RadiusPoiPreview(StrictModel):
 
 
 class RadiusCompanyPreview(StrictModel):
+    source: Optional[str] = None
+    source_ref: Optional[str] = None
     id: str
     name: str
     industry: str
@@ -462,17 +480,34 @@ class RadiusCompanyPreview(StrictModel):
     lat: float
 
 
+class RoadContext(StrictModel):
+    nearest_road_name: str
+    road_class: str
+    road_class_vi: str
+    oneway: bool
+    distance_m: float
+
+
+class SynergyAnchor(StrictModel):
+    key: str
+    label: str
+    count: int
+
+
 class RadiusAnalysisResponse(StrictModel):
     center: PointCoord
     center_ward_code: str
     center_ward_name: str
     radius_m: float
     radius_km: float
+    travel_mode: Literal["radius", "walk", "motorbike"] = "radius"
+    travel_minutes: Optional[int] = None
     distance_type: str = Field(
         default="straight_line_geodesic",
-        description="Bán kính địa lý đường chim bay (EPSG:32648), KHÔNG phải khoảng cách di chuyển theo mạng lưới đường.",
+        description="Bán kính địa lý đường chim bay (EPSG:32648), hoặc vùng tiếp cận đẳng thời trên mạng lưới đường OSM.",
     )
     distance_note: str
+    isochrone_fallback: bool = False
     area_km2: float
     buffer_coverage_pct: float
     is_partially_outside_province: bool
@@ -486,11 +521,73 @@ class RadiusAnalysisResponse(StrictModel):
     companies_by_industry: list[IndustryCount]
     competitor_filter: Optional[str] = None
     competitor_count: int
+    competition_counts: CompetitionCounts
+    residents_per_competitor: Optional[int] = None
     competitors: list[RadiusCompetitorItem]
+    road_context: Optional[RoadContext] = None
+    synergy_anchors: list[SynergyAnchor] = []
+    location_dna: list[str] = []
     tourism_context: RadiusTourismContext
     buffer_geojson: GeoJSONResponse
     pois_in_radius: list[RadiusPoiPreview]
     companies_in_radius: list[RadiusCompanyPreview]
+
+
+class CompareOverlapSiteInput(StrictModel):
+    label: str = Field(..., min_length=1, max_length=120)
+    lat: float = Field(..., ge=15.5, le=17.2)
+    lon: float = Field(..., ge=106.5, le=108.6)
+
+    @field_validator("label")
+    @classmethod
+    def validate_label_not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Site label must not be blank")
+        return stripped
+
+
+class CompareOverlapRequest(StrictModel):
+    sites: list[CompareOverlapSiteInput] = Field(..., min_length=2, max_length=3)
+    radius_m: float = Field(1000, ge=100, le=15000)
+    travel_mode: Literal["radius", "walk", "motorbike"] = "radius"
+    travel_minutes: Optional[int] = Field(None, ge=3, le=30)
+
+    @field_validator("sites")
+    @classmethod
+    def validate_unique_site_labels(
+        cls, sites: list[CompareOverlapSiteInput]
+    ) -> list[CompareOverlapSiteInput]:
+        labels = [site.label for site in sites]
+        if len(labels) != len(set(labels)):
+            raise ValueError("Site labels must be unique")
+        return sites
+
+
+class OverlapPair(StrictModel):
+    from_label: str
+    to_label: str
+    overlap_area_km2: float
+    overlap_pct: float
+
+
+class CompareOverlapResponse(StrictModel):
+    site_count: int
+    travel_mode: Literal["radius", "walk", "motorbike"]
+    travel_minutes: Optional[int] = None
+    net_area_km2: float
+    sum_area_km2: float
+    overlap_area_km2: float
+    overlap_pct: float
+    net_estimated_population: int
+    sum_estimated_population: int
+    overlap_estimated_population: int
+    pairs: list[OverlapPair]
+    assessment: str
+    has_fallback: bool = False
+    overlap_method_note: str = (
+        "Tỷ lệ trùng chung tính bằng diện tích phủ bởi từ 2 điểm trở lên chia tổng diện tích phủ ròng (dân số trùng tính trên cùng vùng phủ ≥2 điểm); từng cặp tính trên diện tích vùng nhỏ hơn."
+    )
 
 
 class PotentialComponents(StrictModel):
@@ -517,6 +614,7 @@ class MarketPotentialRankingItem(StrictModel):
     company_count: int
     unique_company_count: int
     sector_competitors: int
+    residents_per_competitor: Optional[int] = None
     strength: str
     main_risk: str
     data_status: str
@@ -563,6 +661,8 @@ class MarketPotentialMethodology(StrictModel):
     low_poi_count_threshold: int
     low_poi_policy: str
     cross_layer_osm_overlap_count: int
+    cross_layer_spatial_overlap_count: int
+    cross_layer_overlap_count: int
     business_activity_counting: str
     assumptions: list[str]
     limitations_disclaimer: str
@@ -634,6 +734,9 @@ class DataQualityProvince(StrictModel):
 
 
 class DataQualityCrossLayer(StrictModel):
+    cross_layer_osm_overlap_count: int
+    cross_layer_spatial_overlap_count: int
+    cross_layer_overlap_count: int
     poi_company_overlap_count: int
     unique_entity_count: int
     identity_key: list[str]
@@ -655,3 +758,20 @@ class DataQualityResponse(StrictModel):
     layers: dict[str, Any]
     cross_layer_osm_entities: DataQualityCrossLayer
     poi_data_coverage: DataQualityPoiCoverage
+
+
+class PlacePhotoItem(StrictModel):
+    title: str
+    thumb_url: str
+    page_url: str
+    source_name: str
+    author: str
+    license: str
+    match_method: str
+    verification_note: str
+
+
+class PlacePhotosResponse(StrictModel):
+    place_id: str
+    has_verified_photo: bool
+    photos: list[PlacePhotoItem]

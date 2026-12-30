@@ -10,17 +10,6 @@
     "geocoded_at": "2026-12-18T05:33:59.839598+00:00",
     "inside_province": true
   },
-  "87 phạm thị liên, phường kim long, thành phố huế, việt nam": {
-    "address_query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
-    "matched_query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
-    "lon": 106.782623,
-    "lat": 10.80617,
-    "display_name": "Trường Cao đẳng Sư phạm Trung ương 2, Liên Phường, Phước Long, Thành phố Hồ Chí Minh, Việt Nam",
-    "method": "photon_osm",
-    "accuracy": "out_of_bounds",
-    "geocoded_at": "2026-12-18T05:34:01.248925+00:00",
-    "inside_province": false
-  },
   "20 lâm hoằng, phường vỹ dạ, thành phố huế, việt nam": {
     "address_query": "20 Lâm Hoằng, phường Vỹ Dạ, Thành phố Huế, Việt Nam",
     "matched_query": "20 Lâm Hoằng, phường Vỹ Dạ, Thành phố Huế, Việt Nam",
@@ -42,17 +31,6 @@
     "accuracy": "high",
     "geocoded_at": "2026-12-18T05:34:05.225911+00:00",
     "inside_province": true
-  },
-  "143 nguyễn văn linh, phường hương an, thành phố huế, việt nam": {
-    "address_query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
-    "matched_query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
-    "lon": 106.710208,
-    "lat": 10.729375,
-    "display_name": "Trạm Y tế phường Tân Phong, Nguyễn Văn Linh, Tân Hưng, Thành phố Hồ Chí Minh, Việt Nam",
-    "method": "photon_osm",
-    "accuracy": "out_of_bounds",
-    "geocoded_at": "2026-12-18T05:34:06.666298+00:00",
-    "inside_province": false
   },
   "38 lê ngô cát, phường thủy xuân, thành phố huế, việt nam": {
     "address_query": "38 Lê Ngô Cát, phường Thủy Xuân, Thành phố Huế, Việt Nam",
@@ -98,15 +76,35 @@
     "geocoded_at": "2026-12-18T05:34:12.034297+00:00",
     "inside_province": true
   },
+  "87 phạm thị liên, phường kim long, thành phố huế, việt nam": {
+    "address_query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
+    "lon": 107.556895,
+    "lat": 16.462604,
+    "display_name": "87 Phạm Thị Liên, Kim Long, UN, Vietnam",
+    "method": "wemap_geocoding_api",
+    "accuracy": "high",
+    "geocoded_at": "2026-12-30T15:38:24.986871+00:00",
+    "inside_province": true
+  },
+  "143 nguyễn văn linh, phường hương an, thành phố huế, việt nam": {
+    "address_query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
+    "lon": 108.215286,
+    "lat": 16.060265,
+    "display_name": "143-145 Nguyễn Văn Linh, Nam Duong, UN, Vietnam",
+    "method": "wemap_geocoding_api",
+    "accuracy": "out_of_bounds",
+    "geocoded_at": "2026-12-30T15:38:27.744258+00:00",
+    "inside_province": false
+  },
   "168 phò trạch đệm, phường phong dinh, thành phố huế, việt nam": {
     "address_query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
-    "matched_query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
-    "lon": 106.137758,
-    "lat": 21.154139,
-    "display_name": "Ban Chỉ huy Quân sự phường Phương Liễu, Phố Nguyễn Đình Trạch, Phương Liễu, Thành phố Bắc Ninh, Việt Nam",
+    "matched_query": "Phò Trạch Đệm, Huế",
+    "lon": 107.362308,
+    "lat": 16.584544,
+    "display_name": "Phò Trạch, Đường Phò Trạch, Phong Điền, Huế, Việt Nam",
     "method": "photon_osm",
-    "accuracy": "out_of_bounds",
-    "geocoded_at": "2026-12-18T05:34:13.736153+00:00",
-    "inside_province": false
+    "accuracy": "street_level",
+    "geocoded_at": "2026-12-30T15:38:33.139934+00:00",
+    "inside_province": true
   }
 }

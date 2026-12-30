@@ -2,11 +2,10 @@ import type { OpportunityRadarRow, PotentialComponents } from '../types/gis';
 
 export const sectors: Record<string, string> = {
   cafe: 'Cà phê',
-  hue_specialty: 'Đặc sản Huế',
   restaurant: 'Nhà hàng',
   homestay: 'Homestay',
   hotel: 'Khách sạn',
-  convenience: 'Cửa hàng tiện lợi',
+  convenience: 'Siêu thị & tiện lợi',
 };
 
 export interface RadarInput extends Omit<OpportunityRadarRow, 'components' | 'attraction_count'> {

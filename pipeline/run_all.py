@@ -8,6 +8,7 @@ PIPELINE_DIR = Path(__file__).resolve().parent
 STEPS = [
     "01_collect_boundaries.py",
     "02_collect_osm.py",
+    "02b_collect_overture.py",
     "03_clean_normalize.py",
     "04_geocode_companies.py",
     "05_spatial_join_validate.py",

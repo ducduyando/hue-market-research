@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import geopandas as gpd
+import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
 
@@ -128,11 +129,14 @@ def load_to_postgis(db_url: str) -> None:
             pois_gdf = gpd.read_file(PROCESSED_DIR / "pois.geojson")
             poi_values = [
                 (
-                    r["id"], int(r["osm_id"]), r["osm_type"], r["name"], r["category"],
+                    r["id"],
+                    int(r["osm_id"]) if pd.notna(r["osm_id"]) else None,
+                    str(r["osm_type"]).strip() if pd.notna(r["osm_type"]) and str(r["osm_type"]).strip() else None,
+                    r["name"], r["category"],
                     r["category_vi"], r["subcategory"], r["address"] or "",
                     r["phone"] or "", r["website"] or "", r["opening_hours"] or "",
                     float(r["lon"]), float(r["lat"]), r["ward_code"], r["ward_name"],
-                    r["source"], r.geometry.wkt,
+                    r["source"], r.get("source_ref") or "", r.geometry.wkt,
                 )
                 for _, r in pois_gdf.iterrows()
             ]
@@ -142,11 +146,11 @@ def load_to_postgis(db_url: str) -> None:
                 INSERT INTO pois (
                     id, osm_id, osm_type, name, category, category_vi, subcategory,
                     address, phone, website, opening_hours, lon, lat, ward_code, ward_name,
-                    source, geom
+                    source, source_ref, geom
                 ) VALUES %s
                 """,
                 poi_values,
-                template="(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, ST_SetSRID(ST_GeomFromText(%s), 4326))",
+                template="(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, ST_SetSRID(ST_GeomFromText(%s), 4326))",
                 page_size=1000,
             )
 

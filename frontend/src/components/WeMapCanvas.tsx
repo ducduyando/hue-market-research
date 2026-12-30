@@ -3,6 +3,7 @@ import wemapgl from 'wemap-gl-js';
 import 'wemap-gl-js/dist/wemap-gl.css';
 import type {
   AnalysisMode,
+  CompetitionLevel,
   CompanyProperties,
   GeoJSONFeatureCollection,
   LayerVisibility,
@@ -10,9 +11,11 @@ import type {
   PoiProperties,
   PopulationMetric,
   RecommendationPin,
+  RadiusPlaceGroup,
   SelectedMapPlace,
   TourismLandmarkProperties,
   TourismWardItem,
+  TravelMode,
   WardProperties,
 } from '../types/gis';
 import {
@@ -152,6 +155,7 @@ interface WeMapCanvasProps {
   populationMetric: PopulationMetric;
   enabledRoadClasses: string[];
   analysisMode: AnalysisMode;
+  travelMode?: TravelMode;
   provinceData: GeoJSONFeatureCollection | null;
   wardsData: GeoJSONFeatureCollection<WardProperties> | GeoJSONFeatureCollection | null;
   roadsData: GeoJSONFeatureCollection<object> | null;
@@ -165,9 +169,13 @@ interface WeMapCanvasProps {
   comparisonSites: GeoJSONFeatureCollection<object>;
   siteComparisonMode: boolean;
   radiusPickActive?: boolean;
+  radiusPlaceGroup?: RadiusPlaceGroup | null;
+  competitionLevel?: CompetitionLevel;
+  radiusPlacesData?: GeoJSONFeatureCollection<object> | null;
   hideLegend?: boolean;
   radiusCenter: { lat: number; lon: number } | null;
   selectedWardCode: string;
+  selectedPlace?: SelectedMapPlace | null;
   onSelectWard: (wardCode: string, lat?: number, lon?: number) => void;
   onSelectPlace?: (place: SelectedMapPlace) => void;
   sitePoint?: { lat: number; lon: number } | null;
@@ -210,6 +218,8 @@ const PLACE_MARKERS: Record<string, { emoji: string; color: string }> = {
   'poi-other': { emoji: '📍', color: '#64748B' },
   'poi-company': { emoji: '🏬', color: '#B45309' },
   'poi-competitor': { emoji: '🎯', color: '#E11D48' },
+  'poi-indirect': { emoji: '🏪', color: '#F97316' },
+  'poi-unknown': { emoji: '?', color: '#64748B' },
 };
 
 function registerPlaceMarkerIcons(map: WeMapInstance): void {
@@ -345,6 +355,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   populationMetric,
   enabledRoadClasses,
   analysisMode,
+  travelMode = 'radius',
   provinceData,
   wardsData,
   roadsData,
@@ -358,9 +369,13 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   comparisonSites,
   siteComparisonMode,
   radiusPickActive,
+  radiusPlaceGroup = null,
+  competitionLevel = 'direct',
+  radiusPlacesData = null,
   hideLegend = false,
   radiusCenter,
   selectedWardCode,
+  selectedPlace = null,
   onSelectWard,
   onSelectPlace,
   onPickRadiusCenter,
@@ -378,6 +393,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   const mapRef = useRef<WeMapInstance | null>(null);
   const popupRef = useRef<WeMapPopup | null>(null);
   const radiusMarkerRef = useRef<WeMapMarker | null>(null);
+  const selectedPlaceMarkerRef = useRef<WeMapMarker | null>(null);
   const styleReadyRef = useRef(false);
   const currentBasemapRef = useRef(basemapId);
   const lastSourceDataRef = useRef<Map<string, GeoJSONFeatureCollection<object>>>(new Map());
@@ -401,6 +417,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     tourismData,
     tourismLandmarksData,
     radiusBufferData,
+    radiusPlaceGroup,
+    competitionLevel,
+    radiusPlacesData,
     comparisonSites,
     siteComparisonMode,
     radiusPickActive: effectiveRadiusPickActive,
@@ -428,6 +447,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       tourismData,
       tourismLandmarksData,
       radiusBufferData,
+      radiusPlaceGroup,
+      competitionLevel,
+      radiusPlacesData,
       comparisonSites,
       siteComparisonMode,
       radiusPickActive: effectiveRadiusPickActive,
@@ -477,6 +499,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     });
     ensureSource('hue-competitors', s.competitorsData);
     ensureSource('hue-radius-buffer', s.radiusBufferData);
+    const showRadiusPlaces = s.analysisMode === 'radius' && !s.siteComparisonMode && Boolean(s.radiusPlaceGroup);
+    const showCitywidePlaces = !showRadiusPlaces;
+    ensureSource('hue-radius-places', showRadiusPlaces ? s.radiusPlacesData : null);
     ensureSource('hue-comparison-sites', s.comparisonSites);
 
     const addIfMissing = (layerDef: WeMapLayerSpec) => {
@@ -632,6 +657,20 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       },
     });
 
+    // Single-site survey places render above the survey polygon and remain visible at every zoom.
+    addIfMissing({
+      id: 'radius-places-points',
+      type: 'circle',
+      source: 'hue-radius-places',
+      paint: {
+        'circle-color': s.radiusPlaceGroup === 'competitors' ? (s.competitionLevel === 'indirect' ? '#f97316' : s.competitionLevel === 'unknown' ? '#64748b' : '#e11d48')
+          : s.radiusPlaceGroup === 'accommodation' ? '#2563eb' : '#9333ea',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 5.5, 17, 8],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#FFFFFF',
+      },
+    });
+
     // 8. POI Clusters & Points (Layer 4)
     addIfMissing({
       id: 'pois-clusters',
@@ -765,7 +804,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       maxzoom: 12.5,
       source: 'hue-competitors',
       paint: {
-        'circle-color': '#E11D48',
+        'circle-color': ['match', ['get', 'competition_level'], 'indirect', '#f97316', 'unknown', '#64748b', '#e11d48'],
         'circle-radius': 7,
         'circle-stroke-width': 2,
         'circle-stroke-color': '#FFFFFF',
@@ -778,7 +817,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       minzoom: 12.5,
       source: 'hue-competitors',
       layout: {
-        'icon-image': 'poi-competitor',
+        'icon-image': ['match', ['get', 'competition_level'],
+          'indirect', 'poi-indirect', 'unknown', 'poi-unknown', 'poi-competitor'],
         'icon-size': 0.82,
         'icon-anchor': 'bottom',
         'icon-allow-overlap': true,
@@ -870,20 +910,25 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     setVis('tourism-landmarks-points', showTourism && Boolean(s.tourismLandmarksData?.features?.length));
     setVis('tourism-landmarks-icons', showTourism && Boolean(s.tourismLandmarksData?.features?.length));
     setVis('roads-line', s.layers.roads && s.enabledRoadClasses.length > 0);
-    setVis('pois-clusters', s.layers.pois);
-    setVis('pois-cluster-count', s.layers.pois);
-    setVis('pois-unclustered', s.layers.pois);
-    setVis('pois-icons', s.layers.pois);
-    setVis('companies-clusters', s.layers.companies);
-    setVis('companies-cluster-count', s.layers.companies);
-    setVis('companies-unclustered', s.layers.companies);
-    setVis('companies-icons', s.layers.companies);
+    setVis('pois-clusters', s.layers.pois && showCitywidePlaces);
+    setVis('pois-cluster-count', s.layers.pois && showCitywidePlaces);
+    setVis('pois-unclustered', s.layers.pois && showCitywidePlaces);
+    setVis('pois-icons', s.layers.pois && showCitywidePlaces);
+    setVis('companies-clusters', s.layers.companies && showCitywidePlaces);
+    setVis('companies-cluster-count', s.layers.companies && showCitywidePlaces);
+    setVis('companies-unclustered', s.layers.companies && showCitywidePlaces);
+    setVis('companies-icons', s.layers.companies && showCitywidePlaces);
     setVis('competitors-points', s.analysisMode === 'competitors');
     setVis('competitors-icons', s.analysisMode === 'competitors');
     setVis('comparison-sites-circles', s.siteComparisonMode);
     setVis('comparison-sites-labels', s.siteComparisonMode);
     setVis('radius-buffer-fill', s.analysisMode === 'radius' && Boolean(s.radiusBufferData?.features?.length));
     setVis('radius-buffer-outline', s.analysisMode === 'radius' && Boolean(s.radiusBufferData?.features?.length));
+    setVis('radius-places-points', showRadiusPlaces && Boolean(s.radiusPlacesData?.features?.length));
+    if (map.getLayer('radius-places-points')) {
+      map.setPaintProperty('radius-places-points', 'circle-color', s.radiusPlaceGroup === 'competitors' ? (s.competitionLevel === 'indirect' ? '#f97316' : s.competitionLevel === 'unknown' ? '#64748b' : '#e11d48')
+        : s.radiusPlaceGroup === 'accommodation' ? '#2563eb' : '#9333ea');
+    }
 
     if (map.getLayer('wards-fill')) {
       map.setPaintProperty('wards-fill', 'fill-opacity', s.layerOpacity.wards);
@@ -969,12 +1014,6 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     map.on('click', (e: WeMapMouseEvent) => {
       const s = latestRef.current;
 
-      // Radius survey / comparison mode: clicking anywhere picks center
-      if (s.radiusPickActive) {
-        s.onPickRadiusCenter(e.lngLat.lat, e.lngLat.lng);
-        return;
-      }
-
       const showPopup = (lngLat: WeMapLngLat, html: string) => {
         if (popupRef.current) popupRef.current.remove();
         popupRef.current = new wemapRuntime.Popup({ closeButton: true, maxWidth: '310px' })
@@ -983,19 +1022,38 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
           .addTo(map);
       };
 
-      const selectPlace = (kind: SelectedMapPlace['kind'], p: Record<string, unknown>, fallbackCategory?: string) => {
+      const selectPlace = (
+        kind: SelectedMapPlace['kind'],
+        p: Record<string, unknown>,
+        fallbackCategory?: string,
+        geometryCoords?: unknown,
+      ) => {
         if (popupRef.current) {
           popupRef.current.remove();
           popupRef.current = null;
         }
+        const rawCoords = Array.isArray(geometryCoords) ? geometryCoords : null;
+        const geomLon = rawCoords && rawCoords.length >= 2 ? Number(rawCoords[0]) : NaN;
+        const geomLat = rawCoords && rawCoords.length >= 2 ? Number(rawCoords[1]) : NaN;
         const parsedLat = Number(p.lat);
         const parsedLon = Number(p.lon);
+        const resolvedLat = Number.isFinite(geomLat)
+          ? geomLat
+          : Number.isFinite(parsedLat)
+            ? parsedLat
+            : e.lngLat.lat;
+        const resolvedLon = Number.isFinite(geomLon)
+          ? geomLon
+          : Number.isFinite(parsedLon)
+            ? parsedLon
+            : e.lngLat.lng;
         s.onSelectPlace?.({
           id: String(p.id || p.osm_id || `${kind}-${p.name || 'place'}`),
           kind,
           name: String(p.name || 'Địa điểm chưa có tên'),
           category: p.category ? String(p.category) : undefined,
-          categoryLabel: String(p.category_vi || fallbackCategory || p.type || ''),
+          categoryLabel: String(p.category_vi || p.category || p.type || fallbackCategory || ''),
+          competitionLevel: p.competition_level === 'direct' || p.competition_level === 'indirect' || p.competition_level === 'unknown' ? p.competition_level : undefined,
           subcategory: p.subcategory ? String(p.subcategory) : undefined,
           industry: p.industry ? String(p.industry) : undefined,
           address: p.address ? String(p.address) : undefined,
@@ -1006,18 +1064,32 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
           status: p.status ? String(p.status) : undefined,
           taxCode: p.tax_code ? String(p.tax_code) : undefined,
           source: p.source ? String(p.source) : undefined,
-          lat: Number.isFinite(parsedLat) ? parsedLat : e.lngLat.lat,
-          lon: Number.isFinite(parsedLon) ? parsedLon : e.lngLat.lng,
+          sourceRef: p.source_ref ? String(p.source_ref) : undefined,
+          lat: resolvedLat,
+          lon: resolvedLon,
           note: p.note ? String(p.note) : undefined,
         });
       };
+
+      // In an active single-site survey, matching visible radius points take priority over
+      // center picking. Other clicks preserve the usual radius-pick behavior.
+      if (s.radiusPickActive) {
+        const radiusPointLayer = map.getLayer('radius-places-points') ? ['radius-places-points'] : [];
+        const radiusHits = radiusPointLayer.length ? map.queryRenderedFeatures(e.point, { layers: radiusPointLayer }) : [];
+        if (radiusHits.length && s.radiusPlaceGroup) {
+          selectPlace(s.radiusPlaceGroup === 'competitors' ? 'competitor' : 'poi', radiusHits[0].properties, s.radiusPlaceGroup, radiusHits[0].geometry.coordinates);
+          return;
+        }
+        s.onPickRadiusCenter(e.lngLat.lat, e.lngLat.lng);
+        return;
+      }
 
       // 1. Check Competitor points
       if ((map.getLayer('competitors-points') || map.getLayer('competitors-icons')) && s.analysisMode === 'competitors') {
         const compLayers = ['competitors-icons', 'competitors-points'].filter((id) => map.getLayer(id));
         const compHits = map.queryRenderedFeatures(e.point, { layers: compLayers });
         if (compHits.length > 0) {
-          selectPlace('competitor', compHits[0].properties, 'Đối thủ cạnh tranh');
+          selectPlace('competitor', compHits[0].properties, 'Đối thủ cạnh tranh', compHits[0].geometry.coordinates);
           return;
         }
       }
@@ -1027,7 +1099,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         const landmarkLayers = ['tourism-landmarks-icons', 'tourism-landmarks-points'].filter((id) => map.getLayer(id));
         const lmHits = map.queryRenderedFeatures(e.point, { layers: landmarkLayers });
         if (lmHits.length > 0) {
-          selectPlace('tourism', lmHits[0].properties, 'Điểm du lịch');
+          selectPlace('tourism', lmHits[0].properties, 'Điểm du lịch', lmHits[0].geometry.coordinates);
           return;
         }
       }
@@ -1058,7 +1130,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         const poiLayers = ['pois-icons', 'pois-unclustered'].filter((id) => map.getLayer(id));
         const pHits = map.queryRenderedFeatures(e.point, { layers: poiLayers });
         if (pHits.length > 0) {
-          selectPlace('poi', pHits[0].properties);
+          selectPlace('poi', pHits[0].properties, undefined, pHits[0].geometry.coordinates);
           return;
         }
       }
@@ -1068,7 +1140,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         const companyLayers = ['companies-icons', 'companies-unclustered'].filter((id) => map.getLayer(id));
         const bHits = map.queryRenderedFeatures(e.point, { layers: companyLayers });
         if (bHits.length > 0) {
-          selectPlace('company', bHits[0].properties);
+          selectPlace('company', bHits[0].properties, undefined, bHits[0].geometry.coordinates);
           return;
         }
       }
@@ -1119,7 +1191,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     // Cursor hover feedback
     map.on('mousemove', (e: WeMapMouseEvent) => {
       if (latestRef.current.radiusPickActive) {
-        map.getCanvas().style.cursor = 'crosshair';
+        const radiusPointLayer = map.getLayer('radius-places-points') ? ['radius-places-points'] : [];
+        const radiusHits = radiusPointLayer.length ? map.queryRenderedFeatures(e.point, { layers: radiusPointLayer }) : [];
+        map.getCanvas().style.cursor = radiusHits.length ? 'pointer' : 'crosshair';
         return;
       }
       const interactiveLayers = [
@@ -1156,6 +1230,10 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       resizeObserver?.disconnect();
       if (popupRef.current) popupRef.current.remove();
       if (radiusMarkerRef.current) radiusMarkerRef.current.remove();
+      if (selectedPlaceMarkerRef.current) {
+        selectedPlaceMarkerRef.current.remove();
+        selectedPlaceMarkerRef.current = null;
+      }
       lastSourceDataRef.current.clear();
       map.remove();
       mapRef.current = null;
@@ -1268,6 +1346,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     tourismData,
     tourismLandmarksData,
     radiusBufferData,
+    radiusPlaceGroup,
+    competitionLevel,
+    radiusPlacesData,
     comparisonSites,
     siteComparisonMode,
     selectedWardCode,
@@ -1289,6 +1370,32 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         .addTo(map);
     }
   }, [analysisMode, radiusCenter, sitePoint]);
+
+  // Highlight marker for selected non-survey place (e.g. from search or competitor list)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (selectedPlaceMarkerRef.current) {
+      selectedPlaceMarkerRef.current.remove();
+      selectedPlaceMarkerRef.current = null;
+    }
+    if (
+      selectedPlace
+      && !selectedPlace.id.startsWith('survey-')
+      && Number.isFinite(selectedPlace.lat)
+      && Number.isFinite(selectedPlace.lon)
+    ) {
+      selectedPlaceMarkerRef.current = new wemapRuntime.Marker({ color: '#0F766E' })
+        .setLngLat([selectedPlace.lon, selectedPlace.lat])
+        .addTo(map);
+    }
+    return () => {
+      if (selectedPlaceMarkerRef.current) {
+        selectedPlaceMarkerRef.current.remove();
+        selectedPlaceMarkerRef.current = null;
+      }
+    };
+  }, [selectedPlace]);
 
   // Auto-fit bounds to Hue City 2025 boundary on first province load or resetExtentSignal
   const fitHueBounds = useCallback(() => {
@@ -1340,7 +1447,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
           <span className="truncate">
             {siteComparisonMode
               ? `So sánh: bấm bản đồ để thêm điểm (${comparisonSites.features.length}/3)`
-              : 'Bấm lên bản đồ để khảo sát vị trí'}
+              : radiusPlaceGroup && radiusPlacesData?.features.length
+                ? 'Bấm chấm màu để xem địa điểm'
+                : 'Bấm lên bản đồ để khảo sát vị trí'}
           </span>
         </div>
       )}
@@ -1352,10 +1461,13 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
             layers={layers}
             populationMetric={populationMetric}
             analysisMode={analysisMode}
+            travelMode={travelMode}
             radar={Boolean(potentialData?.features[0]?.properties.radar)}
             hasPotentialData={Boolean(potentialData?.features?.length)}
             hasTourismData={Boolean(tourismData?.features?.length)}
             enabledRoadClasses={enabledRoadClasses}
+            radiusPlaceGroup={analysisMode === 'radius' && !siteComparisonMode ? radiusPlaceGroup : null}
+            competitionLevel={competitionLevel}
           />
         </div>
       )}

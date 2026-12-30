@@ -2,22 +2,16 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import pandas as pd
 from shapely.geometry import Point
 
+from app.services.business_segments import classify_segment, main_segments
 from app.services.spatial_store import SpatialStore, TO_UTM48N_TRANSFORMER, normalize_search
 
 # Known OSM noise names inside tourism_leisure so analytics stay clean
 NOISY_TOURISM_NAMES = {"my family", "romanhotel"}
-
-# Generated fallback names produced by pipeline/03_clean_normalize.py when OSM name is missing
-GENERATED_FB_FALLBACK_RE = re.compile(
-    r"^(?:nha hang,\s*quan an,\s*ca phe|dich vu\s*&\s*ban le khac)\s*\([a-z_]+\)$",
-    re.IGNORECASE,
-)
 
 # Simple in-memory cache of static ward tourism aggregates keyed by store dataframe identity
 _TOURISM_STATIC_CACHE: dict[tuple[int, int, int], dict[str, Any]] = {}
@@ -158,47 +152,14 @@ HUE_KEY_LANDMARKS: list[dict[str, Any]] = [
     },
 ]
 
-FB_SPECIALTY_PATTERN = re.compile(
-    r"(?:bun bo|com hen|banh beo|banh khoai|banh ep|banh loc|banh nam|nem lui|"
-    r"che |com cung dinh|am thuc hue|mon hue|dac san|hue food|com nieu|bun thit nuong)",
-    re.IGNORECASE,
-)
-FB_NIGHT_PATTERN = re.compile(r"(?:bar|pub|club|beer|bia|lounge|cocktail|brewery)", re.IGNORECASE)
-FB_CAFE_PATTERN = re.compile(r"(?:cafe|ca phe|coffee|tra sua|tea|tiem tra|highlands|phuc long|trung nguyen)", re.IGNORECASE)
-
-def _is_generated_fallback_name(norm_name: str) -> bool:
-    return bool(GENERATED_FB_FALLBACK_RE.match(norm_name.strip()))
-
-
 def classify_fb_segment(name: str, subcategory: str) -> tuple[str, str]:
-    sub = str(subcategory or "").strip().lower()
-    norm = normalize_search(name)
-    use_name = bool(norm) and not _is_generated_fallback_name(norm)
-
-    # 1. Prioritize explicit OSM subcategories first so unnamed fallback strings never misclassify restaurants as cafes
-    if sub in {"bar", "pub"}:
-        return "night_bar", "Quán đêm, Bar & Pub"
-    if sub in {"cafe", "ice_cream"}:
-        return "cafe_tea", "Quán cà phê & Trà"
-    if sub == "fast_food":
-        if use_name and FB_SPECIALTY_PATTERN.search(norm):
-            return "hue_specialty", "Đặc sản Huế (Bún bò, Cơm hến, Bánh, Chè)"
-        return "fast_food", "Đồ ăn nhanh & Tiện lợi"
-    if sub in {"restaurant", "food_court"}:
-        if use_name and FB_NIGHT_PATTERN.search(norm):
-            return "night_bar", "Quán đêm, Bar & Pub"
-        if use_name and FB_SPECIALTY_PATTERN.search(norm):
-            return "hue_specialty", "Đặc sản Huế (Bún bò, Cơm hến, Bánh, Chè)"
-        return "restaurant_general", "Nhà hàng & Quán ăn"
-
-    # 2. Fallback keyword matching only for generic/unknown subcategories with real names
-    if use_name and FB_NIGHT_PATTERN.search(norm):
-        return "night_bar", "Quán đêm, Bar & Pub"
-    if use_name and FB_CAFE_PATTERN.search(norm):
-        return "cafe_tea", "Quán cà phê & Trà"
-    if use_name and FB_SPECIALTY_PATTERN.search(norm):
-        return "hue_specialty", "Đặc sản Huế (Bún bò, Cơm hến, Bánh, Chè)"
-    return "restaurant_general", "Nhà hàng & Quán ăn"
+    segment = classify_segment("food_beverage", subcategory, name)
+    return {
+        "night_bar": ("night_bar", "Bar & pub"),
+        "cafe": ("cafe_tea", "Cà phê & trà sữa"),
+        "dessert": ("dessert", "Kem"),
+        "restaurant": ("restaurant_general", "Nhà hàng & quán ăn"),
+    }.get(segment, ("unknown", "Chưa rõ"))
 
 
 def _clean_tourism_pois(pois_df: pd.DataFrame) -> pd.DataFrame:
@@ -206,7 +167,13 @@ def _clean_tourism_pois(pois_df: pd.DataFrame) -> pd.DataFrame:
         return pois_df.copy()
     names_norm = pois_df["name"].fillna("").map(normalize_search)
     is_noise = (pois_df["category"] == "tourism_leisure") & names_norm.isin(NOISY_TOURISM_NAMES)
-    return pois_df.loc[~is_noise].copy()
+    clean = pois_df.loc[~is_noise].copy()
+    # Reconcile source tags for the same POIs used by competition and survey.
+    segments = main_segments(clean)
+    clean.loc[segments.isin({"hotel", "homestay", "other_lodging"}), "category"] = "accommodation"
+    clean.loc[segments.isin({"cafe", "restaurant", "dessert", "night_bar"}), "category"] = "food_beverage"
+    clean.loc[segments.eq("unrelated") & clean["category"].isin({"food_beverage", "accommodation"}), "category"] = "other"
+    return clean
 
 
 def _get_static_tourism_aggregates(store: SpatialStore) -> dict[str, Any]:

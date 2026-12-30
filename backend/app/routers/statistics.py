@@ -65,4 +65,15 @@ def get_filter_options():
 @router.get("/data-quality", response_model=DataQualityResponse)
 def data_quality():
     """Return the ETL Data Sources & Quality Audit Report."""
-    return store.quality_report
+    report = dict(store.quality_report)
+    cross_layer = dict(report.get("cross_layer_osm_entities", {}))
+    from app.services.analytics import _resolved_companies
+
+    _, overlap_counts = _resolved_companies(store)
+    cross_layer.update(overlap_counts)
+    cross_layer["poi_company_overlap_count"] = overlap_counts["cross_layer_overlap_count"]
+    cross_layer["unique_entity_count"] = (
+        len(store.pois_gdf) + len(store.companies_gdf) - overlap_counts["cross_layer_overlap_count"]
+    )
+    report["cross_layer_osm_entities"] = cross_layer
+    return report

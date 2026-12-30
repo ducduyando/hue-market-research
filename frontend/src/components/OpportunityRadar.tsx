@@ -10,7 +10,7 @@ import {
   type Opportunity,
   type RadarInput,
 } from '../utils/radar';
-import { photoFor, ScoreRing } from './AreaCard';
+import { competitorLabel, photoFor, ScoreRing } from './AreaCard';
 
 const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const COMPONENT_LABELS: Array<{ key: keyof PotentialComponents; label: string }> = [
@@ -122,7 +122,7 @@ export function OpportunityRadar({ radar, exactPoint, selected, select, survey, 
           <div className="radar-stats">
             <div><b>{fmt(detail.score)}/100</b>Điểm GIS</div>
             <div><b>{fmt(detail.population)}</b>Dân số</div>
-            <div><b>{detail.sector_competitors}</b>Đối thủ</div>
+            <div><b>{detail.sector_competitors}</b>Đối thủ ghi nhận</div>
           </div>
 
           {detail.components && (
@@ -167,7 +167,7 @@ export function OpportunityRadar({ radar, exactPoint, selected, select, survey, 
           {twin && (
             <details className="radar-notes">
               <summary className="disclosure-summary">So với {short(twin.ward_name)}</summary>
-              <p>{twin.sector_competitors} đối thủ trên {fmt(twin.population)} dân. Khu vực tương đồng gần nhất theo dân số, mật độ, đường và lưu trú.</p>
+              <p>{competitorLabel(twin.sector_competitors)} trên {fmt(twin.population)} dân. Khu vực tương đồng gần nhất theo dân số, mật độ, đường và lưu trú.</p>
             </details>
           )}
         </>
@@ -179,7 +179,7 @@ export function OpportunityRadar({ radar, exactPoint, selected, select, survey, 
             <div className="panel-art">
               <img src="/hue/bridge.jpg" alt="" />
               <div className="hero-content">
-                <span className="hero-kicker">Phân tích không gian · 2025</span>
+                <span className="hero-kicker">Phân tích không gian</span>
                 <h1>Cơ hội tại Huế</h1>
                 <div className="hero-pills">
                   <span className="hero-pill">40 xã/phường</span>
@@ -235,7 +235,7 @@ export function OpportunityRadar({ radar, exactPoint, selected, select, survey, 
                     </>
                   )}
                   <Store size={12} className="text-slate-500" />
-                  <span>{r.sector_competitors} đối thủ</span>
+                  <span>{competitorLabel(r.sector_competitors)}</span>
                 </span>
               </span>
               <ScoreRing score={r.score} size={46} />
@@ -256,6 +256,7 @@ export function OpportunityRadar({ radar, exactPoint, selected, select, survey, 
           <BookOpen size={14} className="text-teal-700" /> Nguồn và cách đọc
         </summary>
         <p>Điểm GIS tổng hợp mật độ dân, địa điểm, cạnh tranh, đường và doanh nghiệp theo trọng số từng ngành. Radar ưu tiên đa dạng ngành và khu vực có ít nhất 5 địa điểm.</p>
+        <p>Địa điểm từ OSM, Overture Maps và Tripmap. Có thể còn cơ sở chưa ghi nhận.</p>
         <p>Chưa có số bán, chi phí hay lợi nhuận đã xác minh. Ảnh thực tế TP. Huế từ Wikimedia Commons (CC BY / CC BY-SA / Public Domain).</p>
       </details>
     </section>

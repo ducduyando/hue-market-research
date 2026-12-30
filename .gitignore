@@ -22,6 +22,8 @@ frontend/.env.*
 # Large raw upstream PBF archive (>100 MB GitHub file limit; re-downloaded by pipeline/02_collect_osm.py)
 data/raw/osm/*.pbf
 data/raw/osm/*.part*
+# Overture snapshot is reproducible via pipeline/02b_collect_overture.py
+data/raw/overture/hue_places_raw.json
 
 # Intermediate ETL staging files
 data/processed/_staging/

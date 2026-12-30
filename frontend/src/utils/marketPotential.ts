@@ -10,7 +10,6 @@ import type {
 
 export const DEFAULT_POTENTIAL_WEIGHTS_BY_TYPE: Record<string, PotentialWeights> = {
   cafe: { w_pop_density: 30, w_poi_density: 25, w_low_competition: 20, w_road_access: 15, w_business_activity: 10 },
-  hue_specialty: { w_pop_density: 25, w_poi_density: 30, w_low_competition: 25, w_road_access: 15, w_business_activity: 5 },
   restaurant: { w_pop_density: 35, w_poi_density: 20, w_low_competition: 20, w_road_access: 15, w_business_activity: 10 },
   homestay: { w_pop_density: 10, w_poi_density: 40, w_low_competition: 25, w_road_access: 15, w_business_activity: 10 },
   convenience: { w_pop_density: 35, w_poi_density: 20, w_low_competition: 20, w_road_access: 15, w_business_activity: 10 },

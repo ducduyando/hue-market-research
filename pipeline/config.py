@@ -18,6 +18,7 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 RAW_BOUNDARIES_DIR = RAW_DIR / "boundaries"
 RAW_OSM_DIR = RAW_DIR / "osm"
+RAW_OVERTURE_DIR = RAW_DIR / "overture"
 PROCESSED_DIR = DATA_DIR / "processed"
 GEOCODE_CACHE_PATH = RAW_DIR / "geocode_cache.json"
 
@@ -46,11 +47,18 @@ GEOFABRIK_VIETNAM_PBF_URL = (
 )
 GEOFABRIK_PBF_LOCAL = RAW_OSM_DIR / "vietnam-latest.osm.pbf"
 
+# Overture Maps Places configuration
+OVERTURE_RELEASE = "2026-12-16.0"
+OVERTURE_STAC_PLACES_COLLECTION_URL = (
+    f"https://stac.overturemaps.org/{OVERTURE_RELEASE}/places/place/collection.json"
+)
+OVERTURE_MIN_CONFIDENCE = 0.60
+
 # Optional API keys from environment (never hardcoded)
 WEMAP_API_KEY = os.getenv("WEMAP_API_KEY", "").strip()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 USER_AGENT = "HueCityMarketResearchGIS/1.0 (Academic Capstone Project)"
 
-for d in (RAW_BOUNDARIES_DIR, RAW_OSM_DIR, PROCESSED_DIR):
+for d in (RAW_BOUNDARIES_DIR, RAW_OSM_DIR, RAW_OVERTURE_DIR, PROCESSED_DIR):
     d.mkdir(parents=True, exist_ok=True)

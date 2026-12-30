@@ -13,7 +13,6 @@ interface TourismPanelProps {
 const FB_SEGMENT_COLORS: Record<string, string> = {
   cafe_tea: '#0d9488',
   restaurant_general: '#d97706',
-  hue_specialty: '#0f766e',
   night_bar: '#b45309',
   fast_food: '#ea580c',
 };
@@ -37,11 +36,11 @@ export function TourismPanel({ data, loading, selectedWardCode, onSelectWard }: 
       <div className="panel-art">
         <img src="/hue/citadel.jpg" alt="" />
         <div className="hero-content">
-          <span className="hero-kicker">Số liệu chính thức & OSM</span>
+          <span className="hero-kicker">Thống kê thành phố và bản đồ</span>
           <h1>Du lịch Huế</h1>
           <div className="hero-pills">
             <span className="hero-pill">2025</span>
-            <span className="hero-pill">{landmarks.length || 11} điểm biểu tượng</span>
+            {landmarks.length > 0 && <span className="hero-pill">{landmarks.length} điểm biểu tượng</span>}
           </div>
         </div>
       </div>
@@ -225,7 +224,7 @@ export function TourismPanel({ data, loading, selectedWardCode, onSelectWard }: 
             style={{ paddingLeft: '32px' }}
           />
         </div>
-        <p className="text-[11px] text-slate-500">Số điểm OSM trên bản đồ · Màu đậm ứng với nơi tập trung nhiều điểm nhất.</p>
+        <p className="text-[11px] text-slate-500">OSM, Overture Maps và Tripmap · Màu đậm hơn khi ghi nhận nhiều địa điểm hơn.</p>
         {loading ? (
           <div className="rental text-center text-xs text-slate-500 py-4">Đang tải…</div>
         ) : !data ? (

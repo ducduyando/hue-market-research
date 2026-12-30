@@ -8,7 +8,9 @@ import type {
   BusinessConcentrationResponse,
   BusinessPreset,
   CompanyProperties,
+  CompareOverlapResponse,
   CompetitorsResponse,
+  CompetitionLevel,
   DataQualityResponse,
   FilterOptions,
   FinanceOverrides,
@@ -22,9 +24,12 @@ import type {
   Premises,
   ProvinceStatisticsResponse,
   RadiusAnalysisResponse,
+  RadiusCompetitorItem,
+  RadiusPlaceGroup,
   SearchResultItem,
   SelectedMapPlace,
   TourismOverviewResponse,
+  TravelMode,
   WardProperties,
   WardStatisticsResponse,
 } from './types/gis';
@@ -49,6 +54,12 @@ const WeMapCanvas = lazy(() =>
 const PlaceDetailsCard = lazy(() =>
   import('./components/PlaceDetailsCard').then((module) => ({ default: module.PlaceDetailsCard })),
 );
+
+function isAbortError(err: unknown): boolean {
+  return (err instanceof DOMException && err.name === 'AbortError')
+    || (err instanceof Error && err.name === 'AbortError')
+    || (typeof err === 'object' && err !== null && 'name' in err && err.name === 'AbortError');
+}
 
 export function App() {
   // Keep Left Layer/Filter panel closed by default so the map gets ~70% breathing room
@@ -112,10 +123,18 @@ export function App() {
   const [businessPresets, setBusinessPresets] = useState<BusinessPreset[]>([]);
   const [businessType, setBusinessType] = useState('cafe');
   const [competitorData, setCompetitorData] = useState<CompetitorsResponse | null>(null);
+  const [competitionLevel, setCompetitionLevel] = useState<CompetitionLevel>('direct');
   const [radiusM, setRadiusM] = useState(1000);
+  const [travelMode, setTravelMode] = useState<TravelMode>('radius');
+  const [travelMinutes, setTravelMinutes] = useState<5 | 10 | 15>(10);
   const [radiusCenter, setRadiusCenter] = useState<{ lat: number; lon: number } | null>(null);
   const [radiusResult, setRadiusResult] = useState<RadiusAnalysisResponse | null>(null);
   const [radiusLoading, setRadiusLoading] = useState(false);
+  const [radiusPlaceGroup, setRadiusPlaceGroup] = useState<RadiusPlaceGroup | null>(null);
+  const [radiusPlacesData, setRadiusPlacesData] = useState<GeoJSONFeatureCollection<object> | null>(null);
+  const [radiusPlacesDataKey, setRadiusPlacesDataKey] = useState<string | null>(null);
+  const [radiusPlacesLoading, setRadiusPlacesLoading] = useState(false);
+  const [radiusPlacesError, setRadiusPlacesError] = useState<string | null>(null);
   const [premises, setPremises] = useState<Premises>({});
   const [atCentroid, setAtCentroid] = useState(false);
   const [radarPoint, setRadarPoint] = useState<{ code: string; lat: number; lon: number } | null>(null);
@@ -128,8 +147,12 @@ export function App() {
   const [potentialLoading, setPotentialLoading] = useState(false);
   const [siteComparisonMode, setSiteComparisonMode] = useState(false);
   const [comparisonSites, setComparisonSites] = useState<Array<{ id: string; label: string; lat: number; lon: number; overrides?: FinanceOverrides; premises?: Premises }>>([]);
-  const [comparisonData, setComparisonData] = useState<Record<string, { result?: RadiusAnalysisResponse; loading?: boolean; error?: string }>>({});
+  const [comparisonData, setComparisonData] = useState<Record<string, { result?: RadiusAnalysisResponse; loading?: boolean; error?: string; paramsKey?: string }>>({});
   const [comparisonNotice, setComparisonNotice] = useState<string | null>(null);
+  const [overlapData, setOverlapData] = useState<CompareOverlapResponse | null>(null);
+  const [overlapLoading, setOverlapLoading] = useState(false);
+  const [overlapError, setOverlapError] = useState<string | null>(null);
+  const [overlapRetryNonce, setOverlapRetryNonce] = useState(0);
   const [selectedMapPlace, setSelectedMapPlace] = useState<SelectedMapPlace | null>(null);
 
   const [radarEnabled, setRadarEnabled] = useState(true);
@@ -249,25 +272,34 @@ export function App() {
   const comparisonSiteCounterRef = useRef(0);
   const comparisonGenerationRef = useRef(0);
   const comparisonRequestSeqRef = useRef(0);
-  const currentRadiusParamsKey = `${radiusM}|${businessType}`;
+  const effectiveTravelMinutes = travelMode === 'radius' ? null : travelMinutes;
+  const currentRadiusParamsKey = `${radiusM}|${businessType}|${travelMode}|${effectiveTravelMinutes ?? ''}`;
   const comparisonParamsKeyRef = useRef(currentRadiusParamsKey);
+  const comparisonSitesRef = useRef(comparisonSites);
   const radiusResultParamsKeyRef = useRef<string | null>(null);
   const activeSiteIdsRef = useRef<Set<string>>(new Set());
   const inFlightComparisonKeysRef = useRef<Set<string>>(new Set());
   const completedComparisonKeysRef = useRef<Set<string>>(new Set());
   const latestSiteRequestSeqRef = useRef<Map<string, number>>(new Map());
+  const comparisonControllersRef = useRef<Map<string, AbortController>>(new Map());
   const restoreRightAfterLeftRef = useRef(false);
   const viewportRef = useRef<{ bbox: string; zoom: number }>({
     bbox: '107.0,16.0,108.2,16.75',
     zoom: 10.2,
   });
 
+  const abortAllComparisonControllers = useCallback(() => {
+    comparisonControllersRef.current.forEach((ctrl) => ctrl.abort());
+    comparisonControllersRef.current.clear();
+  }, []);
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      abortAllComparisonControllers();
     };
-  }, []);
+  }, [abortAllComparisonControllers]);
 
   useEffect(() => {
     businessTypeRef.current = businessType;
@@ -276,6 +308,7 @@ export function App() {
 
 
   useEffect(() => {
+    comparisonSitesRef.current = comparisonSites;
     activeSiteIdsRef.current = new Set(comparisonSites.map((site) => site.id));
   }, [comparisonSites]);
 
@@ -338,24 +371,52 @@ export function App() {
     };
   }, [businessConcentration, clearSourceError, dataQuality, rightOpen, rightTab, setSourceError]);
 
-  // 2. Fetch filtered POIs
+  // Only display a complete collection for the current filter.
   useEffect(() => {
     let active = true;
-    api
-      .getPois({
-        ward_code: selectedWardCode || undefined,
-        category: selectedPoiCategories.length ? selectedPoiCategories.join(',') : undefined,
-        page_size: 10000,
-      })
-      .then((res) => {
-        if (active) {
-          setPoisData(res);
-          clearSourceError('pois');
+    setPoisData(null);
+    clearSourceError('pois');
+    const params = {
+      ward_code: selectedWardCode || undefined,
+      category: selectedPoiCategories.length ? selectedPoiCategories.join(',') : undefined,
+      page_size: 15000,
+    };
+    (async () => {
+      try {
+        const firstPage = await api.getPois({ ...params, page: 1 });
+        if (!active) return;
+        const totalPages =
+          firstPage.meta?.total_pages ??
+          Math.ceil((firstPage.meta?.total ?? firstPage.features.length) / (firstPage.meta?.page_size || params.page_size));
+        const remainingPages = await Promise.all(
+          Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
+            api.getPois({ ...params, page: index + 2 }),
+          ),
+        );
+        if (!active) return;
+        const features = [firstPage, ...remainingPages].flatMap((page) => page.features);
+        const total = features.length;
+        if (firstPage.meta && (
+          firstPage.meta.total !== total ||
+          remainingPages.some((page, i) => page.meta && (
+            page.meta.total !== total || (page.meta.page != null && page.meta.page !== i + 2)
+          )) ||
+          (remainingPages.length && new Set(features.map(f => f.properties.id)).size !== total)
+        )) {
+          throw new Error('Dữ liệu thay đổi trong khi tải. Vui lòng thử lại.');
         }
-      })
-      .catch((err) => {
-        if (active) setSourceError('pois', `Không thể tải dữ liệu POI: ${err instanceof Error ? err.message : String(err)}`);
-      });
+        setPoisData({
+          type: 'FeatureCollection',
+          features,
+          meta: { total, returned: total },
+        });
+        clearSourceError('pois');
+      } catch (err) {
+        if (!active) return;
+        setPoisData(null);
+        setSourceError('pois', `Không thể tải dữ liệu POI: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    })();
     return () => {
       active = false;
     };
@@ -364,6 +425,8 @@ export function App() {
   // 3. Fetch filtered Companies
   useEffect(() => {
     let active = true;
+    setCompaniesData(null);
+    clearSourceError('companies');
     api
       .getCompanies({
         ward_code: selectedWardCode || undefined,
@@ -402,7 +465,7 @@ export function App() {
         const firstPage = await api.getRoads({ ...params, page: 1 });
         const totalPages =
           firstPage.meta?.total_pages ??
-          Math.ceil((firstPage.meta?.total ?? firstPage.features.length) / params.page_size);
+          Math.ceil((firstPage.meta?.total ?? firstPage.features.length) / (firstPage.meta?.page_size || params.page_size));
         const remainingPages = await Promise.all(
           Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
             api.getRoads({ ...params, page: index + 2 })
@@ -499,8 +562,9 @@ export function App() {
     if (!rightOpen || rightTab !== 'analysis' || analysisMode !== 'competitors') return;
     let active = true;
     setCompetitorData(null);
+    setSelectedMapPlace((current) => current?.kind === 'competitor' ? null : current);
     api
-      .getCompetitors(businessType, selectedWardCode || undefined)
+      .getCompetitors(businessType, selectedWardCode || undefined, competitionLevel)
       .then((res) => {
         if (active) {
           setCompetitorData(res);
@@ -516,7 +580,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [analysisMode, businessType, clearSourceError, rightOpen, rightTab, selectedWardCode, setSourceError]);
+  }, [analysisMode, businessType, clearSourceError, competitionLevel, rightOpen, rightTab, selectedWardCode, setSourceError]);
 
   // 7. Radius analysis when center, radius, business type, or tourism scenario changes
   useEffect(() => {
@@ -525,33 +589,204 @@ export function App() {
       return;
     }
     let active = true;
+    const controller = new AbortController();
     const reqParamsKey = currentRadiusParamsKey;
     setRadiusLoading(true);
     setRadiusResult(null);
     radiusResultParamsKeyRef.current = null;
-    api
-      .getRadiusAnalysis(radiusCenter.lat, radiusCenter.lon, radiusM, businessType)
+    const radiusRequest = travelMode !== 'radius'
+      ? api.getRadiusAnalysis(
+        radiusCenter.lat,
+        radiusCenter.lon,
+        radiusM,
+        businessType,
+        controller.signal,
+        undefined,
+        travelMode,
+        travelMinutes,
+      )
+      : api.getRadiusAnalysis(
+        radiusCenter.lat,
+        radiusCenter.lon,
+        radiusM,
+        businessType,
+        controller.signal,
+      );
+    radiusRequest
       .then((res) => {
-        if (active) {
+        if (active && !controller.signal.aborted) {
           radiusResultParamsKeyRef.current = reqParamsKey;
           setRadiusResult(res);
           clearSourceError('radius');
         }
       })
       .catch((err) => {
-        if (active) {
+        if (active && !controller.signal.aborted && !isAbortError(err)) {
           radiusResultParamsKeyRef.current = null;
           setRadiusResult(null);
+          setSelectedMapPlace((current) => (current?.id.startsWith('survey-') ? null : current));
           setSourceError('radius', `Không thể khảo sát bán kính: ${err instanceof Error ? err.message : String(err)}`);
         }
       })
       .finally(() => {
-        if (active) setRadiusLoading(false);
+        if (active && !controller.signal.aborted) setRadiusLoading(false);
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [businessType, clearSourceError, currentRadiusParamsKey, isSingleRadiusActive, radiusCenter, radiusM, setSourceError]);
+  }, [businessType, clearSourceError, currentRadiusParamsKey, isSingleRadiusActive, radiusCenter, radiusM, setSourceError, travelMinutes, travelMode]);
+
+  const radiusPlacesParamsKey = `${radiusCenter?.lat ?? ''}|${radiusCenter?.lon ?? ''}|${currentRadiusParamsKey}|${analysisMode}|${siteComparisonMode}`;
+  const previousRadiusPlacesParamsKeyRef = useRef(radiusPlacesParamsKey);
+  // Fetch the selected survey place group, clearing old markers before any request.
+  useEffect(() => {
+    if (previousRadiusPlacesParamsKeyRef.current !== radiusPlacesParamsKey) {
+      previousRadiusPlacesParamsKeyRef.current = radiusPlacesParamsKey;
+      if (radiusPlaceGroup) {
+        setRadiusPlaceGroup(null);
+        setRadiusPlacesData(null);
+        setRadiusPlacesDataKey(null);
+        setSelectedMapPlace(null);
+      }
+      setRadiusPlacesLoading(false);
+      setRadiusPlacesError(null);
+      return;
+    }
+    previousRadiusPlacesParamsKeyRef.current = radiusPlacesParamsKey;
+    if (!radiusPlaceGroup || !isSingleRadiusActive || !radiusCenter) {
+      setRadiusPlacesData(null);
+      setRadiusPlacesDataKey(null);
+      setRadiusPlacesLoading(false);
+      setRadiusPlacesError(null);
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setRadiusPlacesData(null);
+    setRadiusPlacesDataKey(null);
+    setRadiusPlacesError(null);
+    setRadiusPlacesLoading(true);
+    if (radiusPlaceGroup === 'competitors') setSelectedMapPlace((current) => current?.kind === 'competitor' ? null : current);
+    api.getRadiusPlaces(
+      radiusCenter.lat,
+      radiusCenter.lon,
+      radiusM,
+      radiusPlaceGroup,
+      businessType,
+      controller.signal,
+      travelMode,
+      effectiveTravelMinutes ?? undefined,
+      competitionLevel,
+    ).then((data) => {
+      if (active && !controller.signal.aborted) {
+        setRadiusPlacesData(data);
+        setRadiusPlacesDataKey(`${radiusPlacesParamsKey}|${radiusPlaceGroup}`);
+      }
+    }).catch((err) => {
+      if (active && !controller.signal.aborted && !isAbortError(err)) {
+        setRadiusPlacesData(null);
+        setRadiusPlacesDataKey(null);
+        setRadiusPlacesError(err instanceof Error ? err.message : String(err));
+      }
+    }).finally(() => {
+      if (active && !controller.signal.aborted) setRadiusPlacesLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [analysisMode, businessType, competitionLevel, effectiveTravelMinutes, isSingleRadiusActive, radiusCenter, radiusM, radiusPlaceGroup, radiusPlacesParamsKey, siteComparisonMode, travelMode]);
+
+  const visibleRadiusPlacesData = radiusPlaceGroup
+    && radiusPlacesDataKey === `${radiusPlacesParamsKey}|${radiusPlaceGroup}`
+    ? radiusPlacesData
+    : null;
+
+  // 7b. Keep open survey Street View card fresh or close it when leaving single-site survey
+  useEffect(() => {
+    if (!selectedMapPlace?.id.startsWith('survey-')) return;
+    if (analysisMode !== 'radius' || siteComparisonMode || !radiusCenter) {
+      setSelectedMapPlace(null);
+      return;
+    }
+    const expectedId = `survey-${radiusCenter.lat.toFixed(5)}-${radiusCenter.lon.toFixed(5)}`;
+    if (selectedMapPlace.id !== expectedId) {
+      setSelectedMapPlace(null);
+      return;
+    }
+    if (!radiusResult) {
+      if (!radiusLoading) {
+        setSelectedMapPlace(null);
+        return;
+      }
+      const pendingName = premises.address?.trim() || 'Điểm khảo sát';
+      const pendingWardName = undefined;
+      const pendingCategoryLabel = 'Đang cập nhật...';
+      const pendingNote = undefined;
+      if (
+        selectedMapPlace.name === pendingName
+        && selectedMapPlace.wardName === pendingWardName
+        && selectedMapPlace.categoryLabel === pendingCategoryLabel
+        && selectedMapPlace.note === pendingNote
+      ) {
+        return;
+      }
+      setSelectedMapPlace((current) => {
+        if (!current || current.id !== expectedId) return current;
+        if (
+          current.name === pendingName
+          && current.wardName === pendingWardName
+          && current.categoryLabel === pendingCategoryLabel
+          && current.note === pendingNote
+        ) {
+          return current;
+        }
+        return {
+          ...current,
+          name: pendingName,
+          wardName: pendingWardName,
+          categoryLabel: pendingCategoryLabel,
+          note: pendingNote,
+        };
+      });
+      return;
+    }
+    const nextName =
+      premises.address?.trim()
+      || radiusResult.road_context?.nearest_road_name
+      || radiusResult.center_ward_name
+      || 'Điểm khảo sát';
+    const nextWardName = radiusResult.center_ward_name;
+    const nextCategoryLabel = radiusResult.road_context?.road_class_vi || 'Điểm khảo sát';
+    const nextNote = radiusResult.location_dna?.length ? radiusResult.location_dna.join(' · ') : undefined;
+    if (
+      selectedMapPlace.name === nextName
+      && selectedMapPlace.wardName === nextWardName
+      && selectedMapPlace.categoryLabel === nextCategoryLabel
+      && selectedMapPlace.note === nextNote
+    ) {
+      return;
+    }
+    setSelectedMapPlace((current) => {
+      if (!current || current.id !== expectedId) return current;
+      if (
+        current.name === nextName
+        && current.wardName === nextWardName
+        && current.categoryLabel === nextCategoryLabel
+        && current.note === nextNote
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        name: nextName,
+        wardName: nextWardName,
+        categoryLabel: nextCategoryLabel,
+        note: nextNote,
+      };
+    });
+  }, [analysisMode, premises.address, radiusCenter, radiusLoading, radiusResult, selectedMapPlace, siteComparisonMode]);
 
   // 8. Market Potential Score whenever Potential mode is active (keeps map choropleth in sync on mobile/collapsed panel too)
   useEffect(() => {
@@ -635,6 +870,7 @@ export function App() {
   useEffect(() => {
     const paramsKey = currentRadiusParamsKey;
     if (comparisonParamsKeyRef.current !== paramsKey) {
+      abortAllComparisonControllers();
       comparisonGenerationRef.current += 1;
       comparisonParamsKeyRef.current = paramsKey;
       inFlightComparisonKeysRef.current.clear();
@@ -671,13 +907,39 @@ export function App() {
       const cacheKey = `${site.id}|${paramsKey}`;
       const reqSeq = ++comparisonRequestSeqRef.current;
       latestSiteRequestSeqRef.current.set(site.id, reqSeq);
-      api.getRadiusAnalysis(site.lat, site.lon, radiusM, businessType)
+      const existingController = comparisonControllersRef.current.get(site.id);
+      if (existingController) existingController.abort();
+      const controller = new AbortController();
+      comparisonControllersRef.current.set(site.id, controller);
+      const siteRequest = travelMode !== 'radius'
+        ? api.getRadiusAnalysis(
+          site.lat,
+          site.lon,
+          radiusM,
+          businessType,
+          controller.signal,
+          undefined,
+          travelMode,
+          travelMinutes,
+        )
+        : api.getRadiusAnalysis(
+          site.lat,
+          site.lon,
+          radiusM,
+          businessType,
+          controller.signal,
+        );
+      siteRequest
         .then((result) => {
+          if (comparisonControllersRef.current.get(site.id) === controller) {
+            comparisonControllersRef.current.delete(site.id);
+          }
           if (comparisonGenerationRef.current === batchGeneration) {
             inFlightComparisonKeysRef.current.delete(cacheKey);
           }
           if (
-            !isMountedRef.current
+            controller.signal.aborted
+            || !isMountedRef.current
             || comparisonGenerationRef.current !== batchGeneration
             || latestSiteRequestSeqRef.current.get(site.id) !== reqSeq
             || !activeSiteIdsRef.current.has(site.id)
@@ -687,15 +949,20 @@ export function App() {
           completedComparisonKeysRef.current.add(cacheKey);
           setComparisonData((current) => ({
             ...current,
-            [site.id]: { result, loading: false },
+            [site.id]: { result, loading: false, paramsKey },
           }));
         })
         .catch((err) => {
+          if (comparisonControllersRef.current.get(site.id) === controller) {
+            comparisonControllersRef.current.delete(site.id);
+          }
           if (comparisonGenerationRef.current === batchGeneration) {
             inFlightComparisonKeysRef.current.delete(cacheKey);
           }
           if (
-            !isMountedRef.current
+            controller.signal.aborted
+            || isAbortError(err)
+            || !isMountedRef.current
             || comparisonGenerationRef.current !== batchGeneration
             || latestSiteRequestSeqRef.current.get(site.id) !== reqSeq
             || !activeSiteIdsRef.current.has(site.id)
@@ -704,11 +971,70 @@ export function App() {
           }
           setComparisonData((current) => ({
             ...current,
-            [site.id]: { loading: false, error: err instanceof Error ? err.message : String(err) },
+            [site.id]: { loading: false, error: err instanceof Error ? err.message : String(err), paramsKey },
           }));
         });
     });
-  }, [businessType, comparisonRetryNonce, comparisonSites, currentRadiusParamsKey, isSiteComparisonActive, radiusM]);
+  }, [abortAllComparisonControllers, businessType, comparisonRetryNonce, comparisonSites, currentRadiusParamsKey, isSiteComparisonActive, radiusM, travelMinutes, travelMode]);
+
+  const overlapSitesKey = useMemo(
+    () => comparisonSites.map((s) => `${s.id}:${s.label}:${s.lat.toFixed(6)},${s.lon.toFixed(6)}`).join('|'),
+    [comparisonSites],
+  );
+  const allComparisonSitesReady = comparisonSites.length >= 2
+    && comparisonSites.every(
+      (s) => Boolean(comparisonData[s.id]?.result) && comparisonData[s.id]?.paramsKey === currentRadiusParamsKey,
+    );
+
+  useEffect(() => {
+    setOverlapData(null);
+    setOverlapError(null);
+    if (!isSiteComparisonActive || !allComparisonSitesReady) {
+      setOverlapLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setOverlapLoading(true);
+    api.compareOverlap(
+      {
+        sites: comparisonSitesRef.current.map((s) => ({ label: s.label, lat: s.lat, lon: s.lon })),
+        radius_m: radiusM,
+        travel_mode: travelMode,
+        ...(effectiveTravelMinutes !== null ? { travel_minutes: effectiveTravelMinutes } : {}),
+      },
+      controller.signal,
+    )
+      .then((res) => {
+        if (!controller.signal.aborted && isMountedRef.current) {
+          setOverlapError(null);
+          setOverlapData(res);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted && !isAbortError(err) && isMountedRef.current) {
+          setOverlapData(null);
+          setOverlapError(
+            err instanceof Error && err.message ? err.message : 'Không thể tính độ trùng vùng khách.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted && isMountedRef.current) {
+          setOverlapLoading(false);
+        }
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [
+    allComparisonSitesReady,
+    effectiveTravelMinutes,
+    isSiteComparisonActive,
+    overlapRetryNonce,
+    overlapSitesKey,
+    radiusM,
+    travelMode,
+  ]);
 
   // UI Handlers
   const handleToggleLayer = (key: keyof LayerVisibility) => {
@@ -740,6 +1066,7 @@ export function App() {
   };
 
   const handleChangeMode = (mode: AnalysisMode) => {
+    if (mode !== analysisMode) setCompetitionLevel('direct');
     restoreRightAfterLeftRef.current = false;
     setSiteComparisonMode(false);
     setComparisonNotice(null);
@@ -784,6 +1111,7 @@ export function App() {
       if (canReuseResult && effectiveResult) {
         const paramsChanged = comparisonParamsKeyRef.current !== currentRadiusParamsKey;
         if (paramsChanged) {
+          abortAllComparisonControllers();
           comparisonGenerationRef.current += 1;
           comparisonParamsKeyRef.current = currentRadiusParamsKey;
           inFlightComparisonKeysRef.current.clear();
@@ -793,7 +1121,7 @@ export function App() {
         completedComparisonKeysRef.current.add(`${existing.id}|${currentRadiusParamsKey}`);
         setComparisonData((current) => ({
           ...(paramsChanged ? {} : current),
-          [existing.id]: { result: effectiveResult, loading: false },
+          [existing.id]: { result: effectiveResult, loading: false, paramsKey: currentRadiusParamsKey },
         }));
       }
     } else {
@@ -815,6 +1143,11 @@ export function App() {
       } else if (replaceLastWhenFull) {
         const replacedId = comparisonSites[comparisonSites.length - 1]?.id;
         if (replacedId) {
+          const ctrl = comparisonControllersRef.current.get(replacedId);
+          if (ctrl) {
+            ctrl.abort();
+            comparisonControllersRef.current.delete(replacedId);
+          }
           latestSiteRequestSeqRef.current.delete(replacedId);
           for (const key of Array.from(inFlightComparisonKeysRef.current)) {
             if (key.startsWith(`${replacedId}|`)) inFlightComparisonKeysRef.current.delete(key);
@@ -837,6 +1170,7 @@ export function App() {
       if (canReuseResult && effectiveResult && (comparisonSites.length < 3 || replaceLastWhenFull)) {
         const paramsChanged = comparisonParamsKeyRef.current !== currentRadiusParamsKey;
         if (paramsChanged) {
+          abortAllComparisonControllers();
           comparisonGenerationRef.current += 1;
           comparisonParamsKeyRef.current = currentRadiusParamsKey;
           inFlightComparisonKeysRef.current.clear();
@@ -846,10 +1180,11 @@ export function App() {
         completedComparisonKeysRef.current.add(`${id}|${currentRadiusParamsKey}`);
         setComparisonData((current) => ({
           ...(paramsChanged ? {} : current),
-          [id]: { result: effectiveResult, loading: false },
+          [id]: { result: effectiveResult, loading: false, paramsKey: currentRadiusParamsKey },
         }));
       }
     }
+    setSelectedMapPlace((current) => (current?.id.startsWith('survey-') ? null : current));
     setComparisonNotice(null);
     setSiteComparisonMode(true);
     setAnalysisMode('radius');
@@ -859,6 +1194,7 @@ export function App() {
   };
 
   const handleStartSiteComparison = () => {
+    setSelectedMapPlace((current) => (current?.id.startsWith('survey-') ? null : current));
     setComparisonNotice(null);
     if (comparisonSites.length === 0 && radiusCenter) {
       addCurrentRadiusToComparison(false);
@@ -872,6 +1208,7 @@ export function App() {
   };
 
   const handlePickRadiusCenter = (lat: number, lon: number) => {
+    setSelectedMapPlace((current) => (current?.id.startsWith('survey-') ? null : current));
     if (isSingleRadiusActive) {
       const saved = comparisonSites.find(s => Math.abs(s.lat - lat) < 1e-6 && Math.abs(s.lon - lon) < 1e-6);
       setPremises(saved?.premises ?? {});
@@ -898,6 +1235,11 @@ export function App() {
 
   const handleRemoveComparisonSite = (id: string) => {
     setComparisonNotice(null);
+    const ctrl = comparisonControllersRef.current.get(id);
+    if (ctrl) {
+      ctrl.abort();
+      comparisonControllersRef.current.delete(id);
+    }
     latestSiteRequestSeqRef.current.delete(id);
     for (const key of Array.from(inFlightComparisonKeysRef.current)) {
       if (key.startsWith(`${id}|`)) {
@@ -919,6 +1261,11 @@ export function App() {
   };
 
   const handleRetryComparisonSite = (id: string) => {
+    const ctrl = comparisonControllersRef.current.get(id);
+    if (ctrl) {
+      ctrl.abort();
+      comparisonControllersRef.current.delete(id);
+    }
     const cacheKey = `${id}|${comparisonParamsKeyRef.current}`;
     inFlightComparisonKeysRef.current.delete(cacheKey);
     completedComparisonKeysRef.current.delete(cacheKey);
@@ -926,6 +1273,7 @@ export function App() {
   };
 
   const handleClearComparisonSites = () => {
+    abortAllComparisonControllers();
     comparisonGenerationRef.current += 1;
     inFlightComparisonKeysRef.current.clear();
     completedComparisonKeysRef.current.clear();
@@ -936,12 +1284,19 @@ export function App() {
   };
 
   const handleChangeBusinessType = (nextType: string) => {
+    if (nextType !== businessType || (nextType === 'restaurant' && competitionLevel === 'indirect')) {
+      setCompetitionLevel('direct');
+    }
     if (nextType !== businessType) {
       setPotentialResult(null);
     }
     setBusinessType(nextType);
     hasCustomWeightsRef.current = false;
     setPotentialWeights(getDefaultWeightsForBusinessType(nextType, businessPresets));
+  };
+
+  const handleChangeCompetitionLevel = (level: CompetitionLevel) => {
+    setCompetitionLevel(businessType === 'restaurant' && level === 'indirect' ? 'direct' : level);
   };
 
   const handleChangePotentialWeight = (k: string, v: number) => {
@@ -993,9 +1348,67 @@ export function App() {
   };
 
   const handleSelectSearchResult = (item: SearchResultItem) => {
-    setFlyToTarget({ lon: item.lon, lat: item.lat, zoom: item.type === 'ward' ? 12.5 : 15.5, ts: Date.now() });
+    if (item.type === 'ward') {
+      setFlyToTarget({ lon: item.lon, lat: item.lat, zoom: 12.5, ts: Date.now() });
+      if (item.ward_code) {
+        focusRadarWard(item.ward_code);
+      }
+      return;
+    }
+
+    setFlyToTarget({ lon: item.lon, lat: item.lat, zoom: 16, ts: Date.now() });
+    if (item.type === 'poi') {
+      setLayers((prev) => (prev.pois ? prev : { ...prev, pois: true }));
+      const matched = poisData?.features.find((f) => String(f.properties.id) === String(item.id))?.properties;
+      const subtitleCategory = item.subtitle
+        ? item.subtitle
+            .split(/[•·]/)
+            .map((part) => part.trim())
+            .find((part) => part && !/^tên gọi khác:/i.test(part) && part !== item.ward_name)
+        : undefined;
+      setSelectedMapPlace({
+        id: String(matched?.id || item.id),
+        kind: 'poi',
+        sourceRef: item.source_ref || matched?.source_ref || undefined,
+        name: matched?.name || item.name,
+        category: matched?.category || item.category || undefined,
+        categoryLabel: matched?.category_vi || subtitleCategory || item.category || undefined,
+        subcategory: matched?.subcategory || undefined,
+        address: matched?.address || item.address || undefined,
+        phone: matched?.phone || undefined,
+        website: matched?.website || undefined,
+        openingHours: matched?.opening_hours || undefined,
+        wardName: matched?.ward_name || item.ward_name || undefined,
+        source: item.source || matched?.source || undefined,
+        lat: item.lat,
+        lon: item.lon,
+      });
+      return;
+    }
+
+    if (item.type === 'company') {
+      setLayers((prev) => (prev.companies ? prev : { ...prev, companies: true }));
+      const matched = companiesData?.features.find((f) => String(f.properties.id) === String(item.id))?.properties;
+      setSelectedMapPlace({
+        id: String(matched?.id || item.id),
+        kind: 'company',
+        name: matched?.name || item.name,
+        industry: matched?.industry || item.industry || undefined,
+        address: matched?.address || item.address || undefined,
+        phone: matched?.phone || undefined,
+        website: matched?.website || undefined,
+        status: matched?.status || undefined,
+        taxCode: matched?.tax_code || undefined,
+        wardName: matched?.ward_name || item.ward_name || undefined,
+        source: item.source || matched?.source || undefined,
+        lat: item.lat,
+        lon: item.lon,
+      });
+      return;
+    }
+
     if (item.ward_code) {
-      focusRadarWard(item.ward_code, item.type === 'ward' ? undefined : item.lat, item.lon);
+      focusRadarWard(item.ward_code, item.lat, item.lon);
     }
   };
 
@@ -1023,6 +1436,7 @@ export function App() {
   };
 
   const handleSurveyWardLocation = (wardCode: string) => {
+    setSelectedMapPlace((current) => (current?.id.startsWith('survey-') ? null : current));
     setSelectedWardCode(wardCode);
     setSiteComparisonMode(false);
     setAnalysisMode('radius');
@@ -1049,6 +1463,25 @@ export function App() {
       }
     }
   };
+
+  const handleOpenSurveyStreetView = useCallback(() => {
+    if (!radiusCenter) return;
+    setSelectedMapPlace({
+      id: `survey-${radiusCenter.lat.toFixed(5)}-${radiusCenter.lon.toFixed(5)}`,
+      kind: 'poi',
+      name:
+        premises.address?.trim()
+        || radiusResult?.road_context?.nearest_road_name
+        || radiusResult?.center_ward_name
+        || 'Điểm khảo sát',
+      wardName: radiusResult?.center_ward_name,
+      categoryLabel: radiusResult?.road_context?.road_class_vi || 'Điểm khảo sát',
+      note: radiusResult?.location_dna?.length ? radiusResult.location_dna.join(' · ') : undefined,
+      lat: radiusCenter.lat,
+      lon: radiusCenter.lon,
+      source: 'Tọa độ khảo sát',
+    });
+  }, [premises.address, radiusCenter, radiusResult]);
 
   return (
     <div className="h-dvh w-screen flex flex-col overflow-hidden bg-slate-50">
@@ -1130,8 +1563,8 @@ export function App() {
                 counts={{
                   wards: provinceStats?.kpis?.ward_count || 40,
                   roads: provinceStats?.kpis?.total_roads || 0,
-                  pois: poisData?.meta?.total ?? provinceStats?.kpis?.total_pois ?? 0,
-                  companies: companiesData?.meta?.total ?? provinceStats?.kpis?.total_companies ?? 0,
+                  pois: poisData?.features.length ?? null,
+                  companies: companiesData?.features.length ?? null,
                 }}
               />
             </Suspense>
@@ -1156,6 +1589,7 @@ export function App() {
               populationMetric={populationMetric}
               enabledRoadClasses={enabledRoadClasses}
               analysisMode={analysisMode}
+              travelMode={travelMode}
               provinceData={provinceData}
               wardsData={wardsData}
               roadsData={roadsData}
@@ -1173,11 +1607,15 @@ export function App() {
                     : null
               }
               radiusCenter={isSingleRadiusActive ? radiusCenter : null}
+              radiusPlaceGroup={isSingleRadiusActive ? radiusPlaceGroup : null}
+              competitionLevel={competitionLevel}
+              radiusPlacesData={isSingleRadiusActive ? visibleRadiusPlacesData : null}
               comparisonSites={comparisonSitesData}
               siteComparisonMode={isSiteComparisonActive}
               radiusPickActive={isRadiusPickActive}
-              hideLegend={isCompactViewport && rightOpen}
+              hideLegend={Boolean(selectedMapPlace) || (isCompactViewport && rightOpen)}
               selectedWardCode={selectedWardCode}
+              selectedPlace={selectedMapPlace}
               onSelectWard={focusRadarWard}
               onSelectPlace={setSelectedMapPlace}
               onPickRadiusCenter={handlePickRadiusCenter}
@@ -1189,17 +1627,29 @@ export function App() {
 
           {selectedMapPlace && (
             <div
-              className={`absolute z-30 bottom-3 ${
-                leftOpen && !isCompactViewport ? 'left-[315px]' : 'left-3'
-              } max-h-[calc(100%-24px)] overflow-y-auto`}
+              className={
+                isCompactViewport
+                  ? 'fixed inset-x-3 bottom-3 z-50 flex justify-center pointer-events-none'
+                  : `absolute z-40 bottom-3 ${
+                      leftOpen ? 'left-[315px]' : 'left-3'
+                    } max-h-[calc(100%-24px)] overflow-y-auto`
+              }
             >
-              <Suspense fallback={<div className="h-24 w-[320px] rounded-2xl bg-white shadow-xl" />}>
-                <PlaceDetailsCard
-                  place={selectedMapPlace}
-                  onClose={() => setSelectedMapPlace(null)}
-                  onShowSatellite={() => setBasemapId('satellite')}
-                />
-              </Suspense>
+              <div
+                className={
+                  isCompactViewport
+                    ? 'pointer-events-auto max-h-[calc(100dvh-132px)] overflow-y-auto rounded-2xl'
+                    : undefined
+                }
+              >
+                <Suspense fallback={<div className="h-24 w-[320px] rounded-2xl bg-white shadow-xl" />}>
+                  <PlaceDetailsCard
+                    place={selectedMapPlace}
+                    onClose={() => setSelectedMapPlace(null)}
+                    onShowSatellite={() => setBasemapId('satellite')}
+                  />
+                </Suspense>
+              </div>
             </div>
           )}
         </div>
@@ -1278,17 +1728,53 @@ export function App() {
                 businessType={businessType}
                 onChangeBusinessType={handleChangeBusinessType}
                 competitorData={competitorData}
+                competitionLevel={competitionLevel}
+                onChangeCompetitionLevel={handleChangeCompetitionLevel}
                 radiusM={radiusM}
                 onChangeRadiusM={setRadiusM}
+                travelMode={travelMode}
+                travelMinutes={travelMinutes}
+                onChangeTravelMode={setTravelMode}
+                onChangeTravelMinutes={setTravelMinutes}
                 radiusCenter={radiusCenter}
                 radiusResult={radiusResult}
                 radiusLoading={radiusLoading}
+                radiusPlaceGroup={radiusPlaceGroup}
+                radiusPlacesData={visibleRadiusPlacesData}
+                radiusPlacesLoading={radiusPlacesLoading}
+                radiusPlacesError={radiusPlacesError}
+                onToggleRadiusPlaceGroup={(group) => {
+                  setSelectedMapPlace(null);
+                  setRadiusPlacesData(null);
+                  setRadiusPlacesDataKey(null);
+                  setRadiusPlaceGroup((current) => current === group ? null : group);
+                }}
                 financeOverrides={financeOverrides}
                 onChangeFinanceOverrides={setFinanceOverrides}
                 siteComparisonMode={siteComparisonMode}
                 comparisonSites={comparisonSites}
                 comparisonData={comparisonData}
                 comparisonNotice={comparisonNotice}
+                overlapData={overlapData}
+                overlapLoading={overlapLoading}
+                overlapError={overlapError}
+                onRetryOverlap={() => setOverlapRetryNonce((n) => n + 1)}
+                onOpenSurveyStreetView={handleOpenSurveyStreetView}
+                onSelectCompetitorPlace={(c: RadiusCompetitorItem) => {
+                  setFlyToTarget({ lon: c.lon, lat: c.lat, zoom: 16, ts: Date.now() });
+                  setSelectedMapPlace({
+                    id: c.id,
+                    kind: 'competitor',
+                    name: c.name,
+                    categoryLabel: c.type,
+                    address: c.address || undefined,
+                    wardName: c.ward_name || undefined,
+                    lat: c.lat,
+                    lon: c.lon,
+                    source: c.source || undefined,
+                    sourceRef: c.source_ref || undefined,
+                  });
+                }}
                 onStartSiteComparison={handleStartSiteComparison}
                 onAddCurrentRadiusToComparison={() => addCurrentRadiusToComparison(true)}
                 onRemoveComparisonSite={handleRemoveComparisonSite}

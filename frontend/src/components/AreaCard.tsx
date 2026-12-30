@@ -63,6 +63,11 @@ export function ScoreRing({ score, size = 48, className = '' }: { score: number;
   );
 }
 
+export function competitorLabel(count?: number) {
+  if (count == null) return 'Chưa rõ số đối thủ';
+  return count === 0 ? 'Chưa ghi nhận đối thủ' : count.toLocaleString('vi-VN') + ' đối thủ';
+}
+
 interface AreaCardProps {
   row: MarketPotentialRanking;
   position: number;
@@ -86,7 +91,7 @@ export function AreaCard({ row, position, selected, onSelect, onCompetitors, onS
         </span>
         <span className="area-info">
           <strong>{name} <ChevronDown size={15} /></strong>
-          <span>{fmt(row.population) + ' dân'} · {row.sector_competitors ?? 0} đối thủ</span>
+          <span>{fmt(row.population) + ' dân'} · {competitorLabel(row.sector_competitors)}</span>
         </span>
         <ScoreRing score={score} size={46} className="score-ring--card" />
       </button>
@@ -94,7 +99,7 @@ export function AreaCard({ row, position, selected, onSelect, onCompetitors, onS
         <div className="area-details">
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-slate-600">
             <span>{fmt(row.population)} dân</span>
-            <span>{row.sector_competitors ?? 0} đối thủ</span>
+            <span>{competitorLabel(row.sector_competitors)}</span>
             <span>{row.accommodation_count ?? 0} chỗ ở</span>
             <span>{row.attraction_count ?? 0} di sản</span>
           </div>

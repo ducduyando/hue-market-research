@@ -79,8 +79,10 @@ export interface WardProperties {
 export type WardDetailFeature = GeoJSONFeature<WardProperties>;
 
 export interface PoiProperties {
+  source_ref?: string | null;
   id: string;
-  osm_id: number;
+  osm_id: number | null;
+  osm_type?: string | null;
   name: string;
   category: string;
   category_vi: string;
@@ -376,6 +378,7 @@ export interface MarketPotentialRanking {
   company_count?: number;
   unique_company_count?: number;
   sector_competitors?: number;
+  residents_per_competitor?: number | null;
   strength?: string;
   main_risk?: string;
   data_status: string;
@@ -429,6 +432,8 @@ export interface MarketPotentialMethodology {
   low_poi_count_threshold: number;
   low_poi_policy: string;
   cross_layer_osm_overlap_count: number;
+  cross_layer_spatial_overlap_count: number;
+  cross_layer_overlap_count: number;
   business_activity_counting: string;
   assumptions: string[];
   limitations_disclaimer: string;
@@ -479,7 +484,10 @@ export interface CompetitorWardItem {
   population: number;
   competitors_per_km2: number;
   competitors_per_1k_pop: number;
+  residents_per_competitor?: number | null;
   competition_level: string;
+  poi_count?: number;
+  poi_data_sufficient?: boolean;
 }
 
 export interface CompetitorsResponse {
@@ -489,8 +497,16 @@ export interface CompetitorsResponse {
   total_competitors: number;
   filtered_competitors: number;
   wards_with_competitors: number;
+  competition_counts?: CompetitionCounts;
   by_ward: CompetitorWardItem[];
   geojson: GeoJSONFeatureCollection;
+}
+
+export type CompetitionLevel = 'direct' | 'indirect' | 'unknown';
+export interface CompetitionCounts {
+  direct: number;
+  indirect: number;
+  unknown: number;
 }
 
 export interface NearestLandmark {
@@ -526,6 +542,8 @@ export interface IntersectingWard {
 }
 
 export interface RadiusCompetitorItem {
+  source?: string | null;
+  source_ref?: string | null;
   id: string;
   name: string;
   type: string;
@@ -537,6 +555,8 @@ export interface RadiusCompetitorItem {
 }
 
 export interface RadiusPoiPreview {
+  source?: string | null;
+  source_ref?: string | null;
   id: string;
   name: string;
   category: string;
@@ -549,6 +569,8 @@ export interface RadiusPoiPreview {
 }
 
 export interface RadiusCompanyPreview {
+  source?: string | null;
+  source_ref?: string | null;
   id: string;
   name: string;
   industry: string;
@@ -559,14 +581,72 @@ export interface RadiusCompanyPreview {
   lat: number;
 }
 
+export type TravelMode = 'radius' | 'walk' | 'motorbike';
+
+export type RadiusPlaceGroup = 'competitors' | 'accommodation' | 'food_beverage';
+
+export interface RoadContext {
+  nearest_road_name: string;
+  road_class: string;
+  road_class_vi: string;
+  oneway: boolean;
+  distance_m: number;
+}
+
+export interface SynergyAnchor {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface CompareOverlapSiteInput {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+export interface CompareOverlapRequest {
+  sites: CompareOverlapSiteInput[];
+  radius_m: number;
+  travel_mode: TravelMode;
+  travel_minutes?: number | null;
+}
+
+export interface OverlapPair {
+  from_label: string;
+  to_label: string;
+  overlap_area_km2: number;
+  overlap_pct: number;
+}
+
+export interface CompareOverlapResponse {
+  site_count: number;
+  travel_mode: TravelMode;
+  travel_minutes?: number | null;
+  net_area_km2: number;
+  sum_area_km2: number;
+  overlap_area_km2: number;
+  overlap_pct: number;
+  net_estimated_population: number;
+  sum_estimated_population: number;
+  overlap_estimated_population: number;
+  pairs: OverlapPair[];
+  assessment: string;
+  has_fallback?: boolean;
+  overlap_method_note?: string;
+}
+
 export interface RadiusAnalysisResponse {
   center: PointCoord;
   center_ward_code: string;
   center_ward_name: string;
   radius_m: number;
   radius_km: number;
+  travel_mode?: TravelMode;
+  travel_minutes?: number | null;
   distance_type: string;
   distance_note: string;
+  isochrone_fallback?: boolean;
   area_km2: number;
   buffer_coverage_pct: number;
   is_partially_outside_province: boolean;
@@ -580,8 +660,13 @@ export interface RadiusAnalysisResponse {
   companies_by_industry: IndustryCount[];
   competitor_filter: string | null;
   competitor_count: number;
+  competition_counts?: CompetitionCounts;
+  residents_per_competitor?: number | null;
   competitors: RadiusCompetitorItem[];
   tourism_context: RadiusTourismContext;
+  road_context?: RoadContext | null;
+  synergy_anchors?: SynergyAnchor[];
+  location_dna?: string[];
   buffer_geojson: GeoJSONFeatureCollection;
   pois_in_radius: RadiusPoiPreview[];
   companies_in_radius: RadiusCompanyPreview[];
@@ -613,6 +698,7 @@ export interface SelectedMapPlace {
   name: string;
   category?: string;
   categoryLabel?: string;
+  competitionLevel?: CompetitionLevel;
   subcategory?: string;
   industry?: string;
   address?: string;
@@ -623,12 +709,15 @@ export interface SelectedMapPlace {
   status?: string;
   taxCode?: string;
   source?: string;
+  sourceRef?: string;
   lat: number;
   lon: number;
   note?: string;
 }
 
 export interface SearchResultItem {
+  source?: string | null;
+  source_ref?: string | null;
   type: 'ward' | 'poi' | 'company' | string;
   id: string;
   name: string;
@@ -696,4 +785,21 @@ export interface TourismOverviewResponse {
   fb_segments: FbSegmentCount[];
   wards: TourismWardItem[];
   landmarks_geojson: GeoJSONFeatureCollection<TourismLandmarkProperties, GeoJSONGeometry | null>;
+}
+
+export interface PlacePhotoItem {
+  title: string;
+  thumb_url: string;
+  page_url: string;
+  source_name: string;
+  author: string;
+  license: string;
+  match_method: string;
+  verification_note: string;
+}
+
+export interface PlacePhotosResponse {
+  place_id: string;
+  has_verified_photo: boolean;
+  photos: PlacePhotoItem[];
 }

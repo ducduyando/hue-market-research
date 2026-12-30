@@ -4,7 +4,7 @@ from fastapi import APIRouter, Query
 import pandas as pd
 
 from app.schemas import SearchResponse
-from app.services.spatial_store import normalize_search, store
+from app.services.spatial_store import normalize_search, place_provenance, store
 
 router = APIRouter(prefix="/api", tags=["Search"])
 
@@ -42,13 +42,19 @@ def unified_search(
 
     # 2. Search POIs
     p_matches = store.pois_gdf[store.pois_gdf["_search"].str.contains(nq, regex=False)]
+    # Queries such as "Thuy Tien" may match a long chain name as well as the
+    # actual place called "Nhà Hàng Thủy Tiên". Bring the most specific name
+    # matches into the first page, independent of source ingestion order.
+    p_matches = p_matches.assign(
+        _query_name_len=p_matches["name"].fillna("").map(lambda name: len(normalize_search(name)))
+    ).sort_values("_query_name_len", kind="stable")
     alias_matches = []
     for poi_id, aliases in POI_SEARCH_ALIASES.items():
         if any(nq in normalize_search(alias) for alias in aliases):
             alias_matches.append(poi_id)
     if alias_matches:
         alias_rows = store.pois_gdf[store.pois_gdf["id"].isin(alias_matches)]
-        p_matches = pd.concat([p_matches, alias_rows]).drop_duplicates("id")
+        p_matches = pd.concat([alias_rows, p_matches]).drop_duplicates("id")
     total_matches += len(p_matches)
     p_matches = p_matches.head(limit)
     for _, r in p_matches.iterrows():
@@ -73,6 +79,7 @@ def unified_search(
             "ward_code": str(r["ward_code"]),
             "ward_name": str(r["ward_name"]),
             "address": str(r["address"] or ""),
+            **place_provenance(r),
             "lon": float(r["lon"]),
             "lat": float(r["lat"]),
         })
@@ -91,17 +98,25 @@ def unified_search(
             "ward_code": str(r["ward_code"]),
             "ward_name": str(r["ward_name"]),
             "address": str(r["address"] or ""),
+            **place_provenance(r),
             "lon": float(r["lon"]),
             "lat": float(r["lat"]),
         })
 
+    def _sort_tier(item: dict) -> int:
+        norm_name = normalize_search(item["name"])
+        if norm_name == nq:
+            return 0
+        if item["type"] == "poi" and any(
+            normalize_search(alias) == nq for alias in POI_SEARCH_ALIASES.get(item["id"], ())
+        ):
+            return 0
+        if norm_name.startswith(nq):
+            return 1
+        return 2
+
     for items in results_by_type.values():
-        items.sort(
-            key=lambda item: (
-                0 if normalize_search(item["name"]) == nq else
-                1 if normalize_search(item["name"]).startswith(nq) else 2
-            )
-        )
+        items.sort(key=_sort_tier)
 
     results = []
     type_order = ("ward", "poi", "company")

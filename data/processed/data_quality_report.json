@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T05:34:18.825941+00:00",
+  "generated_at": "2026-12-30T15:43:02.435502+00:00",
   "province": {
     "code": "46",
     "name": "Thành phố Huế",
@@ -22,6 +22,26 @@
     "companies_zero_duplicate_ids": true
   },
   "all_checks_passed": true,
+  "cross_layer_osm_entities": {
+    "cross_layer_osm_overlap_count": 292,
+    "cross_layer_spatial_overlap_count": 1,
+    "cross_layer_overlap_count": 293,
+    "poi_company_overlap_count": 293,
+    "unique_entity_count": 13287,
+    "identity_key": [
+      "osm_type",
+      "osm_id"
+    ],
+    "market_score_counting_policy": "Company entities that overlap POIs are excluded from the business-activity score component; thematic layer records remain available separately."
+  },
+  "poi_data_coverage": {
+    "minimum_poi_count_for_competition_score": 5,
+    "wards_with_sufficient_poi_data": 39,
+    "wards_with_insufficient_poi_data": 1,
+    "insufficient_data_ward_codes": [
+      "20182"
+    ]
+  },
   "layers": {
     "layer_1_province": {
       "source_url": "https://sapnhap.bando.com.vn/pread_json",
@@ -57,27 +77,97 @@
       }
     },
     "layer_4_pois": {
-      "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
-      "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
+      "cleaning_stats": {
+        "raw_count": 55932,
+        "osm_raw_count": 8037,
+        "overture_raw_count": 47894,
+        "overture_filtered_out": 36268,
+        "overture_location_exception_filtered": 1,
+        "overture_category_conflicts_reclassified": 34,
+        "overture_address_corrected": 1,
+        "overture_numbered_street_conflicts": 729,
+        "osm_numbered_street_conflicts": 8,
+        "ambiguous_address_duplicates_quarantined": 354,
+        "clean_count": 13248,
+        "duplicates_removed": 233,
+        "by_category": {
+          "other": 5734,
+          "food_beverage": 3909,
+          "accommodation": 1001,
+          "education": 717,
+          "tourism_leisure": 681,
+          "retail_market": 507,
+          "healthcare": 320,
+          "finance": 167,
+          "government": 150,
+          "industrial": 36,
+          "shopping_mall": 26
+        },
+        "by_source": {
+          "Overture Maps Places (2026-12-16.0) · meta": 10854,
+          "OpenStreetMap (Geofabrik Vietnam)": 2187,
+          "Overture Maps Places (2026-12-16.0) · Foursquare": 84,
+          "Overture Maps Places (2026-12-16.0) · Microsoft": 68,
+          "Overture Maps Places (2026-12-16.0) · AllThePlaces": 51,
+          "Overture Maps Places (2026-12-16.0) · Uberall": 2,
+          "Tripmap · 30/12/2026": 1,
+          "Overture Maps Places (2026-12-16.0) · PinMeTo": 1
+        }
+      },
+      "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf + https://stac.overturemaps.org/2026-12-16.0/places/place/collection.json",
+      "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors | STAC other · per dataset, see https://docs.overturemaps.org/attribution/",
       "collected_at": "2026-12-18T05:31:11.175264+00:00",
-      "raw_records": 8037,
-      "processed_records": 2067,
-      "duplicates_removed": 41,
-      "unmatched_boundary_dropped": 0,
-      "wards_with_pois": 36,
+      "raw_records": 55932,
+      "processed_records": 13247,
+      "duplicates_removed": 233,
+      "unmatched_boundary_dropped": 1,
+      "wards_with_pois": 40,
       "by_category": {
-        "food_beverage": 789,
-        "other": 416,
-        "accommodation": 219,
-        "tourism_leisure": 196,
-        "education": 137,
-        "finance": 93,
-        "retail_market": 92,
-        "healthcare": 70,
-        "government": 43,
-        "industrial": 7,
-        "shopping_mall": 5
-      }
+        "other": 5733,
+        "food_beverage": 3909,
+        "accommodation": 1001,
+        "education": 717,
+        "tourism_leisure": 681,
+        "retail_market": 507,
+        "healthcare": 320,
+        "finance": 167,
+        "government": 150,
+        "industrial": 36,
+        "shopping_mall": 26
+      },
+      "by_source": {
+        "Overture Maps Places (2026-12-16.0) · meta": 10853,
+        "OpenStreetMap (Geofabrik Vietnam)": 2187,
+        "Overture Maps Places (2026-12-16.0) · Foursquare": 84,
+        "Overture Maps Places (2026-12-16.0) · Microsoft": 68,
+        "Overture Maps Places (2026-12-16.0) · AllThePlaces": 51,
+        "Overture Maps Places (2026-12-16.0) · Uberall": 2,
+        "Tripmap · 30/12/2026": 1,
+        "Overture Maps Places (2026-12-16.0) · PinMeTo": 1
+      },
+      "osm_raw_count": 8037,
+      "overture_raw_count": 47894,
+      "overture_filtered_out": 36268,
+      "overture_location_exception_filtered": 1,
+      "overture_category_conflicts_reclassified": 34,
+      "overture_address_corrected": 1,
+      "overture_numbered_street_conflicts": 729,
+      "osm_numbered_street_conflicts": 8,
+      "ambiguous_address_duplicates_quarantined": 354,
+      "location_precision": {
+        "coordinate_source": "source point coordinates; category and address corrections do not increase coordinate precision",
+        "coordinate_accuracy_field": "geocode_accuracy",
+        "accuracy_counts": {
+          "source_point": 11058,
+          "unspecified": 2188,
+          "approximate_source_point": 1
+        }
+      },
+      "manual_source_refs": [
+        "https://tripmap.vn/restaurant-nha_hang_thuy_tien-bbf7ab6a-phuong_kim_tra.html"
+      ],
+      "overture_release": "2026-12-16.0",
+      "overture_collected_at": "2026-12-30T14:34:39.192907+00:00"
     },
     "layer_5_population": {
       "source_url": "https://sapnhap.bando.com.vn/pread_json",
@@ -95,40 +185,82 @@
       "max_ward_population": 130247
     },
     "layer_6_companies": {
+      "cleaning_stats": {
+        "raw_count": 1451,
+        "clean_count": 333,
+        "duplicates_removed": 19,
+        "numbered_street_conflicts": 15,
+        "ambiguous_address_duplicates_quarantined": 2,
+        "by_industry": {
+          "Du lịch & Lưu trú": 123,
+          "Thương mại & Bán lẻ": 50,
+          "Tài chính - Ngân hàng - Bảo hiểm": 47,
+          "Năng lượng & Nhiên liệu": 38,
+          "Y tế & Dược phẩm": 18,
+          "Ẩm thực & F&B": 14,
+          "Dịch vụ chuyên nghiệp & Văn phòng": 12,
+          "Sản xuất & Công nghiệp": 9,
+          "Doanh nghiệp & Dịch vụ khác": 8,
+          "Công nghệ & Viễn thông": 6,
+          "Thủ công mỹ nghệ & Nghề truyền thống": 3,
+          "Bất động sản & Xây dựng": 3,
+          "Vận tải & Logistics": 2
+        }
+      },
       "source_url": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf",
       "license": "Open Database License (ODbL 1.0) — © OpenStreetMap contributors",
       "collected_at": "2026-12-18T05:31:11.175264+00:00",
       "raw_records": 1451,
-      "processed_records": 343,
-      "duplicates_removed": 26,
+      "processed_records": 333,
+      "duplicates_removed": 19,
       "unmatched_boundary_dropped": 0,
-      "wards_with_companies": 33,
+      "wards_with_companies": 32,
       "by_industry": {
-        "Du lịch & Lưu trú": 125,
-        "Thương mại & Bán lẻ": 57,
+        "Du lịch & Lưu trú": 123,
+        "Thương mại & Bán lẻ": 50,
         "Tài chính - Ngân hàng - Bảo hiểm": 47,
         "Năng lượng & Nhiên liệu": 38,
         "Y tế & Dược phẩm": 18,
         "Ẩm thực & F&B": 14,
         "Dịch vụ chuyên nghiệp & Văn phòng": 12,
-        "Sản xuất & Công nghiệp": 10,
+        "Sản xuất & Công nghiệp": 9,
         "Doanh nghiệp & Dịch vụ khác": 8,
         "Công nghệ & Viễn thông": 6,
         "Thủ công mỹ nghệ & Nghề truyền thống": 3,
         "Bất động sản & Xây dựng": 3,
         "Vận tải & Logistics": 2
       },
+      "numbered_street_conflicts": 15,
+      "ambiguous_address_duplicates_quarantined": 2,
+      "location_precision": {
+        "coordinate_accuracy_field": "geocode_accuracy",
+        "accuracy_counts": {
+          "high": 333
+        },
+        "interpretation": "geocode accuracy describes coordinate precision; address conflicts and corrections are reported separately"
+      },
       "geocoding": {
-        "wemap_api_key_configured": false,
+        "wemap_api_key_configured": true,
+        "provider_attempts_this_run": {},
+        "provider_successes_this_run": {},
+        "provider_results_rejected_outside_hue_bbox": {},
+        "cached_results_by_provider": {
+          "photon_osm": 8,
+          "wemap_geocoding_api": 2
+        },
+        "provider_results_in_sample": {
+          "photon_osm": 8,
+          "wemap_geocoding_api": 2
+        },
         "cache_file": "data/raw/geocode_cache.json",
         "cache_entries": 10,
-        "company_records_total": 343,
-        "company_records_exact_osm_coords": 343,
+        "company_records_total": 333,
+        "company_records_exact_osm_coords": 333,
         "company_inside_province_rate_pct": 100.0,
         "address_geocode_verification_sample": {
           "tested_addresses": 10,
           "geocoded_success": 10,
-          "inside_province_verified": 7,
+          "inside_province_verified": 9,
           "success_rate_pct": 100.0,
           "samples": [
             {
@@ -140,18 +272,18 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19774",
               "ward_name": "Phường Kim Long",
               "query": "87 Phạm Thị Liên, phường Kim Long, Thành phố Huế, Việt Nam",
-              "lon": 106.782623,
-              "lat": 10.80617,
-              "method": "photon_osm",
-              "accuracy": "out_of_bounds",
-              "inside_province": false,
-              "from_cache": false
+              "lon": 107.556895,
+              "lat": 16.462604,
+              "method": "wemap_geocoding_api",
+              "accuracy": "high",
+              "inside_province": true,
+              "from_cache": true
             },
             {
               "ward_code": "19777",
@@ -162,7 +294,7 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19789",
@@ -173,18 +305,18 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19804",
               "ward_name": "Phường Hương An",
               "query": "143 Nguyễn Văn Linh, phường Hương An, Thành phố Huế, Việt Nam",
-              "lon": 106.710208,
-              "lat": 10.729375,
-              "method": "photon_osm",
+              "lon": 108.215286,
+              "lat": 16.060265,
+              "method": "wemap_geocoding_api",
               "accuracy": "out_of_bounds",
               "inside_province": false,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19813",
@@ -195,7 +327,7 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19815",
@@ -206,7 +338,7 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19819",
@@ -217,7 +349,7 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19828",
@@ -228,49 +360,22 @@
               "method": "photon_osm",
               "accuracy": "high",
               "inside_province": true,
-              "from_cache": false
+              "from_cache": true
             },
             {
               "ward_code": "19831",
               "ward_name": "Phường Phong Dinh",
               "query": "168 Phò Trạch Đệm, phường Phong Dinh, Thành phố Huế, Việt Nam",
-              "lon": 106.137758,
-              "lat": 21.154139,
+              "lon": 107.362308,
+              "lat": 16.584544,
               "method": "photon_osm",
-              "accuracy": "out_of_bounds",
-              "inside_province": false,
-              "from_cache": false
+              "accuracy": "street_level",
+              "inside_province": true,
+              "from_cache": true
             }
           ]
-        },
-        "provider_results_in_sample": {
-          "photon_osm": 10
-        },
-        "provider_note": "Historical sample predates Hue bounding-box enforcement; do not treat as a verification of the bounded provider flow."
+        }
       }
     }
-  },
-  "cross_layer_osm_entities": {
-    "poi_company_overlap_count": 290,
-    "unique_entity_count": 2120,
-    "identity_key": [
-      "osm_type",
-      "osm_id"
-    ],
-    "market_score_counting_policy": "Company entities that overlap POIs are excluded from the business-activity score component; thematic layer records remain available separately."
-  },
-  "poi_data_coverage": {
-    "minimum_poi_count_for_competition_score": 5,
-    "wards_with_sufficient_poi_data": 33,
-    "wards_with_insufficient_poi_data": 7,
-    "insufficient_data_ward_codes": [
-      "19918",
-      "20017",
-      "20050",
-      "20056",
-      "20161",
-      "20179",
-      "20182"
-    ]
   }
 }

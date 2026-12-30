@@ -94,9 +94,9 @@ CREATE INDEX IF NOT EXISTS idx_roads_class ON roads (road_class);
 
 -- Layer 4: Points of Interest (POI)
 CREATE TABLE IF NOT EXISTS pois (
-    id VARCHAR(32) PRIMARY KEY,
-    osm_id BIGINT NOT NULL,
-    osm_type VARCHAR(16) NOT NULL,
+    id VARCHAR(64) PRIMARY KEY,
+    osm_id BIGINT,
+    osm_type VARCHAR(16),
     name VARCHAR(255) NOT NULL,
     category VARCHAR(40) NOT NULL,
     category_vi VARCHAR(100) NOT NULL,
@@ -112,6 +112,11 @@ CREATE TABLE IF NOT EXISTS pois (
     source TEXT NOT NULL,
     geom GEOMETRY(Point, 4326) NOT NULL
 );
+
+ALTER TABLE pois ALTER COLUMN id TYPE VARCHAR(64);
+ALTER TABLE pois ALTER COLUMN osm_id DROP NOT NULL;
+ALTER TABLE pois ADD COLUMN IF NOT EXISTS source_ref TEXT;
+ALTER TABLE pois ALTER COLUMN osm_type DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_pois_geom ON pois USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_pois_category ON pois (category);

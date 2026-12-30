@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import type { AnalysisMode, LayerVisibility, PopulationMetric } from '../types/gis';
+import type { AnalysisMode, CompetitionLevel, LayerVisibility, PopulationMetric, RadiusPlaceGroup, TravelMode } from '../types/gis';
 import {
   CHOROPLETH_DENSITY_STOPS,
   CHOROPLETH_POPULATION_STOPS,
@@ -13,20 +13,26 @@ interface MapLegendProps {
   layers: LayerVisibility;
   populationMetric: PopulationMetric;
   analysisMode: AnalysisMode;
+  travelMode?: TravelMode;
   radar?: boolean;
   hasPotentialData?: boolean;
   hasTourismData?: boolean;
   enabledRoadClasses: string[];
+  radiusPlaceGroup?: RadiusPlaceGroup | null;
+  competitionLevel?: CompetitionLevel;
 }
 
 export const MapLegend: React.FC<MapLegendProps> = ({
   layers,
   populationMetric,
   analysisMode,
+  travelMode,
   radar,
   hasPotentialData = true,
   hasTourismData = true,
   enabledRoadClasses,
+  radiusPlaceGroup = null,
+  competitionLevel = 'direct',
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const showPotential = analysisMode === 'potential' && hasPotentialData;
@@ -94,7 +100,14 @@ export const MapLegend: React.FC<MapLegendProps> = ({
           )}
 
           <div className="space-y-1 pt-0.5">
-            {layers.pois && (
+            {analysisMode === 'radius' && radiusPlaceGroup && (
+              <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-white ring-1 ring-slate-300 shrink-0"
+                  style={{ backgroundColor: radiusPlaceGroup === 'competitors' ? competitionLevel === 'direct' ? '#e11d48' : competitionLevel === 'indirect' ? '#f97316' : '#64748b' : radiusPlaceGroup === 'accommodation' ? '#2563eb' : '#9333ea' }} />
+                <span>{radiusPlaceGroup === 'competitors' ? `Đối thủ ${competitionLevel === 'direct' ? 'trực tiếp' : competitionLevel === 'indirect' ? 'gián tiếp' : 'chưa rõ'}` : radiusPlaceGroup === 'accommodation' ? 'Cơ sở lưu trú khảo sát' : 'Ăn uống khảo sát'}</span>
+              </div>
+            )}
+            {layers.pois && !radiusPlaceGroup && (
               <div className="space-y-1">
                 <div className="font-medium text-slate-700">Địa điểm · chạm biểu tượng để xem</div>
                 <div className="grid grid-cols-3 gap-x-1.5 gap-y-1 text-[9px] text-slate-600">
@@ -108,7 +121,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
                 </div>
               </div>
             )}
-            {layers.companies && (
+            {layers.companies && !radiusPlaceGroup && (
               <div className="flex items-center gap-1.5 text-slate-700">
                 <span className="text-sm leading-none">🏬</span>
                 <span>Doanh nghiệp</span>
@@ -121,15 +134,23 @@ export const MapLegend: React.FC<MapLegendProps> = ({
               </div>
             )}
             {analysisMode === 'competitors' && (
-              <div className="flex items-center gap-1.5 text-rose-700 font-medium">
-                <span className="text-sm leading-none">🎯</span>
-                <span>Đối thủ cùng ngành</span>
+              <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                <span className="w-2.5 h-2.5 rounded-full border border-white ring-1 ring-slate-300 shrink-0" style={{ backgroundColor: competitionLevel === 'direct' ? '#e11d48' : competitionLevel === 'indirect' ? '#f97316' : '#64748b' }} />
+                <span>{competitionLevel === 'direct' ? 'Đối thủ trực tiếp' : competitionLevel === 'indirect' ? 'Đối thủ gián tiếp' : 'Đối thủ chưa rõ'}</span>
               </div>
             )}
             {analysisMode === 'radius' && (
               <div className="flex items-center gap-1.5 text-amber-800 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400/30 border border-amber-600 shrink-0" />
-                <span>Vùng khảo sát bán kính</span>
+                <span>
+                  {travelMode === 'walk'
+                    ? 'Vùng tiếp cận đi bộ'
+                    : travelMode === 'motorbike'
+                      ? 'Vùng tiếp cận xe máy'
+                      : travelMode === 'radius'
+                        ? 'Vùng khảo sát bán kính'
+                        : 'Vùng khảo sát / tiếp cận'}
+                </span>
               </div>
             )}
           </div>

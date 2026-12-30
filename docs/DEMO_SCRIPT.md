@@ -34,8 +34,8 @@
 
 ### Phần 4 — Phân tích đối thủ cạnh tranh (1.5 phút)
 - Chuyển chế độ sang **Đối thủ** trên Header (hoặc tab *Phân tích*).
-- Chọn loại hình **Quán cà phê & Trà sữa** (sau đó đổi thử sang **Nhà thuốc & Phòng khám** hoặc **Khách sạn & Lưu trú**).
-- Quan sát lớp điểm đỏ đối thủ nổi bật trên bản đồ và bảng mật độ cạnh tranh (`/km²`, mức độ *Cao / Trung bình / Thấp*) theo từng xã/phường.
+- Chọn **Homestay**, xem lớp **Trực tiếp**, rồi bấm **Gián tiếp** để xem khách sạn, hostel và nhà nghỉ. Bấm **Chưa rõ** để kiểm tra các điểm còn thiếu thông tin.
+- Bấm một ghim để xem cơ sở. Chuyển lại **Trực tiếp** và bấm **Vùng ít đối thủ** để so sánh xã/phường.
 
 ### Phần 5 — Khảo sát mặt bằng theo bán kính (1.5 phút)
 - Chuyển sang chế độ **Bán kính**.

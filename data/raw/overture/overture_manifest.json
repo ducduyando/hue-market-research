@@ -1,0 +1,20 @@
+{
+  "collected_at": "2026-12-30T14:34:39.192907+00:00",
+  "release": "2026-12-16.0",
+  "source_name": "Overture Maps Places (2026-12-16.0)",
+  "source_url": "https://stac.overturemaps.org/2026-12-16.0/places/place/collection.json",
+  "parquet_urls": [
+    "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=places/type=place/part-00013-5d1e52a5-840c-5f3e-80e6-80006c580ba9-c000.zstd.parquet"
+  ],
+  "license": "STAC other · per dataset, see https://docs.overturemaps.org/attribution/",
+  "bbox_prefilter": [
+    106.95,
+    15.95,
+    108.25,
+    16.8
+  ],
+  "min_confidence": 0.6,
+  "raw_count": 47894,
+  "sha256": "3511fc43fa6147ac801920df66a7f722a65b67cc5d900d2719bd1a3097c36202",
+  "source_fields": "src_dataset (first contributor only in this snapshot)"
+}

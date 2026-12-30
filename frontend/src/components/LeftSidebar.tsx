@@ -54,8 +54,8 @@ interface LeftSidebarProps {
   counts: {
     wards: number;
     roads: number;
-    pois: number;
-    companies: number;
+    pois: number | null;
+    companies: number | null;
   };
 }
 
@@ -111,14 +111,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     {
       key: 'pois',
       title: 'Địa điểm (Quán ăn, Du lịch...)',
-      meta: `${counts.pois.toLocaleString('vi-VN')} điểm`,
+      meta: counts.pois == null ? '—' : `${counts.pois.toLocaleString('vi-VN')} điểm`,
       icon: <MapPin className="w-3.5 h-3.5" />,
       accent: 'text-teal-700',
     },
     {
       key: 'companies',
       title: 'Doanh nghiệp & Cơ sở KD',
-      meta: `${counts.companies.toLocaleString('vi-VN')} cơ sở`,
+      meta: counts.companies == null ? '—' : `${counts.companies.toLocaleString('vi-VN')} cơ sở`,
       icon: <Building2 className="w-3.5 h-3.5" />,
       accent: 'text-amber-700',
     },

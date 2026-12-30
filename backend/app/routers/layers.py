@@ -7,7 +7,8 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.schemas import GeoJSONFeatureModel, GeoJSONResponse, PopulationResponse
+from app.schemas import GeoJSONFeatureModel, GeoJSONResponse, PlacePhotosResponse, PopulationResponse
+from app.services.place_photos import get_place_photos
 from app.services.spatial_store import normalize_search, store
 
 router = APIRouter(prefix="/api", tags=["GIS Layers"])
@@ -135,7 +136,7 @@ def get_pois(
     search: Optional[str] = Query(None, description="Tìm theo tên/địa chỉ POI"),
     bbox: Optional[str] = Query(None, description="minLon,minLat,maxLon,maxLat"),
     page: int = Query(1, ge=1),
-    page_size: int = Query(5000, ge=1, le=15000),
+    page_size: int = Query(5000, ge=1, le=25000),
 ):
     """Layer 4: Points of Interest (POIs) in Hue City with spatial index, filters & pagination."""
     try:
@@ -268,3 +269,9 @@ def get_population(
         },
         "items": df.to_dict(orient="records"),
     }
+
+
+@router.get("/places/{place_id}/photos", response_model=PlacePhotosResponse)
+def get_verified_place_photos(place_id: str):
+    """Return pre-verified $0-cost real photos (Wikimedia Commons, Hue tourism portals, official websites)."""
+    return get_place_photos(place_id)
