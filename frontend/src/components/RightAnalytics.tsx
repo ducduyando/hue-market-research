@@ -2,80 +2,54 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
-  Calculator,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   Database,
   Landmark,
   MapPin,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Store,
   Users,
 } from 'lucide-react';
 import type {
   AnalysisMode,
-  BudgetFitStatus,
-  BudgetTier,
+  BusinessConcentrationResponse,
+  CompetitorsResponse,
+  DataQualityResponse,
   FinanceOverrides,
+  MarketPotentialResponse,
+  PopulationWardItem,
+  Premises,
+  ProvinceStatisticsResponse,
+  RadiusAnalysisResponse,
   TourismOverviewResponse,
-  UnitEconomicsResult,
+  WardStatisticsResponse,
 } from '../types/gis';
-import { recalculateUnitEconomics, sanitizeFinanceOverrides, translateFinanceWarning } from '../utils/marketPotential';
-import { SiteComparison, type ComparisonSite } from './SiteComparison';
+import type { rankSuggestions } from '../utils/marketPotential';
+import { AreaCard, photoFor } from './AreaCard';
+import { RadarTabBar } from './OpportunityRadar';
+import { SiteComparison, type ComparisonSite, type ComparisonSiteEntry } from './SiteComparison';
 import { TourismPanel } from './TourismPanel';
 
 const BAR_COLORS = [
-  '#1D4ED8', '#0284C7', '#0D9488', '#16A34A', '#D97706',
-  '#EA580C', '#DC2626', '#7C3AED', '#DB2777', '#475569',
+  '#07685e', '#0d9488', '#0f766e', '#14b8a6', '#b45309',
+  '#d97706', '#ea580c', '#0284c7', '#115e59', '#64748b',
 ];
 
 const BUSINESS_TYPES = [
-  { key: 'cafe', label: 'Quán cà phê & Trà sữa' },
-  { key: 'hue_specialty', label: 'Quán đặc sản Huế (Bún bò, Cơm hến, Bánh)' },
-  { key: 'restaurant', label: 'Nhà hàng & Quán ăn' },
-  { key: 'homestay', label: 'Homestay & Lưu trú nhỏ' },
-  { key: 'hotel', label: 'Khách sạn & Lưu trú du lịch' },
-  { key: 'convenience', label: 'Siêu thị & Cửa hàng tiện lợi' },
+  { key: 'cafe', label: 'Cà phê & trà sữa' },
+  { key: 'hue_specialty', label: 'Đặc sản Huế' },
+  { key: 'restaurant', label: 'Nhà hàng & quán ăn' },
+  { key: 'homestay', label: 'Homestay' },
+  { key: 'hotel', label: 'Khách sạn' },
+  { key: 'convenience', label: 'Siêu thị & tiện lợi' },
   { key: 'pharmacy', label: 'Nhà thuốc & Phòng khám' },
   { key: 'bank', label: 'Ngân hàng & Tài chính' },
   { key: 'education', label: 'Giáo dục & Đào tạo' },
 ];
 
 const RADIUS_PRESETS = [500, 1000, 2000, 5000];
-const BUDGET_TIERS: Array<{ key: BudgetTier; label: string }> = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'under_300', label: 'Dưới 300tr' },
-  { key: '300_800', label: '300–800tr' },
-  { key: 'over_800', label: 'Trên 800tr' },
-];
-const BUDGET_FIT_BADGES: Record<BudgetFitStatus, { label: string; className: string }> = {
-  comfortable: { label: 'Hợp vốn', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  tight: { label: 'Sát vốn', className: 'bg-amber-50 text-amber-800 border-amber-200' },
-  over_budget: { label: 'Vượt vốn', className: 'bg-rose-50 text-rose-800 border-rose-200' },
-  unsupported: { label: 'Tùy mô hình', className: 'bg-slate-100 text-slate-600 border-slate-200' },
-};
-
-function fmtInt(value: number): string {
-  return Math.round(value).toLocaleString('vi-VN');
-}
-
-function fmt1(value: number): string {
-  const normalized = Math.abs(value) < 0.05 ? 0 : value;
-  return normalized.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
-
-function fmtSigned1(value: number): string {
-  const normalized = Math.abs(value) < 0.05 ? 0 : value;
-  const prefix = normalized > 0 ? '+' : '';
-  return `${prefix}${normalized.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-}
-
-function fmtK(vnd: number): string {
-  return Math.round(vnd / 1000).toLocaleString('vi-VN');
-}
-
 const POTENTIAL_WEIGHT_LABELS: Record<string, string> = {
   pop_density: 'Mật độ dân số',
   poi_density: 'Mức độ sầm uất',
@@ -98,12 +72,12 @@ const HorizontalBarList: React.FC<{
   items: BarListItem[];
   emptyText?: string;
   defaultColor?: string;
-}> = ({ title, items, emptyText = 'Chưa có dữ liệu', defaultColor = '#1D4ED8' }) => {
+}> = ({ title, items, emptyText = 'Chưa có dữ liệu', defaultColor = '#07685e' }) => {
   const maxVal = Math.max(...items.map((item) => item.value), 1);
 
   return (
     <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-2.5">
-      <h3 className="text-xs font-semibold text-slate-800">{title}</h3>
+      <h3 className="text-xs font-semibold text-teal-950">{title}</h3>
       {items.length === 0 ? (
         <div className="text-xs text-slate-400 py-3 text-center">{emptyText}</div>
       ) : (
@@ -116,7 +90,7 @@ const HorizontalBarList: React.FC<{
                   <span className="text-slate-700 font-medium truncate" title={item.label}>
                     {item.label}
                   </span>
-                  <span className="font-semibold text-slate-900 tabular-nums shrink-0">
+                  <span className="font-semibold text-teal-950 tabular-nums shrink-0">
                     {item.displayValue}
                   </span>
                 </div>
@@ -135,7 +109,7 @@ const HorizontalBarList: React.FC<{
                   key={`${item.key}-${idx}`}
                   type="button"
                   onClick={item.onClick}
-                  className="w-full text-left space-y-1 rounded-md px-1 -mx-1 py-0.5 hover:bg-slate-50 transition-colors"
+                  className="w-full text-left space-y-1 rounded-md px-1 -mx-1 py-0.5 hover:bg-teal-50/60 transition-colors"
                 >
                   {content}
                 </button>
@@ -154,6 +128,13 @@ const HorizontalBarList: React.FC<{
 };
 
 interface RightAnalyticsProps {
+  premises: Premises;
+  onChangePremises: (note: Premises) => void;
+  atCentroid: boolean;
+  radarPanel: React.ReactNode;
+  onToggleRadar: () => void;
+  onSelectRadarTab?: (tab: 'all' | 'site' | 'sector') => void;
+  suggestions: ReturnType<typeof rankSuggestions>;
   activeTab: 'tourism' | 'stats' | 'analysis' | 'rankings';
   onChangeTab: (t: 'tourism' | 'stats' | 'analysis' | 'rankings') => void;
   analysisMode: AnalysisMode;
@@ -161,19 +142,10 @@ interface RightAnalyticsProps {
   // Tourism intelligence
   tourismData?: TourismOverviewResponse | null;
   tourismLoading?: boolean;
-  tourismSeason?: 'all' | 'peak' | 'rainy';
-  onChangeTourismSeason?: (s: 'all' | 'peak' | 'rainy') => void;
-  tourismTimeOfDay?: 'all' | 'day' | 'night';
-  onChangeTourismTimeOfDay?: (t: 'all' | 'day' | 'night') => void;
-  tourismAvgSpend?: number;
-  onChangeTourismAvgSpend?: (v: number) => void;
-  tourismIntlShare?: number;
-  onChangeTourismIntlShare?: (v: number) => void;
-  provinceStats: any;
-  wardStats: any;
+  provinceStats: ProvinceStatisticsResponse | null;
+  wardStats: WardStatisticsResponse | null;
   selectedWardCode: string;
   selectedWardName?: string;
-  scenarioSummary?: string;
   onClearSelectedWard: () => void;
   onSelectWardFromTable: (wardCode: string, lon?: number, lat?: number) => void;
   onInspectWardCompetitors?: (wardCode: string) => void;
@@ -181,18 +153,19 @@ interface RightAnalyticsProps {
   // Competitor analysis
   businessType: string;
   onChangeBusinessType: (bt: string) => void;
-  competitorData: any;
+  competitorData: CompetitorsResponse | null;
   // Radius analysis
   radiusM: number;
   onChangeRadiusM: (r: number) => void;
   radiusCenter?: { lat: number; lon: number } | null;
-  radiusResult: any;
+  radiusResult: RadiusAnalysisResponse | null;
   radiusLoading: boolean;
   financeOverrides?: FinanceOverrides;
   onChangeFinanceOverrides?: React.Dispatch<React.SetStateAction<FinanceOverrides>>;
   siteComparisonMode: boolean;
   comparisonSites: ComparisonSite[];
-  comparisonData: Record<string, { result?: any; loading?: boolean; error?: string }>;
+  comparisonData: Record<string, ComparisonSiteEntry>;
+  comparisonNotice?: string | null;
   onStartSiteComparison: () => void;
   onAddCurrentRadiusToComparison?: () => void;
   onRemoveComparisonSite: (id: string) => void;
@@ -209,35 +182,33 @@ interface RightAnalyticsProps {
   };
   onChangePotentialWeight: (key: string, val: number) => void;
   onResetPotentialWeights?: () => void;
-  potentialResult: any;
+  potentialResult: MarketPotentialResponse | null;
   potentialLoading?: boolean;
   potentialError?: string;
   // Tables & Quality
-  populationList: any[];
-  businessConcentration: any;
-  dataQuality: any;
+  populationList: PopulationWardItem[];
+  businessConcentration: BusinessConcentrationResponse | null;
+  dataQuality: DataQualityResponse | null;
 }
 
 export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
+  premises,
+  onChangePremises,
+  atCentroid,
+  radarPanel,
+  onToggleRadar,
+  onSelectRadarTab,
+  suggestions,
   activeTab,
   onChangeTab,
   analysisMode,
   onChangeAnalysisMode,
   tourismData = null,
   tourismLoading = false,
-  tourismSeason = 'all',
-  onChangeTourismSeason,
-  tourismTimeOfDay = 'all',
-  onChangeTourismTimeOfDay,
-  tourismAvgSpend = 2.1,
-  onChangeTourismAvgSpend,
-  tourismIntlShare = 30,
-  onChangeTourismIntlShare,
   provinceStats,
   wardStats,
   selectedWardCode,
   selectedWardName = '',
-  scenarioSummary = '',
   onClearSelectedWard,
   onSelectWardFromTable,
   onInspectWardCompetitors,
@@ -255,6 +226,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   siteComparisonMode,
   comparisonSites,
   comparisonData,
+  comparisonNotice = null,
   onStartSiteComparison,
   onAddCurrentRadiusToComparison,
   onRemoveComparisonSite,
@@ -273,8 +245,6 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 }) => {
   const [tableSort, setTableSort] = useState<'population' | 'density' | 'companies_per_km2'>('population');
   const [showWeightsEditor, setShowWeightsEditor] = useState(false);
-  const [budgetTier, setBudgetTier] = useState<BudgetTier>('all');
-  const [showFinanceEditor, setShowFinanceEditor] = useState(false);
   const [uncontrolledOverrides, setUncontrolledOverrides] = useState<FinanceOverrides>({});
   const [expandedWardCode, setExpandedWardCode] = useState<string | null>(null);
   const [potentialSearch, setPotentialSearch] = useState('');
@@ -283,26 +253,34 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
   const financeOverrides = financeOverridesProp ?? uncontrolledOverrides;
   const updateFinanceOverrides = onChangeFinanceOverrides ?? setUncontrolledOverrides;
 
-  // Keep reference to radiusCenter prop unused warning-free
   void radiusCenter;
 
   const isWardScope = Boolean(selectedWardCode && wardStats);
-  const kpis = isWardScope ? wardStats.kpis : provinceStats?.kpis;
+  const kpis = isWardScope ? wardStats?.kpis : provinceStats?.kpis;
 
   const sortedWards = useMemo(() => {
-    const merged = (businessConcentration?.wards || populationList || []).slice();
-    merged.sort((a: any, b: any) => (b[tableSort] ?? 0) - (a[tableSort] ?? 0));
+    const merged = (businessConcentration?.wards || populationList || []).slice() as Array<{
+      ward_code: string;
+      name: string;
+      population: number;
+      density: number;
+      company_count: number;
+      companies_per_km2?: number;
+      centroid_lon?: number;
+      centroid_lat?: number;
+    }>;
+    merged.sort((a, b) => ((b[tableSort] ?? 0) as number) - ((a[tableSort] ?? 0) as number));
     return merged;
   }, [businessConcentration, populationList, tableSort]);
 
   const topPopItems: BarListItem[] = useMemo(
     () =>
-      (provinceStats?.top_10_population_wards || []).map((w: any) => ({
+      (provinceStats?.top_10_population_wards || []).map((w) => ({
         key: String(w.ward_code),
         label: String(w.name).replace(/^Phường |^Xã /, ''),
         value: Number(w.population) || 0,
         displayValue: `${Number(w.population).toLocaleString('vi-VN')} dân`,
-        color: '#1D4ED8',
+        color: '#07685e',
         onClick: () => onSelectWardFromTable(String(w.ward_code)),
       })),
     [onSelectWardFromTable, provinceStats?.top_10_population_wards],
@@ -310,29 +288,29 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
   const poiBarItems: BarListItem[] = useMemo(
     () =>
-      (isWardScope ? wardStats.poi_by_category : provinceStats?.poi_by_category || [])
-        .slice(0, 8)
-        .map((c: any, idx: number) => ({
+      (isWardScope ? wardStats?.poi_by_category : provinceStats?.poi_by_category || [])
+        ?.slice(0, 8)
+        .map((c, idx) => ({
           key: String(c.category),
           label: String(c.category_vi),
           value: Number(c.count) || 0,
           displayValue: `${Number(c.count).toLocaleString('vi-VN')} điểm`,
           color: BAR_COLORS[idx % BAR_COLORS.length],
-        })),
+        })) ?? [],
     [isWardScope, provinceStats?.poi_by_category, wardStats?.poi_by_category],
   );
 
   const compIndustryItems: BarListItem[] = useMemo(
     () =>
-      (isWardScope ? wardStats.companies_by_industry : provinceStats?.companies_by_industry || [])
-        .slice(0, 8)
-        .map((c: any) => ({
+      (isWardScope ? wardStats?.companies_by_industry : provinceStats?.companies_by_industry || [])
+        ?.slice(0, 8)
+        .map((c) => ({
           key: String(c.industry),
           label: String(c.industry),
           value: Number(c.count) || 0,
           displayValue: `${Number(c.count).toLocaleString('vi-VN')} cơ sở`,
-          color: '#D97706',
-        })),
+          color: '#b45309',
+        })) ?? [],
     [isWardScope, provinceStats?.companies_by_industry, wardStats?.companies_by_industry],
   );
 
@@ -340,133 +318,61 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
     const rows = competitorData?.by_ward || [];
     const q = competitorSearch.trim().toLowerCase();
     if (!q) return rows;
-    return rows.filter((r: any) => String(r.ward_name).toLowerCase().includes(q));
+    return rows.filter((r) => String(r.ward_name).toLowerCase().includes(q));
   }, [competitorData?.by_ward, competitorSearch]);
+
+  const maxCompetitorCount = useMemo(
+    () => Math.max(...(competitorData?.by_ward || []).map((r) => r.competitor_count), 1),
+    [competitorData?.by_ward],
+  );
 
   const filteredPotentialRankings = useMemo(() => {
     const rows = potentialResult?.rankings || [];
     const q = potentialSearch.trim().toLowerCase();
     if (!q) return rows;
-    return rows.filter((r: any) => String(r.ward_name).toLowerCase().includes(q));
+    return rows.filter((r) => String(r.ward_name).toLowerCase().includes(q));
   }, [potentialResult?.rankings, potentialSearch]);
 
-  const {
-    topThreeRankings,
-    comfortableBudgetCount,
-    totalBudgetCount,
-    budgetAllUnsupported,
-    budgetNoFit,
-    minRequiredCapital,
-  } = useMemo(() => {
-    const allRows: any[] = Array.isArray(potentialResult?.rankings) ? potentialResult.rankings : [];
-    const sortedByScore = [...allRows].sort(
-      (a, b) => Number(b.market_potential_score ?? 0) - Number(a.market_potential_score ?? 0),
-    );
-    if (budgetTier === 'all') {
-      return {
-        topThreeRankings: sortedByScore.slice(0, 3),
-        comfortableBudgetCount: 0,
-        totalBudgetCount: allRows.length,
-        budgetAllUnsupported: false,
-        budgetNoFit: false,
-        minRequiredCapital: null as number | null,
-      };
-    }
-    const allUnsupported = allRows.length > 0 && allRows.every(
-      (r) => !r.budget_fit || r.budget_fit.fit_by_tier?.[budgetTier] === 'unsupported',
-    );
-    if (allUnsupported) {
-      return {
-        topThreeRankings: sortedByScore.slice(0, 3),
-        comfortableBudgetCount: 0,
-        totalBudgetCount: allRows.length,
-        budgetAllUnsupported: true,
-        budgetNoFit: false,
-        minRequiredCapital: null as number | null,
-      };
-    }
-    const comfortable = sortedByScore.filter(
-      (r) => r.budget_fit?.fit_by_tier?.[budgetTier] === 'comfortable',
-    );
-    const comfortableViable = comfortable.filter(
-      (r) => r.budget_fit?.annual_cashflow_million === null
-        || r.budget_fit?.annual_cashflow_million === undefined
-        || Number(r.budget_fit.annual_cashflow_million) > 0,
-    );
-    const comfortableNegative = comfortable.filter(
-      (r) => r.budget_fit?.annual_cashflow_million !== null
-        && r.budget_fit?.annual_cashflow_million !== undefined
-        && Number(r.budget_fit.annual_cashflow_million) <= 0,
-    );
-    const tight = sortedByScore.filter(
-      (r) => r.budget_fit?.fit_by_tier?.[budgetTier] === 'tight',
-    );
-    const combined = [...comfortableViable, ...comfortableNegative, ...tight];
-    const capValues = allRows
-      .map((r) => Number(r.budget_fit?.required_capital_million))
-      .filter((n) => Number.isFinite(n) && n > 0);
-    return {
-      topThreeRankings: combined.slice(0, 3),
-      comfortableBudgetCount: comfortable.length,
-      totalBudgetCount: allRows.length,
-      budgetAllUnsupported: false,
-      budgetNoFit: combined.length === 0,
-      minRequiredCapital: capValues.length > 0 ? Math.min(...capValues) : null,
-    };
-  }, [budgetTier, potentialResult?.rankings]);
+  const { topThreeRankings } = suggestions;
 
-  const effectiveUnitEconomics: UnitEconomicsResult | null = useMemo(() => {
-    const base: UnitEconomicsResult | undefined = radiusResult?.unit_economics;
-    if (!base) return null;
-    if (base.status !== 'calculated') return base;
-    return recalculateUnitEconomics(base, financeOverrides);
-  }, [financeOverrides, radiusResult?.unit_economics]);
-
-  const hasLocalFinanceOverrides = useMemo(
-    () => Object.keys(sanitizeFinanceOverrides(financeOverrides)).length > 0,
-    [financeOverrides],
-  );
-
-  const handleFinanceInputChange = (field: keyof FinanceOverrides, rawValue: string, scale = 1) => {
-    if (rawValue.trim() === '') {
-      updateFinanceOverrides((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-      return;
-    }
-    const parsed = Number(rawValue);
-    if (!Number.isFinite(parsed)) return;
-    const scaled = parsed * scale;
-    const valid =
-      field === 'monthly_rent_million' ? scaled > 0 && scaled <= 500
-        : field === 'initial_capex_million' ? scaled > 0 && scaled <= 50_000
-          : field === 'avg_ticket_vnd' || field === 'adr_vnd' ? scaled > 0 && scaled <= 50_000_000
-            : field === 'peak_orders_per_day' ? scaled > 0 && scaled <= 10_000
-              : field === 'room_count' ? scaled >= 1 && scaled <= 500
-                : scaled > 0 && scaled <= 100;
-    if (!valid) return;
-    updateFinanceOverrides((prev) => ({
-      ...prev,
-      [field]: field === 'room_count' ? Math.round(scaled) : scaled,
-    }));
+  const changeRent = (raw: string) => {
+    const rent = Number(raw);
+    if (raw === '') updateFinanceOverrides({});
+    else if (Number.isFinite(rent) && rent >= 0) updateFinanceOverrides({ monthly_rent_million: rent });
   };
+
+  const liveRentPerSqm = useMemo(() => {
+    const rent = financeOverrides.monthly_rent_million;
+    const areaNum = Number(premises.area);
+    if (rent == null || !Number.isFinite(rent) || rent < 0) return null;
+    if (!premises.area?.trim() || !Number.isFinite(areaNum) || areaNum <= 0) return null;
+    return Math.round((rent * 1_000_000) / areaNum);
+  }, [financeOverrides.monthly_rent_million, premises.area]);
+
+  const isRadar = Boolean(radarPanel);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [analysisMode, siteComparisonMode, activeTab, isRadar]);
+  React.useEffect(() => {
+    if (!selectedWardCode || analysisMode !== 'potential') return;
+    panelRef.current?.querySelector<HTMLElement>('.area-card[data-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [analysisMode, selectedWardCode]);
 
   const isOverviewMode = analysisMode === 'explore';
 
   return (
-    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col border-l border-slate-200 bg-slate-50 lg:w-[380px]">
-      {/* Contextual Sub-header ONLY when a mode has 2 sub-views (no duplicate top tabs!) */}
+    <aside className="analytics flex h-full min-h-0 w-full shrink-0 flex-col border-l border-slate-200 lg:w-[410px] xl:w-[438px]">
       {isOverviewMode && (
         <div className="px-3.5 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-800">Tổng quan Huế</span>
+          <span className="text-xs font-semibold text-teal-950">Tổng quan Huế</span>
           <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
             <button
               type="button"
               onClick={() => onChangeTab('stats')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                activeTab !== 'rankings' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                activeTab !== 'rankings' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Biểu đồ
@@ -475,7 +381,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
               type="button"
               onClick={() => onChangeTab('rankings')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                activeTab === 'rankings' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                activeTab === 'rankings' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Bảng 40 xã
@@ -486,13 +392,13 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
       {analysisMode === 'radius' && (
         <div className="px-3.5 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-800">Khảo sát vị trí</span>
+          <span className="text-xs font-semibold text-teal-950">Khảo sát vị trí</span>
           <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
             <button
               type="button"
               onClick={() => onChangeAnalysisMode('radius')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                !siteComparisonMode ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                !siteComparisonMode ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Đo 1 điểm
@@ -501,7 +407,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
               type="button"
               onClick={onStartSiteComparison}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                siteComparisonMode ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                siteComparisonMode ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               So sánh 2–3 điểm
@@ -511,20 +417,12 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
       )}
 
       {/* Scrollable Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto gis-scroll p-3.5 space-y-3.5">
-        {/* ================= MODE 1: HUE TOURISM & SPENDING ================= */}
+      <div ref={panelRef} className="min-h-0 flex-1 overflow-y-auto gis-scroll p-3.5 lg:p-4 space-y-3.5">
+        {/* ================= MODE 1: TOURISM ================= */}
         {analysisMode === 'tourism' && (
           <TourismPanel
             data={tourismData}
             loading={tourismLoading}
-            season={tourismSeason}
-            onChangeSeason={(s) => onChangeTourismSeason?.(s)}
-            timeOfDay={tourismTimeOfDay}
-            onChangeTimeOfDay={(t) => onChangeTourismTimeOfDay?.(t)}
-            avgSpendMillion={tourismAvgSpend}
-            onChangeAvgSpendMillion={(v) => onChangeTourismAvgSpend?.(v)}
-            intlSharePct={tourismIntlShare}
-            onChangeIntlSharePct={(v) => onChangeTourismIntlShare?.(v)}
             selectedWardCode={selectedWardCode}
             onSelectWard={onSelectWardFromTable}
           />
@@ -533,46 +431,45 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {/* ================= MODE 2A: OVERVIEW CHARTS ================= */}
         {isOverviewMode && activeTab !== 'rankings' && (
           <>
-            {/* Scope Header */}
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  {isWardScope ? wardStats.ward_name : 'Toàn Thành phố Huế'}
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  {isWardScope
+            <div className="panel-art">
+              <img src={isWardScope && wardStats ? photoFor(wardStats.ward_name) : '/hue/citadel.jpg'} alt="" />
+              <div className="hero-content">
+                <span className="hero-kicker">
+                  {isWardScope && wardStats
                     ? `Hạng #${wardStats.rankings.population_rank}/40 dân số · #${wardStats.rankings.density_rank}/40 mật độ`
-                    : 'Dữ liệu 40 xã/phường mới (2025)'}
-                </p>
+                    : 'Nghị quyết 1675/NQ-UBTVQH15 · 2025'}
+                </span>
+                <div className="flex items-end justify-between gap-2">
+                  <h1>{isWardScope && wardStats ? wardStats.ward_name : 'Toàn Thành phố Huế'}</h1>
+                  {isWardScope && (
+                    <button
+                      type="button"
+                      onClick={onClearSelectedWard}
+                      className="text-[11px] px-2.5 py-1 rounded-full bg-white/90 hover:bg-white text-teal-900 font-semibold flex items-center gap-1 shrink-0"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Toàn Huế
+                    </button>
+                  )}
+                </div>
               </div>
-              {isWardScope && (
-                <button
-                  type="button"
-                  onClick={onClearSelectedWard}
-                  className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1 shrink-0"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Toàn Huế
-                </button>
-              )}
             </div>
 
-            {isWardScope && wardStats.merged_from && (
-              <div className="text-[11px] bg-blue-50/70 border border-blue-100 rounded-lg p-2.5 text-slate-700">
-                <span className="font-medium text-blue-900">Sáp nhập từ: </span>
+            {isWardScope && wardStats?.merged_from && (
+              <div className="text-[11px] bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 text-slate-700">
+                <span className="font-semibold text-teal-900">Sáp nhập từ: </span>
                 {wardStats.merged_from}
               </div>
             )}
 
-            {/* KPI Grid */}
             {kpis && (
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <Users className="w-3 h-3 text-blue-700" />
+                    <Users className="w-3.5 h-3.5 text-teal-700" />
                     Dân số (2025)
                   </div>
-                  <div className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_population).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[10px] text-slate-500 tabular-nums">
@@ -582,10 +479,10 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-teal-600" />
+                    <MapPin className="w-3.5 h-3.5 text-teal-600" />
                     Địa điểm (POI)
                   </div>
-                  <div className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_pois).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[10px] text-slate-500 tabular-nums">
@@ -595,10 +492,10 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <Building2 className="w-3 h-3 text-amber-600" />
+                    <Building2 className="w-3.5 h-3.5 text-amber-600" />
                     Doanh nghiệp
                   </div>
-                  <div className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_companies).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[10px] text-slate-500 tabular-nums">
@@ -608,37 +505,36 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
                   <div className="text-[11px] text-slate-500">Diện tích</div>
-                  <div className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="text-base font-bold text-teal-950 tabular-nums mt-0.5">
                     {Number(kpis.total_area_km2).toLocaleString('vi-VN')}
                     <span className="text-[10px] font-normal text-slate-500"> km²</span>
                   </div>
                   <div className="text-[10px] text-slate-500 font-medium tabular-nums">
-                    {isWardScope ? `Mã ${wardStats.ward_code}` : '21 phường · 19 xã'}
+                    {isWardScope && wardStats ? `Mã ${wardStats.ward_code}` : '21 phường · 19 xã'}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Clean Zero-Overlap Horizontal Bar Lists */}
             {!isWardScope && (
               <HorizontalBarList
-                title="Top 10 xã/phường đông dân nhất (bấm để xem)"
+                title="10 khu vực đông dân nhất"
                 items={topPopItems}
-                defaultColor="#1D4ED8"
+                defaultColor="#07685e"
               />
             )}
 
             <HorizontalBarList
-              title={`Địa điểm theo nhóm ${isWardScope ? `(${wardStats.ward_name})` : ''}`}
+              title={`Địa điểm theo nhóm ${isWardScope && wardStats ? `(${wardStats.ward_name})` : ''}`}
               items={poiBarItems}
               emptyText="Chưa có dữ liệu địa điểm trong khu vực này"
             />
 
             <HorizontalBarList
-              title={`Doanh nghiệp theo ngành ${isWardScope ? `(${wardStats.ward_name})` : ''}`}
+              title={`Doanh nghiệp theo ngành ${isWardScope && wardStats ? `(${wardStats.ward_name})` : ''}`}
               items={compIndustryItems}
               emptyText="Chưa ghi nhận doanh nghiệp trong khu vực này"
-              defaultColor="#D97706"
+              defaultColor="#b45309"
             />
           </>
         )}
@@ -647,10 +543,10 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {isOverviewMode && activeTab === 'rankings' && (
           <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-slate-800">40 xã/phường của Huế</h3>
+              <h3 className="text-xs font-semibold text-teal-950">40 xã/phường của Huế</h3>
               <select
                 value={tableSort}
-                onChange={(e) => setTableSort(e.target.value as any)}
+                onChange={(e) => setTableSort(e.target.value as 'population' | 'density' | 'companies_per_km2')}
                 className="h-7 px-2 text-[11px] bg-white border border-slate-200 rounded-lg"
               >
                 <option value="population">Xếp theo dân số</option>
@@ -671,16 +567,16 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 tabular-nums">
-                  {sortedWards.map((w: any, idx: number) => (
+                  {sortedWards.map((w, idx) => (
                     <tr
                       key={w.ward_code}
                       onClick={() => onSelectWardFromTable(w.ward_code, w.centroid_lon, w.centroid_lat)}
-                      className={`cursor-pointer hover:bg-blue-50/60 ${
+                      className={`cursor-pointer hover:bg-teal-50/60 ${
                         selectedWardCode === w.ward_code ? 'bg-amber-50' : ''
                       }`}
                     >
                       <td className="py-1.5 px-2 text-slate-400">{idx + 1}</td>
-                      <td className="py-1.5 px-2 font-medium text-slate-800">{w.name}</td>
+                      <td className="py-1.5 px-2 font-medium text-teal-950">{w.name}</td>
                       <td className="py-1.5 px-2 text-right">{Number(w.population).toLocaleString('vi-VN')}</td>
                       <td className="py-1.5 px-2 text-right text-slate-600">{Math.round(w.density).toLocaleString('vi-VN')}</td>
                       <td className="py-1.5 px-2 text-right font-semibold text-amber-800">{w.company_count}</td>
@@ -693,8 +589,8 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
             {dataQuality && (
               <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-blue-700" />
+                  <span className="text-xs font-semibold text-teal-950 flex items-center gap-1.5">
+                    <Database className="w-3.5 h-3.5 text-teal-700" />
                     Nguồn & Chất lượng dữ liệu
                   </span>
                   {dataQuality.all_checks_passed && (
@@ -707,6 +603,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 <div className="text-[11px] text-slate-600 space-y-1">
                   <div>• Địa giới & Dân số 2025: <b>sapnhap.bando.com.vn</b> (chính thức)</div>
                   <div>• Đường, Quán ăn & Doanh nghiệp: <b>OpenStreetMap</b></div>
+                  <div>• Ảnh thực tế: <b>Wikimedia Commons</b> (CC BY / CC BY-SA / Public Domain)</div>
                 </div>
               </div>
             )}
@@ -716,14 +613,22 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {/* ================= MODE 3: COMPETITORS ================= */}
         {analysisMode === 'competitors' && (
           <div className="space-y-3.5">
+            <div className="panel-art">
+              <img src={selectedWardName ? photoFor(selectedWardName) : '/hue/town.jpg'} alt="" />
+              <div className="hero-content">
+                <span className="hero-kicker">Phân tích OSM đã khử trùng</span>
+                <h1>Đối thủ cạnh tranh</h1>
+              </div>
+            </div>
+
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-slate-600 block">
-                Chọn loại hình muốn xem đối thủ
+                Đối thủ cùng ngành
               </label>
               <select
                 value={businessType}
                 onChange={(e) => onChangeBusinessType(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full h-10 px-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
               >
                 {BUSINESS_TYPES.map((b) => (
                   <option key={b.key} value={b.key}>
@@ -736,14 +641,14 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
             {competitorData && (
               <>
                 {selectedWardCode && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg bg-rose-50/70 border border-rose-200 px-2.5 py-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-rose-50/80 border border-rose-200 px-3 py-1.5 text-[11px]">
                     <span className="text-rose-900 truncate">
                       Đang lọc: <b>{selectedWardName || `Mã ${selectedWardCode}`}</b>
                     </span>
                     <button
                       type="button"
                       onClick={onClearSelectedWard}
-                      className="text-[10px] font-medium text-rose-800 hover:underline shrink-0"
+                      className="text-[10.5px] font-semibold text-rose-800 hover:underline shrink-0"
                     >
                       Xem toàn Huế
                     </button>
@@ -768,21 +673,22 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </div>
                   <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                     <div className="text-[11px] text-slate-600">Có mặt tại</div>
-                    <div className="text-lg font-bold text-slate-900">
-                      {competitorData.wards_with_competitors}/40 <span className="text-xs font-normal text-slate-500">xã/phường</span>
+                    <div className="text-lg font-bold text-teal-950">
+                      {competitorData.wards_with_competitors}/40{' '}
+                      <span className="text-xs font-normal text-slate-500">xã/phường</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
                     <input
                       type="text"
                       value={competitorSearch}
                       onChange={(e) => setCompetitorSearch(e.target.value)}
                       placeholder="Tìm nhanh tên xã/phường..."
-                      className="w-full h-7 pl-8 pr-2 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full h-8 pl-8 pr-2 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
                     />
                   </div>
                   <div className="border border-slate-200 rounded-xl bg-white overflow-hidden max-h-[420px] overflow-y-auto gis-scroll">
@@ -796,34 +702,45 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 tabular-nums">
-                        {filteredCompetitorWards.map((r: any) => (
-                          <tr
-                            key={r.ward_code}
-                            onClick={() => onSelectWardFromTable(r.ward_code)}
-                            className={`hover:bg-slate-50 cursor-pointer ${
-                              selectedWardCode === r.ward_code ? 'bg-rose-50/70' : ''
-                            }`}
-                          >
-                            <td className="py-1.5 px-2 font-medium text-slate-800">{r.ward_name}</td>
-                            <td className="py-1.5 px-2 text-right font-semibold">{r.competitor_count}</td>
-                            <td className="py-1.5 px-2 text-right text-slate-600">
-                              {Number(r.competitors_per_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-1.5 px-2 text-right">
-                              <span
-                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                                  r.competition_level === 'Cao'
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : r.competition_level === 'Trung bình'
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                {r.competition_level}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                        {filteredCompetitorWards.map((r) => {
+                          const sharePct = Math.round((r.competitor_count / maxCompetitorCount) * 100);
+                          return (
+                            <tr
+                              key={r.ward_code}
+                              onClick={() => onSelectWardFromTable(r.ward_code)}
+                              className={`hover:bg-teal-50/40 cursor-pointer ${
+                                selectedWardCode === r.ward_code ? 'bg-rose-50/70' : ''
+                              }`}
+                            >
+                              <td className="py-1.5 px-2 font-medium text-teal-950">
+                                <div>{r.ward_name}</div>
+                                <div className="mt-1 h-1 w-full max-w-[110px] rounded-full bg-slate-100 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-rose-500/80"
+                                    style={{ width: `${r.competitor_count > 0 ? Math.max(4, sharePct) : 0}%` }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-semibold">{r.competitor_count}</td>
+                              <td className="py-1.5 px-2 text-right text-slate-600">
+                                {Number(r.competitors_per_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="py-1.5 px-2 text-right">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                    r.competition_level === 'Cao'
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : r.competition_level === 'Trung bình'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-emerald-100 text-emerald-800'
+                                  }`}
+                                >
+                                  {r.competition_level}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -836,56 +753,23 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
         {/* ================= MODE 4: RADIUS & SITE COMPARISON ================= */}
         {analysisMode === 'radius' && (
           <div className="space-y-3.5">
-            <div className="grid grid-cols-1 gap-2.5 bg-white p-3 rounded-xl border border-slate-200">
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600 block">Loại hình kinh doanh</label>
+            <div className="area-filters">
+              <label>
+                <Store size={15} />
                 <select
+                  aria-label="Loại hình kinh doanh"
                   value={businessType}
                   onChange={(e) => onChangeBusinessType(e.target.value)}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 >
-                  {BUSINESS_TYPES.map((b) => (
-                    <option key={b.key} value={b.key}>
-                      {b.label}
-                    </option>
-                  ))}
+                  {BUSINESS_TYPES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
                 </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600 block">Bán kính quanh điểm chọn</label>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {RADIUS_PRESETS.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => onChangeRadiusM(r)}
-                      className={`py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                        radiusM === r
-                          ? 'bg-amber-600 text-white border-amber-700'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {r >= 1000 ? `${r / 1000} km` : `${r} m`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {!siteComparisonMode && scenarioSummary && (
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-600">
-                  <span className="truncate" title={scenarioSummary}>
-                    Kịch bản: <b className="text-orange-900">{scenarioSummary}</b>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onChangeAnalysisMode('tourism')}
-                    className="text-orange-700 hover:underline font-medium shrink-0"
-                  >
-                    Đổi mùa
-                  </button>
-                </div>
-              )}
+              </label>
+              <label>
+                <span className="shrink-0">Bán kính</span>
+                <select aria-label="Bán kính" value={radiusM} onChange={(e) => onChangeRadiusM(Number(e.target.value))}>
+                  {RADIUS_PRESETS.map((r) => <option value={r} key={r}>{r >= 1000 ? r / 1000 + ' km' : r + ' m'}</option>)}
+                </select>
+              </label>
             </div>
 
             {siteComparisonMode && (
@@ -894,7 +778,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                 data={comparisonData}
                 radiusM={radiusM}
                 businessLabel={BUSINESS_TYPES.find((item) => item.key === businessType)?.label || businessType}
-                scenarioLabel={scenarioSummary}
+                duplicateNotice={comparisonNotice}
                 onRemoveSite={onRemoveComparisonSite}
                 onRetrySite={onRetryComparisonSite}
                 onClear={onClearComparisonSites}
@@ -909,358 +793,199 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
             )}
 
             {!siteComparisonMode && !radiusLoading && !radiusResult && (
-              <div className="p-4 text-xs text-amber-950 bg-amber-50 border border-amber-200 rounded-xl space-y-1">
-                <div className="font-semibold">Bấm vào 1 vị trí trên bản đồ</div>
-                <p className="text-amber-900/90 leading-relaxed">
-                  Hệ thống sẽ vẽ vòng tròn {radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`} và tính ngay dân số, sức mua du lịch, khách sạn và đối thủ xung quanh.
+              <div className="space-y-3 text-center">
+                <div className="panel-art">
+                  <img src="/hue/town.jpg" alt="" />
+                  <div className="hero-content">
+                    <span className="hero-kicker">Khảo sát bán kính</span>
+                    <h1>Chọn điểm trên bản đồ</h1>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-600 px-2">
+                  Bấm vào bất kỳ vị trí nào trong địa giới TP. Huế để xem dân số ước tính, đối thủ, điểm du lịch và ghi chú mặt bằng thực địa.
                 </p>
               </div>
             )}
 
             {!siteComparisonMode && !radiusLoading && radiusResult && (
               <div className="space-y-3">
-                {/* Block 2: Unified Area & Tourism Demand Card */}
-                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 min-w-0">
-                      <Landmark className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                      <span className="truncate">Khu vực trong bán kính</span>
-                    </span>
-                    {onAddCurrentRadiusToComparison && (
-                      <button
-                        type="button"
-                        onClick={onAddCurrentRadiusToComparison}
-                        className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 text-[10.5px] font-semibold text-blue-900 transition-colors"
-                      >
-                        {comparisonSites.length >= 3
-                          ? 'Thay C'
-                          : `+ So sánh (${comparisonSites.length}/3)`}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5 tabular-nums">
-                    <div className="p-2 rounded-lg bg-amber-50/80 border border-amber-200/80">
-                      <div className="text-[10px] text-amber-800">Dân số ước tính</div>
-                      <div className="text-sm font-bold text-amber-950 mt-0.5">
-                        ~{Number(radiusResult.estimated_population).toLocaleString('vi-VN')}
-                      </div>
-                      <div className="text-[10px] text-amber-700">
-                        Diện tích: {Number(radiusResult.area_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km²
-                      </div>
+                {/* Compact visual ward header card with photo + Add to comparison CTA */}
+                <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5">
+                  <img
+                    src={photoFor(radiusResult.center_ward_name || 'Huế')}
+                    alt=""
+                    className="h-14 w-16 rounded-xl object-cover shrink-0 bg-slate-100"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-xs font-bold text-teal-950 truncate">
+                      {radiusResult.center_ward_name || 'Thành phố Huế'}
                     </div>
-                    <div className="p-2 rounded-lg bg-rose-50/80 border border-rose-200/80">
-                      <div className="text-[10px] text-rose-700">Đối thủ trong vùng</div>
-                      <div className="text-sm font-bold text-rose-900 mt-0.5">{radiusResult.competitor_count}</div>
-                      <div className="text-[10px] text-rose-600">
-                        POI: {radiusResult.poi_count} · DN: {radiusResult.company_count}
-                      </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
+                        Bán kính {radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`}
+                      </span>
+                      <span className="text-[10.5px] text-slate-500 tabular-nums">
+                        {Number(radiusResult.area_km2).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km²
+                      </span>
                     </div>
-                    {radiusResult.tourism_context && (
-                      <>
-                        <div className="p-2 rounded-lg bg-orange-50/60 border border-orange-100">
-                          <div className="text-[10px] text-slate-600">Sức mua / tháng</div>
-                          <div className="text-sm font-bold text-orange-900 mt-0.5">
-                            ~{Number(radiusResult.tourism_context.estimated_monthly_total_spending_bn).toLocaleString('vi-VN')} tỷ
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Du lịch {Number(radiusResult.tourism_context.tourist_share_pct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}% · Dân {Number(100 - radiusResult.tourism_context.tourist_share_pct).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}%
-                          </div>
-                        </div>
-                        <div className="p-2 rounded-lg bg-orange-50/60 border border-orange-100">
-                          <div className="text-[10px] text-slate-600">Hệ sinh thái du lịch</div>
-                          <div className="text-xs font-bold text-slate-900 mt-0.5 leading-snug">
-                            {radiusResult.tourism_context.nearby_accommodations} chỗ ở · {radiusResult.tourism_context.nearby_attractions} di sản
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Quán ăn & cafe: {radiusResult.tourism_context.nearby_fb_count}
-                          </div>
-                        </div>
-                      </>
-                    )}
                   </div>
+                  {onAddCurrentRadiusToComparison && (
+                    <button
+                      type="button"
+                      onClick={onAddCurrentRadiusToComparison}
+                      className="shrink-0 rounded-xl bg-teal-800 hover:bg-teal-900 px-2.5 py-2 text-[10.5px] font-semibold text-white transition-colors"
+                    >
+                      {comparisonSites.length >= 3
+                        ? 'Thay C'
+                        : `+ So sánh (${comparisonSites.length}/3)`}
+                    </button>
+                  )}
+                </div>
 
-                  {radiusResult.tourism_context?.nearest_landmarks?.length > 0 && (
-                    <div className="flex flex-wrap gap-1 text-[10px]">
-                      {radiusResult.tourism_context.nearest_landmarks.map((lm: any) => (
-                        <span key={lm.id} className="rounded-full bg-orange-50/70 px-2 py-0.5 border border-orange-200/80 text-slate-700">
+                {/* Uniform 2x2 Icon KPI Grid */}
+                <div className="grid grid-cols-2 gap-2 tabular-nums">
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
+                    <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+                      <Users className="w-3 h-3 text-teal-700" /> Dân số ước tính
+                    </div>
+                    <div className="text-base font-bold text-teal-950 mt-0.5">
+                      ~{Number(radiusResult.estimated_population).toLocaleString('vi-VN')}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/90">
+                    <div className="text-[10.5px] text-rose-700 flex items-center gap-1">
+                      <Store className="w-3 h-3 text-rose-600" /> Đối thủ trong vùng
+                    </div>
+                    <div className="text-base font-bold text-rose-900 mt-0.5">{radiusResult.competitor_count}</div>
+                    <div className="text-[10px] text-rose-700/80">
+                      POI: {radiusResult.poi_count} · DN: {radiusResult.company_count}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
+                    <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+                      <Landmark className="w-3 h-3 text-teal-700" /> Lưu trú gần đó
+                    </div>
+                    <div className="text-base font-bold text-teal-950 mt-0.5">
+                      {radiusResult.tourism_context?.nearby_accommodations ?? 0}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90">
+                    <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-amber-600" /> Ăn uống gần đó
+                    </div>
+                    <div className="text-base font-bold text-teal-950 mt-0.5">
+                      {radiusResult.tourism_context?.nearby_fb_count ?? 0}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Nearest 3 Hue landmarks chips */}
+                {radiusResult.tourism_context?.nearest_landmarks?.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-teal-950">3 mốc du lịch gần nhất</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {radiusResult.tourism_context.nearest_landmarks.slice(0, 3).map((lm) => (
+                        <span
+                          key={lm.id}
+                          className="rounded-full bg-amber-50/80 px-2.5 py-0.5 border border-amber-200 text-[10.5px] font-medium text-amber-950"
+                        >
                           {lm.name} · {Number(lm.distance_km).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km
                         </span>
                       ))}
                     </div>
-                  )}
-
-                  {radiusResult.tourism_context?.simple_advice && (
-                    <p className="text-[11px] leading-relaxed text-slate-700">
-                      {radiusResult.tourism_context.simple_advice}
-                    </p>
-                  )}
-                </div>
-
-                {/* Block 3: Break-even & Rainy-season Survival */}
-                {effectiveUnitEconomics && effectiveUnitEconomics.status === 'unsupported' && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-                    <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                      <Calculator className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      Hòa vốn & Gồng mùa mưa
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-slate-600">
-                      {effectiveUnitEconomics.note || 'Mô hình này chưa hỗ trợ tính nhanh hòa vốn tự động.'}
-                    </p>
                   </div>
                 )}
 
-                {effectiveUnitEconomics && effectiveUnitEconomics.status === 'calculated' && effectiveUnitEconomics.assumptions && effectiveUnitEconomics.break_even && effectiveUnitEconomics.peak && effectiveUnitEconomics.rainy && effectiveUnitEconomics.capital && (() => {
-                  const a = effectiveUnitEconomics.assumptions;
-                  const be = effectiveUnitEconomics.break_even;
-                  const peak = effectiveUnitEconomics.peak;
-                  const rainy = effectiveUnitEconomics.rainy;
-                  const cap = effectiveUnitEconomics.capital;
-                  const isRooms = effectiveUnitEconomics.mode === 'rooms';
-                  const annualCf = effectiveUnitEconomics.annual_cashflow_million ?? 0;
-                  const payback = effectiveUnitEconomics.payback_months;
-                  const beOccOver100 = isRooms && be.occupancy_pct !== null && be.occupancy_pct > 100;
-                  const roomCount = a.room_count ?? 1;
-                  const beRoomsNeeded = isRooms && be.occupancy_pct !== null
-                    ? (be.occupancy_pct / 100) * roomCount
-                    : null;
-                  const primaryWarningCode = effectiveUnitEconomics.warnings?.[0] || null;
-                  const statusTone = beOccOver100 || annualCf <= 0 || peak.cashflow_million <= 0
-                    ? 'border-rose-200 bg-rose-50 text-rose-900'
-                    : rainy.cashflow_million < 0
-                      ? 'border-amber-200 bg-amber-50 text-amber-950'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-900';
-                  const statusText = primaryWarningCode
-                    ? translateFinanceWarning(primaryWarningCode)
-                    : (rainy.cashflow_million >= 0
-                      ? 'Dòng tiền dự kiến vẫn dương cả mùa mưa (T9–T12).'
-                      : 'Cần giữ đủ quỹ dự phòng để vượt qua 4 tháng mùa mưa.');
-
-                  return (
-                    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5" data-testid="unit-economics-card">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                          <Calculator className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                          Hòa vốn & Gồng mùa mưa
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowFinanceEditor((v) => !v)}
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors shrink-0 ${
-                            showFinanceEditor
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {showFinanceEditor ? 'Ẩn chỉnh số' : 'Chỉnh số'}
-                        </button>
-                      </div>
-
-                      <div className="text-[10.5px] text-slate-600 tabular-nums">
-                        {isRooms
-                          ? `Thuê ${fmt1(a.monthly_rent_million)} tr · Vốn ${fmtInt(a.initial_capex_million)} tr · ${fmtInt(roomCount)} phòng · ${fmtK(a.adr_vnd ?? 0)}k/đêm`
-                          : `Thuê ${fmt1(a.monthly_rent_million)} tr · Vốn ${fmtInt(a.initial_capex_million)} tr · Giá đơn ${fmtK(a.avg_ticket_vnd ?? 0)}k · ${fmtInt(a.peak_orders_per_day ?? 0)} đơn/ng`}
-                      </div>
-
-                      {showFinanceEditor && (
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
-                          <div className="grid grid-cols-2 gap-2">
-                            <label className="space-y-0.5 text-[10px] text-slate-600">
-                              <span className="block">Tiền thuê/tháng (tr)</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={500}
-                                step={1}
-                                value={financeOverrides.monthly_rent_million ?? a.monthly_rent_million}
-                                onChange={(e) => handleFinanceInputChange('monthly_rent_million', e.target.value)}
-                                className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                              />
-                            </label>
-                            <label className="space-y-0.5 text-[10px] text-slate-600">
-                              <span className="block">{isRooms ? 'Vốn đầu tư (tr)' : 'Vốn mở quán (tr)'}</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={50000}
-                                step={10}
-                                value={financeOverrides.initial_capex_million ?? a.initial_capex_million}
-                                onChange={(e) => handleFinanceInputChange('initial_capex_million', e.target.value)}
-                                className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                              />
-                            </label>
-                            {isRooms ? (
-                              <>
-                                <label className="space-y-0.5 text-[10px] text-slate-600">
-                                  <span className="block">Số phòng</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={500}
-                                    step={1}
-                                    value={financeOverrides.room_count ?? a.room_count ?? 1}
-                                    onChange={(e) => handleFinanceInputChange('room_count', e.target.value)}
-                                    className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                                  />
-                                </label>
-                                <label className="space-y-0.5 text-[10px] text-slate-600">
-                                  <span className="block">Giá phòng/đêm (nghìn)</span>
-                                  <input
-                                    type="number"
-                                    min={50}
-                                    max={50000}
-                                    step={50}
-                                    value={Math.round((financeOverrides.adr_vnd ?? a.adr_vnd ?? 0) / 1000)}
-                                    onChange={(e) => handleFinanceInputChange('adr_vnd', e.target.value, 1000)}
-                                    className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                                  />
-                                </label>
-                                <label className="space-y-0.5 text-[10px] text-slate-600 col-span-2">
-                                  <span className="block">Công suất cao điểm (%)</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={100}
-                                    step={5}
-                                    value={financeOverrides.peak_occupancy_pct ?? a.peak_occupancy_pct ?? 0}
-                                    onChange={(e) => handleFinanceInputChange('peak_occupancy_pct', e.target.value)}
-                                    className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                                  />
-                                </label>
-                              </>
-                            ) : (
-                              <>
-                                <label className="space-y-0.5 text-[10px] text-slate-600">
-                                  <span className="block">Giá đơn (nghìn)</span>
-                                  <input
-                                    type="number"
-                                    min={5}
-                                    max={50000}
-                                    step={5}
-                                    value={Math.round((financeOverrides.avg_ticket_vnd ?? a.avg_ticket_vnd ?? 0) / 1000)}
-                                    onChange={(e) => handleFinanceInputChange('avg_ticket_vnd', e.target.value, 1000)}
-                                    className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                                  />
-                                </label>
-                                <label className="space-y-0.5 text-[10px] text-slate-600">
-                                  <span className="block">Khách cao điểm (đơn/ng)</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={10000}
-                                    step={5}
-                                    value={financeOverrides.peak_orders_per_day ?? a.peak_orders_per_day ?? 0}
-                                    onChange={(e) => handleFinanceInputChange('peak_orders_per_day', e.target.value)}
-                                    className="w-full h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
-                                  />
-                                </label>
-                              </>
-                            )}
-                          </div>
-                          <div className="flex justify-end pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => updateFinanceOverrides({})}
-                              disabled={!hasLocalFinanceOverrides}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <RotateCcw className="w-2.5 h-2.5" />
-                              Mặc định
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-2 gap-1.5 tabular-nums">
-                        <div className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-2">
-                          <div className="text-[10px] text-slate-500">Hòa vốn mỗi ngày</div>
-                          {isRooms ? (
-                            beOccOver100 ? (
-                              <>
-                                <div className="text-[11px] font-bold text-rose-700 leading-tight mt-0.5">
-                                  &gt;100% · Chưa hòa vốn được
-                                </div>
-                                <div className="text-[10px] text-rose-600">
-                                  Cần ~{fmt1(be.revenue_million)} tr/tháng
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="text-xs font-bold text-slate-900 mt-0.5">
-                                  {be.occupancy_pct !== null ? `${fmt1(be.occupancy_pct)}% công suất` : '—'}
-                                </div>
-                                <div className="text-[10px] text-slate-500">
-                                  {beRoomsNeeded !== null ? `~${fmt1(beRoomsNeeded)}/${fmtInt(roomCount)} phòng/đêm` : `~${fmt1(be.revenue_million)} tr/tháng`}
-                                </div>
-                              </>
-                            )
-                          ) : (
-                            <>
-                              <div className="text-xs font-bold text-slate-900 mt-0.5">
-                                {be.orders_per_day !== null ? `${fmtInt(be.orders_per_day)} đơn/ngày` : '—'}
-                              </div>
-                              <div className="text-[10px] text-slate-500">
-                                ~{fmt1(be.revenue_million)} tr/tháng
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        <div className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-2">
-                          <div className="text-[10px] text-slate-500">Thu hồi vốn setup</div>
-                          {payback !== null && payback !== undefined ? (
-                            <>
-                              <div className="text-xs font-bold text-emerald-800 mt-0.5">
-                                ~{fmtInt(payback)} tháng
-                              </div>
-                              <div className="text-[10px] text-slate-500">
-                                Năm: {fmtSigned1(annualCf)} tr
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <div className="text-xs font-bold text-rose-700 mt-0.5">Khó hoàn vốn</div>
-                              <div className="text-[10px] text-rose-600">
-                                {annualCf <= 0 ? 'Dòng tiền năm âm' : 'Vượt quá 10 năm'}
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        <div className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-2">
-                          <div className="text-[10px] text-slate-500">Cao điểm vs Mùa mưa</div>
-                          <div className="text-[11px] font-bold mt-0.5 leading-tight">
-                            <span className={peak.cashflow_million >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                              {fmtSigned1(peak.cashflow_million)}
-                            </span>
-                            <span className="text-slate-400"> → </span>
-                            <span className={rainy.cashflow_million >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                              {fmtSigned1(rainy.cashflow_million)}
-                            </span>
-                            <span className="text-[10px] font-medium text-slate-500"> tr/th</span>
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Mùa mưa (T9–T12) khách còn {fmtInt(rainy.retention_pct)}%
-                          </div>
-                        </div>
-
-                        <div className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-2">
-                          <div className="text-[10px] text-slate-500">Quỹ dự phòng T9–T12</div>
-                          <div className="text-xs font-bold text-slate-900 mt-0.5">
-                            ~{fmtInt(cap.reserve_million)} tr
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Tổng vốn mở: ~{fmtInt(cap.required_million)} tr (gồm cọc)
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className={`rounded-lg border px-2.5 py-1.5 text-[10.5px] leading-snug ${statusTone}`}>
-                        {statusText}
-                      </div>
+                {/* Inline Premises Notes card (replaces deleted PremisesSurvey.tsx) */}
+                <section className="premises rounded-2xl border border-teal-200/80 bg-white p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-teal-950">Ghi chú mặt bằng</h3>
+                    {liveRentPerSqm != null && (
+                      <span className="rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10.5px] font-bold text-teal-800 tabular-nums">
+                        {liveRentPerSqm.toLocaleString('vi-VN')} đ/m²/tháng
+                      </span>
+                    )}
+                  </div>
+                  {atCentroid && (
+                    <div className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10.5px] text-amber-900">
+                      Đang chọn tâm xã/phường. Chạm bản đồ để ghim đúng địa chỉ mặt bằng thực tế.
                     </div>
-                  );
-                })()}
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="col-span-2">
+                      Địa chỉ / tên đường
+                      <input
+                        type="text"
+                        placeholder="VD: 12 Hùng Vương"
+                        value={premises.address ?? ''}
+                        onChange={(e) => onChangePremises({ ...premises, address: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Diện tích (m²)
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="VD: 80"
+                        value={premises.area ?? ''}
+                        onChange={(e) => onChangePremises({ ...premises, area: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Mặt tiền (m)
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="VD: 5"
+                        value={premises.frontage ?? ''}
+                        onChange={(e) => onChangePremises({ ...premises, frontage: e.target.value })}
+                      />
+                    </label>
+                    <label className="col-span-2">
+                      Giá thuê chủ nhà báo (triệu/tháng — nhập 0 nếu miễn thuê)
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="Để trống nếu chưa hỏi giá"
+                        value={financeOverrides.monthly_rent_million ?? ''}
+                        onChange={(e) => changeRent(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-slate-600">Đỗ xe:</span>
+                      {(['Có', 'Không'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className="premises-pill"
+                          aria-pressed={premises.parking === opt}
+                          onClick={() => onChangePremises({ ...premises, parking: premises.parking === opt ? '' : opt })}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-slate-600">Ngập lụt:</span>
+                      {(['Chưa ghi nhận', 'Đã từng'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`premises-pill ${opt === 'Đã từng' ? 'premises-pill--warn' : ''}`}
+                          aria-pressed={premises.flood === opt}
+                          onClick={() => onChangePremises({ ...premises, flood: premises.flood === opt ? '' : opt })}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
 
                 {radiusResult.is_partially_outside_province && radiusResult.coverage_note && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[10.5px] text-amber-900 font-medium flex items-start gap-1.5">
@@ -1271,11 +996,11 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
 
                 {radiusResult.competitors?.length > 0 && (
                   <details className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                    <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-slate-800 select-none">
-                      Đối thủ gần nhất (hiện {Math.min(radiusResult.competitors.length, 20)} / {radiusResult.competitor_count})
+                    <summary className="disclosure-summary px-3 py-2 text-xs font-semibold text-teal-950">
+                      Đối thủ gần nhất ({Math.min(radiusResult.competitors.length, 20)} / {radiusResult.competitor_count})
                     </summary>
                     <div className="max-h-44 overflow-y-auto gis-scroll divide-y divide-slate-100 border-t border-slate-100">
-                      {radiusResult.competitors.slice(0, 20).map((c: any) => (
+                      {radiusResult.competitors.slice(0, 20).map((c) => (
                         <div key={c.id} className="px-3 py-1.5 text-[11px] flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="font-medium text-slate-800 truncate">{c.name}</div>
@@ -1290,15 +1015,14 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </details>
                 )}
 
-                {(effectiveUnitEconomics?.disclaimer || radiusResult.distance_note) && (
-                  <details className="text-[10px] bg-white border border-slate-200 rounded-xl p-2.5 text-slate-600">
-                    <summary className="cursor-pointer font-semibold text-slate-800 flex items-center gap-1 select-none">
+                {radiusResult.distance_note && (
+                  <details className="text-[10.5px] bg-white border border-slate-200 rounded-xl p-2.5 text-slate-600">
+                    <summary className="disclosure-summary font-semibold text-teal-950">
                       <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
                       Lưu ý phương pháp ước tính
                     </summary>
                     <div className="mt-2 pt-2 border-t border-slate-100 space-y-1.5 leading-relaxed">
-                      {radiusResult.distance_note && <p>{radiusResult.distance_note}</p>}
-                      {effectiveUnitEconomics?.disclaimer && <p>{effectiveUnitEconomics.disclaimer}</p>}
+                      <p>{radiusResult.distance_note}</p>
                     </div>
                   </details>
                 )}
@@ -1307,59 +1031,47 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
           </div>
         )}
 
-        {/* ================= MODE 5: MARKET POTENTIAL (GỢI Ý MỞ QUÁN) ================= */}
-        {analysisMode === 'potential' && (
+        {/* ================= MODE 5: RADAR / MARKET POTENTIAL ================= */}
+        {radarPanel}
+        {analysisMode === 'potential' && !isRadar && (
           <div className="space-y-3.5">
-            {/* Business Type + Collapsible Weights Trigger */}
-            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600 block">
-                  Bạn dự định mở mô hình nào?
-                </label>
-                <select
-                  value={businessType}
-                  onChange={(e) => onChangeBusinessType(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
-                >
-                  {BUSINESS_TYPES.map((b) => (
-                    <option key={b.key} value={b.key}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <RadarTabBar
+              active="sector"
+              onSelect={(tab) => {
+                if (tab === 'sector') return;
+                if (onSelectRadarTab) onSelectRadarTab(tab);
+                else onToggleRadar();
+              }}
+            />
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-600 block">
-                  Ngân sách dự kiến
-                </label>
-                <div className="grid grid-cols-4 gap-1">
-                  {BUDGET_TIERS.map((tier) => (
-                    <button
-                      key={tier.key}
-                      type="button"
-                      onClick={() => setBudgetTier(tier.key)}
-                      className={`text-[10px] whitespace-nowrap py-1.5 rounded-lg border font-medium transition-colors ${
-                        budgetTier === tier.key
-                          ? 'bg-emerald-700 text-white border-emerald-800'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {tier.label}
-                    </button>
-                  ))}
-                </div>
+            <div className="panel-art">
+              <img src="/hue/pagoda.jpg" alt="" />
+              <div className="hero-content">
+                <span className="hero-kicker">Xếp hạng 40 xã/phường</span>
+                <h1>Gợi ý theo ngành</h1>
               </div>
+            </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div className="space-y-3">
+              <div className="area-filters">
+                <label>
+                  <Store size={16} />
+                  <select
+                    aria-label="Loại hình kinh doanh"
+                    value={businessType}
+                    onChange={(e) => onChangeBusinessType(e.target.value)}
+                  >
+                    {BUSINESS_TYPES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                  </select>
+                </label>
                 <button
                   type="button"
+                  aria-label="Tùy chỉnh trọng số"
+                  title="Tùy chỉnh trọng số"
+                  aria-expanded={showWeightsEditor}
                   onClick={() => setShowWeightsEditor((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 hover:text-emerald-950"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Tùy chỉnh trọng số</span>
-                  {showWeightsEditor ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                  <SlidersHorizontal size={17} />
                 </button>
               </div>
 
@@ -1372,18 +1084,18 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   { key: 'w_business_activity', apiKey: 'business_activity', label: 'Hoạt động kinh doanh' },
                 ] as const;
                 const rawSum = weightItems.reduce(
-                  (sum, item) => sum + Number((potentialWeights as any)[item.key] || 0),
+                  (sum, item) => sum + Number(potentialWeights[item.key] || 0),
                   0,
                 );
                 return (
-                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
                     {rawSum === 0 && (
                       <div className="rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900 border border-amber-200">
                         Tổng đang là 0%; hệ thống tự dùng trọng số mặc định của ngành.
                       </div>
                     )}
                     {weightItems.map((item) => {
-                      const val = (potentialWeights as any)[item.key];
+                      const val = potentialWeights[item.key];
                       const effectivePct = rawSum > 0
                         ? Math.round((val / rawSum) * 100)
                         : potentialResult?.weights?.[item.apiKey] !== undefined
@@ -1409,7 +1121,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                             step={5}
                             value={val}
                             onChange={(e) => onChangePotentialWeight(item.key, Number(e.target.value))}
-                            className="w-full accent-emerald-700 h-1"
+                            className="w-full accent-teal-700 h-1"
                           />
                         </div>
                       );
@@ -1431,7 +1143,6 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
               })()}
             </div>
 
-            {/* Distinct Loading / Error / Empty states for Market Potential */}
             {potentialLoading && !potentialResult && (
               <div className="p-4 text-xs text-center text-slate-500 bg-white rounded-xl border border-slate-200">
                 Đang chấm điểm 40 xã/phường tại Huế...
@@ -1454,176 +1165,33 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
             {potentialResult && Array.isArray(potentialResult.rankings) && potentialResult.rankings.length > 0 && (
               <>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-slate-900">
-                      Top 3 khu vực nên khảo sát trước
-                    </h3>
-                    {budgetTier !== 'all' && !budgetAllUnsupported && (
-                      <span className="text-[10px] text-slate-500 tabular-nums shrink-0">
-                        Hợp vốn: {comfortableBudgetCount}/{totalBudgetCount} xã/phường
-                      </span>
-                    )}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <h3 className="text-sm font-semibold text-teal-950">Khu vực nổi bật</h3>
+                    <span className="text-[11px] text-slate-500">
+                      {potentialLoading ? 'Đang cập nhật…' : 'Điểm GIS / 100'}
+                    </span>
                   </div>
 
-                  {budgetTier !== 'all' && budgetAllUnsupported && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-100/80 px-2.5 py-1.5 text-[10.5px] text-slate-600">
-                      Lọc ngân sách áp dụng cho nhóm F&B & Lưu trú; giữ nguyên Top 3 theo điểm thị trường.
-                    </div>
-                  )}
-
-                  {budgetTier === 'over_800' && !budgetAllUnsupported && (
-                    <div className="text-[10px] text-slate-500">
-                      Nhóm &gt;800 tr xét mức thoải mái tới 1,6 tỷ (sát vốn tới 2,5 tỷ).
-                    </div>
-                  )}
-
-                  {budgetTier !== 'all' && !budgetAllUnsupported && budgetNoFit ? (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2 text-[11px] text-amber-950">
-                      <p className="leading-relaxed">
-                        Chưa có khu vực nào đủ mức vốn{' '}
-                        <b>{BUDGET_TIERS.find((t) => t.key === budgetTier)?.label.toLowerCase()}</b>{' '}
-                        cho mô hình này
-                        {minRequiredCapital !== null ? ` (vốn tối thiểu ~${fmtInt(minRequiredCapital)} tr)` : ''}.
-                        Gợi ý: nâng ngân sách hoặc thử Quán đặc sản Huế.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setBudgetTier('all')}
-                        className="rounded-lg border border-amber-300 bg-white hover:bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition-colors"
-                      >
-                        Xem tất cả mức vốn
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {topThreeRankings.map((r: any) => {
-                        const fit = r.budget_fit;
-                        const tierStatus: BudgetFitStatus | undefined =
-                          budgetTier !== 'all' ? fit?.fit_by_tier?.[budgetTier] : undefined;
-                        const isCashflowNegative = fit
-                          && fit.annual_cashflow_million !== null
-                          && fit.annual_cashflow_million !== undefined
-                          && Number(fit.annual_cashflow_million) <= 0;
-
-                        let unifiedBadge: { label: string; className: string } | null = null;
-                        if (budgetTier !== 'all' && !budgetAllUnsupported && tierStatus) {
-                          if ((tierStatus === 'comfortable' || tierStatus === 'tight') && isCashflowNegative) {
-                            unifiedBadge = {
-                              label: 'Đủ vốn · Dòng tiền âm',
-                              className: 'bg-amber-50 text-amber-900 border-amber-200',
-                            };
-                          } else {
-                            unifiedBadge = BUDGET_FIT_BADGES[tierStatus];
-                          }
-                        } else if (budgetTier === 'all' && isCashflowNegative) {
-                          unifiedBadge = {
-                            label: 'Dòng tiền âm',
-                            className: 'bg-amber-50 text-amber-900 border-amber-200',
-                          };
-                        }
-
-                        return (
-                          <div
-                            key={`top-${r.ward_code}`}
-                            className={`rounded-xl border bg-white p-2.5 space-y-1.5 transition-colors ${
-                              selectedWardCode === r.ward_code
-                                ? 'border-emerald-400 ring-1 ring-emerald-200'
-                                : 'border-slate-200 hover:border-emerald-300'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => onSelectWardFromTable(r.ward_code)}
-                              className="w-full flex items-center justify-between gap-2 text-left"
-                            >
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-900 shrink-0 tabular-nums">
-                                  #{r.rank}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-900 truncate">
-                                  {r.ward_name}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                                <span className="text-xs font-bold text-emerald-800">
-                                  {Number(r.market_potential_score).toLocaleString('vi-VN', {
-                                    minimumFractionDigits: 1,
-                                    maximumFractionDigits: 1,
-                                  })}
-                                </span>
-                                {unifiedBadge && (
-                                  <span className={`px-1.5 py-0.5 rounded-full border text-[10px] font-medium whitespace-nowrap ${unifiedBadge.className}`}>
-                                    {unifiedBadge.label}
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-
-                            <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] text-slate-500 tabular-nums">
-                              <span>{Number(r.population || 0).toLocaleString('vi-VN')} dân</span>
-                              <span>{r.accommodation_count ?? 0} chỗ ở</span>
-                              <span>{r.attraction_count ?? 0} di sản</span>
-                              <span>{r.sector_competitors ?? 0} đối thủ</span>
-                            </div>
-
-                            {fit && (
-                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] tabular-nums text-slate-600">
-                                <span>
-                                  Mặt bằng: <b className="text-slate-800">{fit.rent_range_million[0]}–{fit.rent_range_million[1]} tr/th</b>
-                                </span>
-                                {fit.required_capital_million !== null && fit.required_capital_million !== undefined && (
-                                  <span className="font-semibold text-slate-800">
-                                    Vốn ~{fmtInt(fit.required_capital_million)} tr
-                                  </span>
-                                )}
-                              </div>
-                            )}
-
-                            {(r.strength || r.main_risk) && (
-                              <div className="text-[10.5px] leading-snug space-y-0.5 pt-0.5">
-                                {r.strength && (
-                                  <div className="text-emerald-900">
-                                    <span className="font-semibold">Điểm mạnh:</span> {r.strength}
-                                  </div>
-                                )}
-                                {r.main_risk && (
-                                  <div className="text-amber-900">
-                                    <span className="font-semibold">Rủi ro chính:</span> {r.main_risk}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            <div className="flex items-center gap-1.5 pt-1">
-                              {onInspectWardCompetitors && (
-                                <button
-                                  type="button"
-                                  onClick={() => onInspectWardCompetitors(r.ward_code)}
-                                  className="flex-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2 py-1 text-[10.5px] font-medium text-slate-700 transition-colors"
-                                >
-                                  Xem đối thủ
-                                </button>
-                              )}
-                              {onSurveyWardLocation && (
-                                <button
-                                  type="button"
-                                  onClick={() => onSurveyWardLocation(r.ward_code)}
-                                  className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 text-[10.5px] font-semibold text-emerald-900 transition-colors"
-                                >
-                                  Khảo sát vị trí
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    {topThreeRankings.map((r, index) => (
+                      <AreaCard
+                        key={r.ward_code}
+                        row={r}
+                        position={index + 1}
+                        selected={selectedWardCode === r.ward_code}
+                        onSelect={() => (selectedWardCode === r.ward_code
+                          ? onClearSelectedWard()
+                          : onSelectWardFromTable(r.ward_code))}
+                        onSurvey={onSurveyWardLocation}
+                        onCompetitors={onInspectWardCompetitors}
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 <details className="rounded-xl border border-slate-200 bg-white p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-slate-800 select-none">
-                    Bảng xếp hạng đầy đủ 40 xã/phường &amp; 5 tiêu chí
+                  <summary className="disclosure-summary text-xs font-semibold text-teal-950">
+                    Xếp hạng {potentialResult.rankings.length} xã, phường
                   </summary>
                   <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-2">
                     <div className="relative">
@@ -1633,12 +1201,12 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                         value={potentialSearch}
                         onChange={(e) => setPotentialSearch(e.target.value)}
                         placeholder="Tìm nhanh tên xã/phường..."
-                        className="w-full h-7 pl-8 pr-2 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
+                        className="w-full h-7 pl-8 pr-2 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
                       />
                     </div>
 
                     <div className="border border-slate-200 rounded-xl bg-white overflow-hidden max-h-[300px] overflow-y-auto gis-scroll divide-y divide-slate-100">
-                      {filteredPotentialRankings.map((r: any) => {
+                      {filteredPotentialRankings.map((r) => {
                         const isExpanded = expandedWardCode === r.ward_code;
                         return (
                           <div key={r.ward_code} className="text-[11px]">
@@ -1648,14 +1216,14 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                                 setExpandedWardCode(isExpanded ? null : r.ward_code);
                                 onSelectWardFromTable(r.ward_code);
                               }}
-                              className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 text-left"
+                              className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-teal-50/40 text-left"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-slate-400 w-5 shrink-0 tabular-nums">#{r.rank}</span>
-                                <span className="font-medium text-slate-800 truncate">{r.ward_name}</span>
+                                <span className="font-medium text-teal-950 truncate">{r.ward_name}</span>
                                 {!r.poi_data_sufficient && (
                                   <span
-                                    className="rounded bg-orange-100 px-1 py-0.5 text-[9px] font-semibold text-orange-800 shrink-0"
+                                    className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800 shrink-0"
                                     title={`Chỉ có ${r.poi_count} điểm trên bản đồ`}
                                   >
                                     Ít dữ liệu
@@ -1663,10 +1231,10 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                                 )}
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                                <span className="font-bold text-emerald-800">
+                                <span className="font-bold text-teal-800">
                                   {Number(r.market_potential_score).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-medium">
+                                <span className="px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-medium">
                                   {r.potential_tier}
                                 </span>
                               </div>
@@ -1678,19 +1246,20 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                                   Chi tiết 5 tiêu chí (thang 0–100):
                                 </div>
                                 {Object.entries(POTENTIAL_WEIGHT_LABELS).map(([k, label]) => {
-                                  const score = Number(r.components[k] ?? 0);
+                                  const score = Number(r.components?.[k as keyof typeof r.components] ?? 0);
+                                  const roundedScore = Math.round(score);
                                   return (
                                     <div key={k} className="space-y-0.5">
                                       <div className="flex justify-between text-[10px]">
                                         <span className="text-slate-600">{label}</span>
-                                        <span className="font-semibold text-slate-800 tabular-nums">
-                                          {score.toFixed(0)}/100
+                                        <span className="font-semibold text-teal-950 tabular-nums">
+                                          {roundedScore}/100
                                         </span>
                                       </div>
                                       <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
                                         <div
-                                          className="h-full rounded-full bg-emerald-600"
-                                          style={{ width: `${Math.min(100, Math.max(2, score))}%` }}
+                                          className="h-full rounded-full bg-teal-600"
+                                          style={{ width: roundedScore <= 0 ? '0%' : `${Math.min(100, Math.max(2, roundedScore))}%` }}
                                         />
                                       </div>
                                     </div>
@@ -1705,17 +1274,16 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                   </div>
                 </details>
 
-                {/* Collapsible Disclaimer & Sensitivity Check so UI stays super clean */}
                 <details className="rounded-xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600">
-                  <summary className="cursor-pointer font-semibold text-slate-800 flex items-center gap-1.5 select-none">
+                  <summary className="disclosure-summary font-semibold text-teal-950">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    Lưu ý cách tính &amp; Kiểm tra độ ổn định Top 10
+                    Cách tính điểm
                   </summary>
                   <div className="mt-2.5 space-y-2.5 pt-2 border-t border-slate-100">
-                    <p className="text-[10px] leading-relaxed text-slate-600">
-                      Điểm GIS (thang 0–100) dùng để sàng lọc khu vực khảo sát thực địa, tách biệt với ước tính giá thuê và vốn mở quán tham khảo đi kèm từng khu vực. Các xã có dưới {potentialResult.methodology?.low_poi_count_threshold ?? 5} địa điểm được giữ điểm cạnh tranh trung tính 50/100.
+                    <p className="text-[10.5px] leading-relaxed text-slate-600">
+                      Điểm GIS (0–100) dùng để sàng lọc khu vực khảo sát thực địa. Các xã dưới {potentialResult.methodology?.low_poi_count_threshold ?? 5} địa điểm được giữ điểm cạnh tranh trung tính 50/100. Ảnh thực tế TP. Huế từ Wikimedia Commons (CC BY / CC BY-SA / Public Domain).
                     </p>
-                    {potentialResult.sensitivity_analysis?.scenarios?.length > 0 && (
+                    {potentialResult.sensitivity_analysis?.scenarios && potentialResult.sensitivity_analysis.scenarios.length > 0 && (
                       <div className="max-h-44 overflow-y-auto border border-slate-100 rounded-lg">
                         <table className="w-full text-[10px]">
                           <thead className="sticky top-0 bg-slate-50 text-slate-600">
@@ -1726,7 +1294,7 @@ export const RightAnalytics: React.FC<RightAnalyticsProps> = ({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 tabular-nums">
-                            {potentialResult.sensitivity_analysis.scenarios.map((s: any, idx: number) => (
+                            {potentialResult.sensitivity_analysis.scenarios.map((s, idx) => (
                               <tr key={`${s.weight}-${s.change_pct}-${idx}`}>
                                 <td className="px-1.5 py-1 text-slate-700">
                                   {POTENTIAL_WEIGHT_LABELS[s.weight] || s.weight}

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { TourismPanel } from './components/TourismPanel';
-import type { GeoJSONFeatureCollection, TourismOverviewResponse } from './types/gis';
+import type { GeoJSONFeatureCollection } from './types/gis';
 
 const apiMocks = vi.hoisted(() => ({
   getProvince: vi.fn(),
@@ -19,7 +19,9 @@ const apiMocks = vi.hoisted(() => ({
   getDataQuality: vi.fn(),
   getCompetitors: vi.fn(),
   getRadiusAnalysis: vi.fn(),
+  getRadar: vi.fn(),
   getMarketPotential: vi.fn(),
+  search: vi.fn(),
 }));
 
 const mapPropsSpy = vi.hoisted(() => ({
@@ -72,10 +74,12 @@ vi.mock('./components/WeMapCanvas', () => ({
 }));
 vi.mock('./components/RightAnalytics', () => ({
   RightAnalytics: ({
+    radarPanel, onToggleRadar,
     wardStats,
     radiusLoading,
     comparisonSites,
     comparisonData,
+    comparisonNotice,
     financeOverrides,
     potentialResult,
     onChangeAnalysisMode,
@@ -88,10 +92,12 @@ vi.mock('./components/RightAnalytics', () => ({
     onAddCurrentRadiusToComparison,
     onRetryComparisonSite,
   }: {
+    radarPanel: React.ReactNode; onToggleRadar: () => void;
     wardStats: any;
     radiusLoading: boolean;
-    comparisonSites: Array<{ id: string; label: string }>;
+    comparisonSites: Array<{ id: string; label: string; overrides?: { monthly_rent_million?: number } }>;
     comparisonData: Record<string, { result?: any; loading?: boolean; error?: string }>;
+    comparisonNotice?: string | null;
     financeOverrides?: Record<string, number>;
     potentialResult?: any;
     onChangeAnalysisMode: (mode: 'potential' | 'radius' | 'competitors') => void;
@@ -109,9 +115,14 @@ vi.mock('./components/RightAnalytics', () => ({
     mapPropsSpy.lastComparisonData = comparisonData;
     return (
       <>
+        {radarPanel}
+        <button onClick={onToggleRadar}>Single sector</button>
         <div data-testid="ward-stats">{wardStats?.ward_name || 'none'}</div>
         <div data-testid="radius-loading">{String(radiusLoading)}</div>
         <div data-testid="finance-overrides">{JSON.stringify(financeOverrides || {})}</div>
+        <div data-testid="comparison-count">{String(comparisonSites.length)}</div>
+        <div data-testid="comparison-overrides">{JSON.stringify(comparisonSites.map((s) => s.overrides ?? null))}</div>
+        {comparisonNotice && <div data-testid="comparison-notice">{comparisonNotice}</div>}
         <div data-testid="potential-result-count">{String(potentialResult?.rankings?.length ?? 'null')}</div>
         <button onClick={() => onChangeAnalysisMode('potential')}>Open potential analysis</button>
         <button onClick={() => onChangeAnalysisMode('competitors')}>Open competitors analysis</button>
@@ -119,7 +130,7 @@ vi.mock('./components/RightAnalytics', () => ({
         <button onClick={() => onChangeBusinessType('hotel')}>Switch to hotel</button>
         <button onClick={() => onChangeRadiusM(500)}>Radius 500</button>
         <button onClick={() => onChangeRadiusM(1000)}>Radius 1000</button>
-        <button onClick={() => onChangeFinanceOverrides?.({ monthly_rent_million: 30, peak_orders_per_day: 120 })}>
+        <button onClick={() => onChangeFinanceOverrides?.({ monthly_rent_million: 30 })}>
           Set finance override
         </button>
         <button onClick={() => onChangePotentialWeight('w_pop_density', 50)}>Custom weight</button>
@@ -210,12 +221,17 @@ describe('App analysis loading', () => {
     apiMocks.getDataQuality.mockResolvedValue({});
     apiMocks.getCompetitors.mockResolvedValue({});
     apiMocks.getRadiusAnalysis.mockResolvedValue({});
+    apiMocks.getRadar.mockResolvedValue({ rows: [] });
     apiMocks.getMarketPotential.mockResolvedValue({ rankings: [] });
+    apiMocks.search.mockResolvedValue({ query: '', total: 0, results: [] });
   });
 
   it('lands on investor market potential mode by default and lazily loads other modes', async () => {
     render(<App />);
     await waitFor(() => expect(apiMocks.getStatistics).toHaveBeenCalledOnce());
+    expect(apiMocks.getRadar).toHaveBeenCalledOnce();
+    expect(apiMocks.getMarketPotential).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Single sector' }));
     await waitFor(() => expect(apiMocks.getMarketPotential).toHaveBeenCalledOnce());
 
     expect(apiMocks.getBusinessPresets).toHaveBeenCalledOnce();
@@ -237,6 +253,7 @@ describe('App analysis loading', () => {
     apiMocks.getBusinessPresets.mockReturnValueOnce(delayedPresets.promise);
 
     render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Single sector' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open potential analysis' }));
     fireEvent.click(screen.getByRole('button', { name: 'Switch to hotel' }));
 
@@ -362,22 +379,16 @@ describe('App analysis loading', () => {
     });
     render(<App />);
 
-    fireEvent.click(screen.getByTitle('Hiện bảng phân tích'));
+    expect(screen.getByTitle('Ẩn bảng phân tích')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Start comparison' }));
 
     expect(screen.queryByRole('button', { name: 'Đóng bảng bên' })).toBeNull();
     fireEvent.click(screen.getByTestId('map'));
-    fireEvent.click(screen.getByTestId('map'));
+    fireEvent.click(screen.getByTestId('map-alt'));
 
     await waitFor(() => expect(apiMocks.getRadiusAnalysis).toHaveBeenCalledTimes(2));
-    const defaultScenario = {
-      season: 'all',
-      time_of_day: 'all',
-      avg_spend_million: 2.1,
-      intl_share_pct: 30,
-    };
-    expect(apiMocks.getRadiusAnalysis).toHaveBeenNthCalledWith(1, 16.47, 107.59, 1000, 'cafe', defaultScenario);
-    expect(apiMocks.getRadiusAnalysis).toHaveBeenNthCalledWith(2, 16.47, 107.59, 1000, 'cafe', defaultScenario);
+    expect(apiMocks.getRadiusAnalysis).toHaveBeenNthCalledWith(1, 16.47, 107.59, 1000, 'cafe');
+    expect(apiMocks.getRadiusAnalysis).toHaveBeenNthCalledWith(2, 16.48, 107.6, 1000, 'cafe');
 
     await waitFor(() => expect(mapPropsSpy.lastRadiusBufferData?.features).toHaveLength(2));
     expect(mapPropsSpy.lastRadiusBufferData?.features.map((f) => f.properties.site_label)).toEqual(['A', 'B']);
@@ -386,6 +397,32 @@ describe('App analysis loading', () => {
     fireEvent.click(screen.getByTitle('Ẩn bảng phân tích'));
     expect(mapPropsSpy.lastRadiusBufferData).toBeNull();
     expect(mapPropsSpy.lastRadiusPickActive).toBe(false);
+  });
+
+  it('prevents duplicate coordinates in site comparison mode and shows a duplicate notice', async () => {
+    apiMocks.getRadiusAnalysis.mockResolvedValue({
+      estimated_population: 50000,
+      competitor_count: 10,
+      poi_count: 100,
+    });
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start comparison' }));
+
+    fireEvent.click(screen.getByTestId('map'));
+    await waitFor(() => expect(screen.getByTestId('comparison-count').textContent).toBe('1'));
+    expect(screen.queryByTestId('comparison-notice')).toBeNull();
+
+    // Clicking the same map coordinate again must NOT append a second site
+    fireEvent.click(screen.getByTestId('map'));
+    expect(screen.getByTestId('comparison-count').textContent).toBe('1');
+    expect(screen.getByTestId('comparison-notice').textContent).toBe('Vị trí này đã có trong so sánh (Điểm A)');
+    expect(apiMocks.getRadiusAnalysis).toHaveBeenCalledTimes(1);
+
+    // Clicking a distinct coordinate appends Point B and clears the notice
+    fireEvent.click(screen.getByTestId('map-alt'));
+    await waitFor(() => expect(screen.getByTestId('comparison-count').textContent).toBe('2'));
+    expect(screen.queryByTestId('comparison-notice')).toBeNull();
   });
 
   it('clears stale ward stats on error, preserves ward error across unrelated successes, and resets radiusLoading during pending fetch', async () => {
@@ -452,7 +489,6 @@ describe('App analysis loading', () => {
         107.6,
         1000,
         'cafe',
-        { season: 'all', time_of_day: 'all', avg_spend_million: 2.1, intl_share_pct: 30 },
       ),
     );
     const callsBeforeAdd = apiMocks.getRadiusAnalysis.mock.calls.length;
@@ -462,144 +498,19 @@ describe('App analysis loading', () => {
     expect(apiMocks.getRadiusAnalysis).toHaveBeenCalledTimes(callsBeforeAdd);
   });
 
-  it('keeps TourismPanel reporting period bound to returned scenario data during delayed seasonal refresh', () => {
-    const baseData: TourismOverviewResponse = {
-      macro_2025: {
-        year: 2025,
-        total_visitors: 6300000,
-        international_visitors: 1890000,
-        domestic_visitors: 4410000,
-        international_share_pct: 30,
-        total_revenue_bn_vnd: 13230,
-        avg_spend_million_vnd: 2.1,
-        avg_stay_days: 2.0,
-        source: 'Test',
-      },
-      scenario: {
-        season: 'all',
-        season_label: 'Cả năm',
-        season_note: '',
-        time_of_day: 'all',
-        time_of_day_label: 'Cả ngày',
-        avg_spend_million_vnd: 2.1,
-        effective_avg_spend_million_vnd: 2.1,
-        intl_share_pct: 30,
-        estimated_annual_visitors: 6300000,
-        estimated_annual_tourist_spending_bn: 13230,
-      },
-      kpis: {
-        total_tourism_pois: 1200,
-        food_beverage_count: 789,
-        accommodation_count: 219,
-        attraction_count: 194,
-        total_population: 1432986,
-      },
-      assumptions_note: 'Minh họa',
-      spending_breakdown: [{ category: 'Lưu trú', share_pct: 32, estimated_bn: 4233.6 }],
-      fb_segments: [],
-      clusters: [
-        {
-          id: 'core',
-          name: 'Lõi đô thị',
-          short_name: 'Lõi',
-          color: '#EA580C',
-          peak_time: 'Cả ngày',
-          highlight: '',
-          ward_count: 4,
-          population: 200000,
-          food_count: 500,
-          accommodation_count: 160,
-          attraction_count: 100,
-          estimated_visitors_year: 4000000,
-          estimated_tourist_spending_bn: 6000,
-          estimated_local_spending_bn: 3000,
-          total_spending_bn: 9000,
-          focus_ward_code: '19789',
-          focus_lon: 107.59,
-          focus_lat: 16.46,
-        },
-      ],
-      service_gaps: [],
-      wards: [
-        {
-          ward_code: '19789',
-          ward_name: 'Phường Thuận Hóa',
-          unit_type: 'Phường',
-          cluster_id: 'core',
-          cluster_name: 'Lõi đô thị',
-          population: 98923,
-          density: 14132,
-          area_km2: 7,
-          food_count: 368,
-          accommodation_count: 146,
-          attraction_count: 35,
-          tourism_poi_count: 549,
-          estimated_visitors_year: 1900000,
-          estimated_visitors_month: 158333,
-          estimated_tourist_spending_bn: 3974.6,
-          estimated_local_spending_bn: 3323.8,
-          total_spending_bn: 7298.4,
-          tourist_spending_share_pct: 54.5,
-          rainy_season_stability: 'Cân bằng',
-          service_gap_label: 'Sôi động nhất',
-          service_gap_advice: '',
-          tourism_spending_score: 100,
-          tourism_rank: 1,
-          centroid_lon: 107.59,
-          centroid_lat: 16.46,
-        },
-      ],
-      landmarks_geojson: { type: 'FeatureCollection', features: [] },
-    };
-
-    // User clicked "peak", request is still loading, data still holds "all" scenario -> must remain annual (tỷ/năm)
-    const { rerender } = render(
-      <TourismPanel
-        data={baseData}
-        loading={true}
-        season="peak"
-        onChangeSeason={vi.fn()}
-        timeOfDay="all"
-        onChangeTimeOfDay={vi.fn()}
-        avgSpendMillion={2.1}
-        onChangeAvgSpendMillion={vi.fn()}
-        intlSharePct={30}
-        onChangeIntlSharePct={vi.fn()}
-        selectedWardCode=""
-        onSelectWard={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText('3.974,6 tỷ/năm')).toBeTruthy();
-    expect(screen.queryByText(/331,2/)).toBeNull();
-
-    // Once peak response arrives -> atomically switches to monthly (tỷ/th)
-    const peakData: TourismOverviewResponse = {
-      ...baseData,
-      scenario: { ...baseData.scenario, season: 'peak', estimated_annual_tourist_spending_bn: 18191.3 },
-      wards: [{ ...baseData.wards[0], estimated_tourist_spending_bn: 5465.0 }],
-    };
-    rerender(
-      <TourismPanel
-        data={peakData}
-        loading={false}
-        season="peak"
-        onChangeSeason={vi.fn()}
-        timeOfDay="all"
-        onChangeTimeOfDay={vi.fn()}
-        avgSpendMillion={2.1}
-        onChangeAvgSpendMillion={vi.fn()}
-        intlSharePct={30}
-        onChangeIntlSharePct={vi.fn()}
-        selectedWardCode=""
-        onSelectWard={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText('455,4 tỷ/th')).toBeTruthy();
+  it('shows only the sourced city total and local map counts', () => {
+    render(<TourismPanel loading={false} selectedWardCode="" onSelectWard={vi.fn()} data={{
+      kpis: { total_tourism_pois: 9, food_beverage_count: 3, attraction_count: 2, accommodation_count: 4 },
+      wards: [{ ward_code: '19789', ward_name: 'Phường Thuận Hóa', food_count: 3, accommodation_count: 4,
+        attraction_count: 2, tourism_poi_count: 9, poi_index: 100 }],
+      fb_segments: [], landmarks_geojson: { type: 'FeatureCollection', features: [] },
+    }}/>);
+    expect(screen.getByRole('link').getAttribute('href')).toContain('hue.gov.vn');
+    expect(screen.getAllByText('Thuận Hóa').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/tr\/khách/)).toBeNull();
   });
 
-  it('persists finance overrides across right panel toggle, carries them into comparison, and resets on business type change', async () => {
+  it('persists finance overrides across right panel toggle, carries them into comparison, and preserves saved rent on business type change', async () => {
     apiMocks.getMarketPotential
       .mockResolvedValueOnce({ rankings: [{ ward_code: '19789', ward_name: 'Phường Thuận Hóa' }] })
       .mockImplementation(() => new Promise(() => {}));
@@ -607,31 +518,10 @@ describe('App analysis loading', () => {
       estimated_population: 60000,
       competitor_count: 15,
       poi_count: 140,
-      unit_economics: {
-        status: 'calculated',
-        mode: 'orders',
-        assumptions: {
-          rent_tier: 'urban',
-          rent_tier_label: 'Nội đô',
-          rent_range_million: [15, 40],
-          monthly_rent_million: 22,
-          initial_capex_million: 180,
-          fixed_staff_overhead_million: 28,
-          contribution_margin_pct: 60,
-          deposit_months: 3,
-          avg_ticket_vnd: 45000,
-          peak_orders_per_day: 75,
-          adr_vnd: null,
-          room_count: null,
-          peak_occupancy_pct: null,
-          baseline_tourist_share_pct: 50,
-          rent_source: 'tier_assumption',
-        },
-        warnings: [],
-      },
     });
 
     render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Single sector' }));
     await waitFor(() => expect(screen.getByTestId('potential-result-count').textContent).toBe('1'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Open radius analysis' }));
@@ -641,22 +531,20 @@ describe('App analysis loading', () => {
     // Edit financial overrides and verify persistence across closing/reopening the right panel
     fireEvent.click(screen.getByRole('button', { name: 'Set finance override' }));
     expect(screen.getByTestId('finance-overrides').textContent).toBe(
-      JSON.stringify({ monthly_rent_million: 30, peak_orders_per_day: 120 }),
+      JSON.stringify({ monthly_rent_million: 30 }),
     );
     fireEvent.click(screen.getByTitle('Ẩn bảng phân tích'));
     fireEvent.click(screen.getByTitle('Hiện bảng phân tích'));
     expect(screen.getByTestId('finance-overrides').textContent).toBe(
-      JSON.stringify({ monthly_rent_million: 30, peak_orders_per_day: 120 }),
+      JSON.stringify({ monthly_rent_million: 30 }),
     );
     await waitFor(() => expect(apiMocks.getRadiusAnalysis).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByTestId('radius-loading').textContent).toBe('false'));
 
-    // Add current surveyed point to comparison -> stores recalculated unit_economics immediately
+    // Add current surveyed point to comparison -> reuses GIS counts
     fireEvent.click(screen.getByRole('button', { name: 'Add current to comparison' }));
-    expect(mapPropsSpy.lastComparisonData['site-0']?.result?.unit_economics?.assumptions?.monthly_rent_million).toBe(30);
-    expect(mapPropsSpy.lastComparisonData['site-0']?.result?.unit_economics?.assumptions?.peak_orders_per_day).toBe(120);
-
-    // Changing radius refetches site A WITH its persisted overrides
+    expect(mapPropsSpy.lastComparisonData['site-0']?.result?.estimated_population).toBe(60000);
+    // A fresh radius request must not transmit the user's rent.
     fireEvent.click(screen.getByRole('button', { name: 'Radius 500' }));
     await waitFor(() => expect(apiMocks.getRadiusAnalysis).toHaveBeenCalledTimes(3));
     expect(apiMocks.getRadiusAnalysis).toHaveBeenLastCalledWith(
@@ -664,13 +552,151 @@ describe('App analysis loading', () => {
       107.59,
       500,
       'cafe',
-      { season: 'all', time_of_day: 'all', avg_spend_million: 2.1, intl_share_pct: 30 },
-      { monthly_rent_million: 30, peak_orders_per_day: 120 },
     );
 
-    // Switching business type clears stale potentialResult and resets financeOverrides
+    // Switching business type clears stale potentialResult while preserving saved rent overrides
     fireEvent.click(screen.getByRole('button', { name: 'Switch to hotel' }));
-    expect(screen.getByTestId('finance-overrides').textContent).toBe('{}');
+    expect(screen.getByTestId('finance-overrides').textContent).toBe(
+      JSON.stringify({ monthly_rent_million: 30 }),
+    );
+    expect(screen.getByTestId('comparison-overrides').textContent).toBe(
+      JSON.stringify([{ monthly_rent_million: 30 }]),
+    );
     expect(screen.getByTestId('potential-result-count').textContent).toBe('null');
+  });
+
+  it('does not show stuck loading state when dismissing search during debounce window', async () => {
+    vi.useFakeTimers();
+    try {
+      apiMocks.search.mockResolvedValue({
+        query: 'Thuan',
+        total: 1,
+        results: [
+          {
+            type: 'ward',
+            id: '19789',
+            name: 'Phường Thuận Hóa',
+            subtitle: 'Thành phố Huế',
+            ward_code: '19789',
+            ward_name: 'Phường Thuận Hóa',
+            lon: 107.59,
+            lat: 16.47,
+          },
+        ],
+      });
+
+      render(<App />);
+      const input = screen.getByLabelText('Tìm địa điểm');
+
+      // (1) Complete search returning results
+      fireEvent.change(input, { target: { value: 'Thuan' } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Phường Thuận Hóa')).toBeTruthy();
+
+      // (2) Enter new query and dismiss via Escape within 240ms
+      fireEvent.change(input, { target: { value: 'Phu Xuan' } });
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      // (3) Advance timers past 240ms — cancelled debounced search must not fire
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(1);
+
+      // (4) Refocus search input -> 'Đang tìm...' and stale result must NOT be shown
+      fireEvent.focus(input);
+      expect(screen.queryByText('Đang tìm...')).toBeNull();
+      expect(screen.queryByText('Phường Thuận Hóa')).toBeNull();
+
+      // Also verify outside-click dismissal within 240ms
+      fireEvent.change(input, { target: { value: 'Kim Long' } });
+      fireEvent.mouseDown(document.body);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(1);
+      fireEvent.focus(input);
+      expect(screen.queryByText('Đang tìm...')).toBeNull();
+      expect(screen.queryByText('Phường Thuận Hóa')).toBeNull();
+
+      // Also verify blur dismissal within 240ms
+      fireEvent.change(input, { target: { value: 'Huong Thuy' } });
+      fireEvent.blur(input);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Đang tìm...')).toBeNull();
+      expect(screen.queryByText('Phường Thuận Hóa')).toBeNull();
+      expect(screen.queryByText(/Không tìm thấy kết quả/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('triggers a new search after selecting a result whose name exactly matches the query', async () => {
+    vi.useFakeTimers();
+    try {
+      apiMocks.search
+        .mockResolvedValueOnce({
+          query: 'Alpha',
+          total: 1,
+          results: [
+            {
+              type: 'poi',
+              id: 'alpha-1',
+              name: 'Alpha',
+              subtitle: 'Thành phố Huế',
+              ward_code: '19789',
+              ward_name: 'Phường Thuận Hóa',
+              lon: 107.59,
+              lat: 16.47,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          query: 'Delta',
+          total: 1,
+          results: [
+            {
+              type: 'poi',
+              id: 'delta-1',
+              name: 'Delta',
+              subtitle: 'Thành phố Huế',
+              ward_code: '19789',
+              ward_name: 'Phường Thuận Hóa',
+              lon: 107.6,
+              lat: 16.48,
+            },
+          ],
+        });
+
+      render(<App />);
+      const input = screen.getByLabelText('Tìm địa điểm');
+
+      fireEvent.change(input, { target: { value: 'Alpha' } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(1);
+      expect(apiMocks.search).toHaveBeenNthCalledWith(1, 'Alpha');
+
+      fireEvent.click(screen.getByRole('button', { name: /Alpha/ }));
+
+      fireEvent.change(input, { target: { value: 'Delta' } });
+      expect(screen.queryByText('Alpha')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(apiMocks.search).toHaveBeenCalledTimes(2);
+      expect(apiMocks.search).toHaveBeenNthCalledWith(2, 'Delta');
+      expect(screen.queryByText('Alpha')).toBeNull();
+      expect(screen.getByText('Delta')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

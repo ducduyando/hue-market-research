@@ -62,6 +62,7 @@ class SpatialStore:
         self.pois_utm_gdf: gpd.GeoDataFrame = gpd.GeoDataFrame()
         self.companies_gdf: gpd.GeoDataFrame = gpd.GeoDataFrame()
         self.companies_utm_gdf: gpd.GeoDataFrame = gpd.GeoDataFrame()
+        self.radar_rows: Optional[list[dict[str, Any]]] = None
         self.quality_report: dict[str, Any] = {}
 
         # R-tree spatial indexes (WGS84 & UTM 48N)
@@ -106,6 +107,7 @@ class SpatialStore:
             self.quality_report = json.loads(qr_path.read_text(encoding="utf-8"))
 
         self._build_indexes_and_caches()
+        self.radar_rows = None
 
     def _load_from_postgis(self, db_url: str) -> None:
         conn = psycopg2.connect(db_url)

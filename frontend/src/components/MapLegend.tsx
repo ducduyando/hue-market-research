@@ -13,6 +13,7 @@ interface MapLegendProps {
   layers: LayerVisibility;
   populationMetric: PopulationMetric;
   analysisMode: AnalysisMode;
+  radar?: boolean;
   hasPotentialData?: boolean;
   hasTourismData?: boolean;
   enabledRoadClasses: string[];
@@ -22,6 +23,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
   layers,
   populationMetric,
   analysisMode,
+  radar,
   hasPotentialData = true,
   hasTourismData = true,
   enabledRoadClasses,
@@ -40,22 +42,22 @@ export const MapLegend: React.FC<MapLegendProps> = ({
         : CHOROPLETH_POPULATION_STOPS;
 
   const choroplethTitle = showPotential
-    ? 'Điểm gợi ý mở quán (0–100)'
+    ? radar ? 'Điểm GIS Radar' : 'Điểm tiềm năng (0–100)'
     : showTourism
-      ? 'Chi tiêu & du lịch (0–100)'
+      ? 'Chỉ số điểm du lịch (%)'
       : populationMetric === 'density'
         ? 'Mật độ dân (người/km²)'
         : 'Tổng dân số (người)';
 
   return (
-    <div className="bg-white/92 backdrop-blur-xs border border-slate-200/90 rounded-lg shadow-sm px-2.5 py-2 text-[10px] w-[198px] pointer-events-auto">
+    <div className="bg-white/95 backdrop-blur-xs border border-teal-100 rounded-xl shadow-sm px-2.5 py-2 text-[10px] w-[198px] pointer-events-auto">
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 font-semibold text-slate-800"
+        className="w-full flex items-center justify-between gap-2 font-semibold text-teal-950"
       >
         <span>Chú giải</span>
-        {collapsed ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
+        {collapsed ? <ChevronUp className="w-3.5 h-3.5 text-teal-700" /> : <ChevronDown className="w-3.5 h-3.5 text-teal-700" />}
       </button>
 
       {!collapsed && (
@@ -76,6 +78,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
             </div>
           )}
 
+          {showPotential && radar && <div className="text-slate-600">Xám · Ít dữ liệu POI (&lt;5)</div>}
           {layers.roads && enabledRoadClasses.length > 0 && (
             <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-0.5">
               {ROAD_CLASSES.filter((r) => enabledRoadClasses.includes(r.key)).slice(0, 4).map((rc) => (
@@ -104,7 +107,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
               </div>
             )}
             {analysisMode === 'tourism' && (
-              <div className="flex items-center gap-1.5 text-orange-800 font-medium">
+              <div className="flex items-center gap-1.5 text-amber-800 font-medium">
                 <span className="w-2 h-2 rounded-full bg-orange-600 border border-white ring-1 ring-orange-400 shrink-0" />
                 <span>Điểm du lịch nổi bật</span>
               </div>

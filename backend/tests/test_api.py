@@ -8,6 +8,7 @@ import geopandas as gpd
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, shape
 
@@ -15,10 +16,10 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.main import app  # noqa: E402
+from app.schemas import GeoJSONFeatureModel  # noqa: E402
 from app.services.analytics import (  # noqa: E402
     analyze_competitors,
     analyze_radius,
-    compute_unit_economics,
     _deduplicate_company_entities,
     _match_business_type,
 )
@@ -595,277 +596,196 @@ def test_search_does_not_starve_companies_with_poi_matches(client):
     assert poi_count <= company_count * 2
 
 
-def test_tourism_overview_clusters_scenarios_and_radius_context(client):
-    base_res = client.get("/api/tourism/overview")
-    assert base_res.status_code == 200
-    base = base_res.json()
+def test_tourism_reports_map_counts_only(client):
+    response = client.get("/api/tourism/overview").json()
+    wards = response["wards"]
+    assert len(wards) == 40
+    assert response["landmarks_geojson"]["features"]
+    assert sum(w["tourism_poi_count"] for w in wards) == response["kpis"]["total_tourism_pois"]
+    assert max(w["poi_index"] for w in wards) == 100
+    for w in wards:
+        assert w["tourism_poi_count"] == sum(w[k] for k in ("food_count", "accommodation_count", "attraction_count"))
+        assert "estimated_tourist_spending_bn" not in w
+        assert 0 <= w["poi_index"] <= 100
 
-    assert len(base["wards"]) == 40
-    assert len(base["clusters"]) == 5
-    assert sum(c["ward_count"] for c in base["clusters"]) == 40
-    assert len(base["landmarks_geojson"]["features"]) >= 10
-    assert len(base["fb_segments"]) >= 4
-    assert base["macro_2025"]["total_visitors"] == 6_300_000
 
-    # Verify Phu Xuan's heritage-vs-lodging gap is flagged with honest plain wording
-    phu_xuan = next(w for w in base["wards"] if w["ward_code"] == "19753")
-    assert phu_xuan["attraction_count"] > 50
-    assert phu_xuan["accommodation_count"] <= 10
-    assert phu_xuan["service_gap_label"] == "Ít chỗ ở được ghi nhận quanh cụm di sản"
+@pytest.mark.parametrize("business", ["cafe", "hotel", "pharmacy"])
+def test_radius_without_financial_defaults(client, business):
+    r = client.get("/api/analysis/radius", params={
+        "lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": business,
+    }).json()
+    assert r["center_ward_code"] == "19789"
+    assert r["tourism_context"]["nearby_accommodations"] > 0
+    assert len(r["tourism_context"]["nearest_landmarks"]) == 3
+    assert "estimated_monthly_total_spending_bn" not in r["tourism_context"]
+    assert "unit_economics" not in r
 
-    # Unnamed fallback restaurants must not inflate cafe_tea segment
-    cafe_seg = next(s for s in base["fb_segments"] if s["key"] == "cafe_tea")
-    assert 250 <= cafe_seg["count"] <= 350
 
-    # Zero-tourism-POI wards receive 0 estimated visitors and accurate insufficient-data copy
-    zero_poi_wards = [w for w in base["wards"] if w["tourism_poi_count"] == 0]
-    if zero_poi_wards:
-        assert all(w["estimated_visitors_year"] == 0 for w in zero_poi_wards)
-        assert all(
-            w["service_gap_label"] in {"Dữ liệu bản đồ còn thưa", "Dữ liệu du lịch còn thưa"}
-            for w in zero_poi_wards
+def test_radar_matrix(client):
+    rows = client.get("/api/analysis/opportunity-radar").json()["rows"]
+    supported = {"cafe", "restaurant", "hue_specialty", "homestay", "hotel", "convenience"}
+    assert all("finance_defaults" not in p for p in client.get("/api/analysis/presets").json()["presets"])
+    codes = {w["properties"]["ward_code"] for w in client.get("/api/wards").json()["features"]}
+    assert len(rows) == len(codes) * len(supported)
+    assert {(r["ward_code"], r["business"]) for r in rows} == {(c, b) for c in codes for b in supported}
+    assert all("economics" not in r for r in rows)
+    assert client.get("/api/analysis/opportunity-radar").json()["rows"] == rows
+    cafe = client.get("/api/analysis/market-potential?business_type=cafe").json()["rankings"][0]
+    row = next(r for r in rows if r["ward_code"] == cafe["ward_code"] and r["business"] == "cafe")
+    assert row["market_potential_score"] == cafe["market_potential_score"]
+    assert "budget_fit" not in cafe
+
+
+def test_openapi_schemas_and_radar_components(client):
+    openapi = client.get("/openapi.json")
+    assert openapi.status_code == 200
+    schemas = openapi.json()["components"]["schemas"]
+    expected_schemas = {
+        "OpportunityRadarResponse",
+        "MarketPotentialResponse",
+        "RadiusAnalysisResponse",
+        "TourismOverviewResponse",
+        "CompetitorsResponse",
+        "ProvinceStatisticsResponse",
+        "WardStatisticsResponse",
+        "SearchResponse",
+    }
+    assert expected_schemas.issubset(schemas.keys())
+
+    radar_resp = client.get("/api/analysis/opportunity-radar")
+    assert radar_resp.status_code == 200
+    rows = radar_resp.json()["rows"]
+    assert len(rows) > 0
+    component_keys = {
+        "pop_density",
+        "poi_density",
+        "low_competition",
+        "road_access",
+        "business_activity",
+    }
+    for row in rows:
+        components = row["components"]
+        assert set(components.keys()) == component_keys
+        for val in components.values():
+            assert isinstance(val, (int, float))
+            assert 0 <= val <= 100
+
+    assert client.get("/api/metadata/filters").status_code == 200
+    assert client.get("/api/analysis/business-concentration").status_code == 200
+    assert client.get("/api/population").status_code == 200
+    assert client.get("/api/wards/19789").status_code == 200
+    assert client.get("/api/roads", params={"page_size": 50}).status_code == 200
+    assert client.get("/api/pois", params={"page_size": 50}).status_code == 200
+    assert client.get("/api/companies", params={"page_size": 50}).status_code == 200
+
+
+def test_market_potential_partial_weight_override_uses_percentage_scale(client):
+    baseline = client.get(
+        "/api/analysis/market-potential",
+        params={"business_type": "cafe"},
+    ).json()
+    partial = client.get(
+        "/api/analysis/market-potential",
+        params={"business_type": "cafe", "w_pop_density": 30},
+    )
+    assert partial.status_code == 200
+    data = partial.json()
+    assert data["weights"]["pop_density"] == pytest.approx(0.30)
+    assert data["weights"] == baseline["weights"]
+    assert data["rankings"][0]["ward_name"] == baseline["rankings"][0]["ward_name"]
+    assert data["rankings"][0]["market_potential_score"] == pytest.approx(80.0)
+    assert (
+        data["rankings"][0]["market_potential_score"]
+        == baseline["rankings"][0]["market_potential_score"]
+    )
+
+
+def test_market_potential_rejects_invalid_business_type(client):
+    response = client.get(
+        "/api/analysis/market-potential",
+        params={"business_type": "bogus"},
+    )
+    assert response.status_code == 422
+
+
+def test_data_quality_endpoint_and_all_openapi_get_schemas(client):
+    dq = client.get("/api/data-quality")
+    assert dq.status_code == 200
+    dq_body = dq.json()
+    assert isinstance(dq_body["integrity_checks"], dict)
+    assert dq_body["integrity_checks"]
+    assert dq_body["all_checks_passed"] is True
+
+    openapi = client.get("/openapi.json")
+    assert openapi.status_code == 200
+    doc = openapi.json()
+    schemas = doc["components"]["schemas"]
+    assert {
+        "DataQualityResponse",
+        "GeoJSONPoint",
+        "GeoJSONMultiPoint",
+        "GeoJSONLineString",
+        "GeoJSONMultiLineString",
+        "GeoJSONPolygon",
+        "GeoJSONMultiPolygon",
+        "GeoJSONGeometryCollection",
+        "GeoJSONMeta",
+        "GeoJSONFeatureModel",
+        "GeoJSONResponse",
+    }.issubset(schemas.keys())
+
+    api_get_ops = [
+        (path, op)
+        for path, methods in doc["paths"].items()
+        if path.startswith("/api/")
+        for method, op in methods.items()
+        if method.lower() == "get"
+    ]
+    assert len(api_get_ops) == 20
+    for path, op in api_get_ops:
+        schema = (
+            op.get("responses", {})
+            .get("200", {})
+            .get("content", {})
+            .get("application/json", {})
+            .get("schema", {})
         )
-        # Wards with >=5 non-tourism POIs (e.g. Huong An, Phu Vang) must NOT claim "dưới 5 điểm"
-        poi_counts = store.pois_gdf.groupby("ward_code").size().to_dict()
-        for w in zero_poi_wards:
-            if poi_counts.get(w["ward_code"], 0) >= 5:
-                assert w["service_gap_label"] == "Dữ liệu du lịch còn thưa"
-                assert "dưới 5 điểm" not in w["service_gap_advice"].lower()
-
-    # Seasonality: peak > all > rainy (and monthly totals exposed for seasonal comparison)
-    peak = client.get("/api/tourism/overview", params={"season": "peak"}).json()
-    rainy = client.get("/api/tourism/overview", params={"season": "rainy"}).json()
-    assert peak["scenario"]["estimated_annual_visitors"] > base["scenario"]["estimated_annual_visitors"]
-    assert rainy["scenario"]["estimated_annual_visitors"] < base["scenario"]["estimated_annual_visitors"]
-    assert peak["scenario"]["estimated_monthly_tourist_spending_bn"] > rainy["scenario"]["estimated_monthly_tourist_spending_bn"]
-
-    # Day vs Night shifts share between Phu Xuan (heritage) and Thuan Hoa (hospitality/nightlife)
-    day = client.get("/api/tourism/overview", params={"time_of_day": "day"}).json()
-    night = client.get("/api/tourism/overview", params={"time_of_day": "night"}).json()
-    day_px = next(w for w in day["wards"] if w["ward_code"] == "19753")["estimated_tourist_spending_bn"]
-    night_px = next(w for w in night["wards"] if w["ward_code"] == "19753")["estimated_tourist_spending_bn"]
-    assert day_px > night_px
-
-    # Radius endpoint includes easy-to-understand tourism_context and honors active scenario
-    rad_all = client.get("/api/analysis/radius", params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "cafe"}).json()
-    rad_rainy = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "cafe", "season": "rainy"},
-    ).json()
-    tc = rad_all["tourism_context"]
-    assert tc["nearby_accommodations"] > 0
-    assert len(tc["nearest_landmarks"]) == 3
-    assert tc["estimated_monthly_total_spending_bn"] > 0
-    assert tc["simple_advice"]
-    assert rad_rainy["tourism_context"]["scenario_applied"]["season"] == "rainy"
-    assert (
-        rad_rainy["tourism_context"]["estimated_monthly_tourist_spending_bn"]
-        < tc["estimated_monthly_tourist_spending_bn"]
-    )
-
-    # Dense tourist core (Pho Tay) must outrank sparse residential area in tourist spending
-    sparse = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.456, "lon": 107.589, "radius_m": 500, "business_type": "cafe"},
-    ).json()
-    assert (
-        tc["estimated_monthly_tourist_spending_bn"]
-        > sparse["tourism_context"]["estimated_monthly_tourist_spending_bn"]
-    )
+        assert schema, f"Missing 200 response schema for GET {path}"
+        assert "$ref" in schema, f"Expected named 200 response schema for GET {path}, got {schema}"
 
 
-def test_investor_economics_and_growth_poles(client):
-    # 1. /api/tourism/overview exposes macro_2026, finance_season_definition, and 3 growth_poles summing to 40 wards
-    overview = client.get("/api/tourism/overview").json()
-    assert overview["macro_2026"]["grdp_growth_pct"] == 10.02
-    assert overview["macro_2026"]["estimated_revenue_bn_vnd"] == 20_000.0
-    assert overview["finance_season_definition"]["peak_months"] == [1, 2, 3, 4, 5, 6, 7, 8]
-    assert overview["finance_season_definition"]["rainy_months"] == [9, 10, 11, 12]
-    assert len(overview["growth_poles"]) == 3
-    assert sum(p["ward_count"] for p in overview["growth_poles"]) == 40
-    assert sum(p["population"] for p in overview["growth_poles"]) == overview["kpis"]["total_population"]
-    assert {p["focus_ward_code"] for p in overview["growth_poles"]} == {"19789", "20137", "19900"}
+def test_geojson_discriminated_union_validation_and_live_endpoints(client):
+    invalid_geometries = [
+        {"type": "Point"},
+        {"type": "Point", "coordinates": "oops"},
+        {"type": "Point", "coordinates": [True, "2"]},
+        {"type": "Point", "coordinates": [False, 16.5]},
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1]]]},
+        {"type": "MultiPolygon", "coordinates": [[[[0, 0], [1, 0], [1, 1], [0, 1]]]]},
+        {"type": "GeometryCollection", "geometries": [{"bad": 2}]},
+    ]
+    for bad_geom in invalid_geometries:
+        with pytest.raises(ValidationError):
+            GeoJSONFeatureModel(type="Feature", properties={}, geometry=bad_geom)
 
-    # 2. /api/analysis/presets exposes finance_defaults for F&B/lodging presets and marks pharmacy/bank/education unsupported
-    presets = client.get("/api/analysis/presets").json()["presets"]
-    by_key = {p["key"]: p for p in presets}
-    for key in ("cafe", "hue_specialty", "restaurant", "convenience"):
-        assert by_key[key]["finance_defaults"]["supported"] is True
-        assert by_key[key]["finance_defaults"]["mode"] == "orders"
-    for key in ("homestay", "hotel"):
-        assert by_key[key]["finance_defaults"]["supported"] is True
-        assert by_key[key]["finance_defaults"]["mode"] == "rooms"
-    for key in ("pharmacy", "bank", "education"):
-        assert by_key[key]["finance_defaults"]["supported"] is False
+    valid_geometries = [
+        {"type": "Point", "coordinates": [107, 16.5]},
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+    ]
+    for good_geom in valid_geometries:
+        model = GeoJSONFeatureModel(type="Feature", properties={}, geometry=good_geom)
+        assert model.geometry is not None
 
-    # 3. /api/analysis/radius returns unit_economics for cafe & homestay, unsupported for pharmacy,
-    #    honors overrides, and prevents seasonal double-counting between season=all and season=rainy
-    cafe_all = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "cafe", "season": "all"},
-    ).json()
-    cafe_rainy = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "cafe", "season": "rainy"},
-    ).json()
-    ue_all = cafe_all["unit_economics"]
-    ue_rainy = cafe_rainy["unit_economics"]
-    assert ue_all["status"] == "calculated"
-    assert ue_all["mode"] == "orders"
-    assert ue_all["assumptions"]["rent_tier"] == "prime"
-    assert ue_all["assumptions"]["rent_source"] == "tier_assumption"
-    assert ue_all["break_even"]["orders_per_day"] > 0
-    assert (
-        cafe_all["tourism_context"]["baseline_tourist_share_pct"]
-        == cafe_rainy["tourism_context"]["baseline_tourist_share_pct"]
-    )
-    assert ue_all["rainy"]["retention_pct"] == ue_rainy["rainy"]["retention_pct"]
-
-    cafe_override = client.get(
-        "/api/analysis/radius",
-        params={
-            "lat": 16.469621,
-            "lon": 107.594159,
-            "radius_m": 500,
-            "business_type": "cafe",
-            "monthly_rent_million": 25,
-        },
-    ).json()["unit_economics"]
-    assert cafe_override["assumptions"]["monthly_rent_million"] == 25.0
-    assert cafe_override["assumptions"]["rent_source"] == "user_input"
-    assert cafe_override["capital"]["deposit_million"] == 75.0
-
-    homestay = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "homestay"},
-    ).json()["unit_economics"]
-    assert homestay["status"] == "calculated"
-    assert homestay["mode"] == "rooms"
-    assert homestay["assumptions"]["baseline_tourist_share_pct"] >= 70.0
-    assert homestay["break_even"]["occupancy_pct"] is not None
-
-    pharmacy = client.get(
-        "/api/analysis/radius",
-        params={"lat": 16.469621, "lon": 107.594159, "radius_m": 500, "business_type": "pharmacy"},
-    ).json()["unit_economics"]
-    assert pharmacy["status"] == "unsupported"
-    assert "không áp dụng mẫu ước tính" in pharmacy["note"]
-
-    # 4. /api/analysis/market-potential includes budget_fit on all 40 wards and keeps Phường Thuận Hóa score == 80.0
-    mp = client.get("/api/analysis/market-potential", params={"business_type": "cafe"}).json()
-    assert len(mp["rankings"]) == 40
-    assert mp["rankings"][0]["ward_name"] == "Phường Thuận Hóa"
-    assert mp["rankings"][0]["market_potential_score"] == 80.0
-    valid_fits = {"comfortable", "tight", "over_budget", "unsupported"}
-    for row in mp["rankings"]:
-        bf = row["budget_fit"]
-        assert bf["rent_tier"] in {"prime", "urban", "outer"}
-        assert bf["required_capital_million"] is not None
-        assert set(bf["fit_by_tier"].keys()) == {"under_300", "300_800", "over_800"}
-        assert all(v in valid_fits for v in bf["fit_by_tier"].values())
-
-    mp_pharm = client.get("/api/analysis/market-potential", params={"business_type": "pharmacy"}).json()
-    assert all(row["budget_fit"]["required_capital_million"] is None for row in mp_pharm["rankings"])
-    assert all(
-        all(v == "unsupported" for v in row["budget_fit"]["fit_by_tier"].values())
-        for row in mp_pharm["rankings"]
-    )
-
-
-def test_radius_rent_tier_uses_center_ward_across_radii(client):
-    # Phố Tây lies inside Phường Thuận Hóa (19789), so suggested rent must stay 45.0m at 500m, 2000m, and 5000m
-    for radius_m in (500, 2000, 5000):
-        res = client.get(
-            "/api/analysis/radius",
-            params={
-                "lat": 16.469621,
-                "lon": 107.594159,
-                "radius_m": radius_m,
-                "business_type": "cafe",
-            },
-        )
-        assert res.status_code == 200
-        body = res.json()
-        assert body["center_ward_code"] == "19789"
-        assert body["unit_economics"]["assumptions"]["rent_tier"] == "prime"
-        assert body["unit_economics"]["assumptions"]["monthly_rent_million"] == 45.0
-
-
-def test_market_potential_strict_budget_ceilings(client):
-    mp = client.get("/api/analysis/market-potential", params={"business_type": "cafe"}).json()
-    for row in mp["rankings"]:
-        bf = row["budget_fit"]
-        req = bf["required_capital_million"]
-        fits = bf["fit_by_tier"]
-        if req > 300.0:
-            assert fits["under_300"] == "over_budget", f"{row['ward_name']} req={req} fit={fits['under_300']}"
-        elif req > 255.0:
-            assert fits["under_300"] == "tight"
-        else:
-            assert fits["under_300"] == "comfortable"
-
-        if req > 800.0:
-            assert fits["300_800"] == "over_budget"
-        elif req > 680.0:
-            assert fits["300_800"] == "tight"
-        else:
-            assert fits["300_800"] == "comfortable"
-
-        if req > 2500.0:
-            assert fits["over_800"] == "over_budget"
-        elif req > 1600.0:
-            assert fits["over_800"] == "tight"
-        else:
-            assert fits["over_800"] == "comfortable"
-
-
-def test_unit_economics_golden_fixture_full_precision():
-    # Golden fixture shared with frontend tests:
-    # Unrounded annual cashflow is -0.066m (8 * 9.35 + 4 * -18.7165), whereas rounding intermediates flips sign to +0.4m.
-    ue = compute_unit_economics(
-        business_type="cafe",
-        ward_code="19789",
-        density=5000.0,
-        baseline_tourist_share_pct=72.4,
-        peak_orders_per_day=75,
-        monthly_rent_million=23.4,
-        initial_capex_million=180,
-        avg_ticket_vnd=45000,
-    )
-    assert ue["status"] == "calculated"
-    assert ue["assumptions"]["contribution_margin_pct"] == 60.0
-    assert ue["assumptions"]["fixed_staff_overhead_million"] == 28.0
-    assert ue["assumptions"]["deposit_months"] == 3
-    assert ue["assumptions"]["baseline_tourist_share_pct"] == 72.4
-    assert ue["break_even"]["revenue_million"] == 85.7
-    assert ue["break_even"]["orders_per_day"] == 64
-    assert ue["peak"]["revenue_million"] == 101.3
-    assert ue["peak"]["cashflow_million"] == 9.4
-    assert ue["rainy"]["retention_pct"] == 53.8
-    assert ue["rainy"]["revenue_million"] == 54.5
-    assert ue["rainy"]["cashflow_million"] == -18.7
-    assert ue["rainy"]["four_month_deficit_million"] == 74.9
-    assert ue["capital"]["deposit_million"] == 70.2
-    assert ue["capital"]["reserve_million"] == 154.2
-    assert ue["capital"]["required_million"] == 404.4
-    assert ue["annual_cashflow_million"] == -0.1
-    assert ue["payback_months"] is None
-    assert ue["warnings"] == ["NEGATIVE_ANNUAL_CASHFLOW", "RAINY_SEASON_LOSS"]
-
-    # Second midpoint parity fixture (50% tourist share, 125 orders, 22m rent -> 473.3m annual)
-    ue2 = compute_unit_economics(
-        business_type="cafe",
-        ward_code="19753",
-        density=5000.0,
-        baseline_tourist_share_pct=50.0,
-        peak_orders_per_day=125,
-        monthly_rent_million=22.0,
-        initial_capex_million=180,
-        avg_ticket_vnd=45000,
-    )
-    assert ue2["annual_cashflow_million"] == 473.3
-
-
-def test_tourism_rainy_season_label_matches_finance(client):
-    rainy = client.get("/api/tourism/overview", params={"season": "rainy"}).json()
-    assert rainy["scenario"]["season_label"] == "Mùa mưa Huế (T9–T12)"
+    endpoints = [
+        ("/api/province", None),
+        ("/api/wards", None),
+        ("/api/roads", {"page_size": 50}),
+        ("/api/pois", {"page_size": 50}),
+        ("/api/companies", {"page_size": 50}),
+        ("/api/tourism/overview", None),
+        ("/api/analysis/competitors", {"business_type": "cafe"}),
+        ("/api/analysis/radius", {"lat": 16.4674, "lon": 107.5905, "radius_m": 1000}),
+    ]
+    for path, params in endpoints:
+        resp = client.get(path, params=params)
+        assert resp.status_code == 200, f"GET {path} failed with {resp.status_code}"

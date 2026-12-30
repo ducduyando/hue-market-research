@@ -13,9 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import type { AnalysisMode, FilterOptions, LayerVisibility, PopulationMetric } from '../types/gis';
-import { POI_CATEGORY_COLORS, ROAD_CLASSES } from '../utils/wemapStyles';
+import { BASEMAP_OPTIONS, POI_CATEGORY_COLORS, ROAD_CLASSES } from '../utils/wemapStyles';
 
 interface LeftSidebarProps {
+  basemapId: string;
+  onChangeBasemap: (id: string) => void;
+  usingBackupBasemap?: boolean;
   analysisMode?: AnalysisMode;
   layers: LayerVisibility;
   onToggleLayer: (key: keyof LayerVisibility) => void;
@@ -43,6 +46,8 @@ interface LeftSidebarProps {
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  basemapId, onChangeBasemap,
+  usingBackupBasemap = false,
   analysisMode = 'explore',
   layers,
   onToggleLayer,
@@ -87,7 +92,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       title: 'Màu mật độ dân số',
       meta: '40 xã/phường',
       icon: <Users className="w-3.5 h-3.5" />,
-      accent: 'text-sky-700',
+      accent: 'text-teal-700',
     },
     {
       key: 'pois',
@@ -115,14 +120,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       title: 'Ranh giới 40 xã / phường',
       meta: '21 phường · 19 xã',
       icon: <SlidersHorizontal className="w-3.5 h-3.5" />,
-      accent: 'text-indigo-700',
+      accent: 'text-teal-800',
     },
     {
       key: 'province',
       title: 'Đường viền TP. Huế',
       meta: '4.947 km²',
       icon: <Map className="w-3.5 h-3.5" />,
-      accent: 'text-blue-800',
+      accent: 'text-teal-900',
     },
   ];
 
@@ -143,10 +148,23 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto gis-scroll p-3 space-y-4">
-        {/* Compact 6 Map Layers Switch List FIRST */}
+        <div className="space-y-1">
+          <label className="flex items-center justify-between text-xs font-medium">
+            Bản đồ nền
+            <select className="rounded-lg border border-slate-200 px-2 py-2" value={basemapId}
+              onChange={(e) => onChangeBasemap(e.target.value)}>
+              {BASEMAP_OPTIONS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+            </select>
+          </label>
+          {usingBackupBasemap && (
+            <div role="status" className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-900">
+              Đang dùng nền Esri
+            </div>
+          )}
+        </div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-slate-800">Các lớp hiển thị trên bản đồ</span>
+            <span className="text-xs font-semibold text-slate-800">Lớp dữ liệu</span>
             <span className="text-[10px] text-slate-500 tabular-nums">
               {effectiveActiveLayers}/6 đang hiện
             </span>
@@ -182,21 +200,25 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     aria-checked={active}
                     aria-label={`Bật hoặc tắt ${item.title}`}
                     onClick={() => onToggleLayer(item.key)}
-                    className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
-                      active ? 'bg-blue-700' : 'bg-slate-200'
-                    }`}
+                    className="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-end"
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        active ? 'translate-x-4' : 'translate-x-0.5'
+                      className={`relative inline-flex h-4.5 w-8 items-center rounded-full transition-colors ${
+                        active ? 'bg-teal-800' : 'bg-slate-200'
                       }`}
-                    />
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                          active ? 'translate-x-4' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
 
                 {item.key === 'population' && active && popOverriddenByMode && (
                   <div className="px-2 pb-2 pt-1 border-t border-slate-200/60 text-[10px] text-amber-800">
-                    Đang hiển thị màu của chế độ {analysisMode === 'tourism' ? 'Du lịch' : 'Gợi ý'}. Chuyển sang Tổng quan để chỉnh màu dân số.
+                    Xem màu dân số ở mục Tổng quan.
                   </div>
                 )}
 
@@ -207,7 +229,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         type="button"
                         onClick={() => onChangePopulationMetric('density')}
                         className={`text-[10px] py-1 rounded font-medium ${
-                          populationMetric === 'density' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600'
+                          populationMetric === 'density' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600'
                         }`}
                       >
                         Mật độ dân
@@ -216,7 +238,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         type="button"
                         onClick={() => onChangePopulationMetric('population')}
                         className={`text-[10px] py-1 rounded font-medium ${
-                          populationMetric === 'population' ? 'bg-white text-blue-800 shadow-xs' : 'text-slate-600'
+                          populationMetric === 'population' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600'
                         }`}
                       >
                         Tổng dân số
@@ -230,7 +252,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         max={90}
                         value={Math.round(layerOpacity.population * 100)}
                         onChange={(e) => onChangeOpacity('population', Number(e.target.value) / 100)}
-                        className="flex-1 accent-blue-700 h-1"
+                        className="flex-1 accent-teal-700 h-1"
                       />
                       <span className="tabular-nums w-7 text-right">{Math.round(layerOpacity.population * 100)}%</span>
                     </div>
@@ -255,7 +277,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                               type="checkbox"
                               checked={enabledRoadClasses.includes(rc.key)}
                               onChange={() => onToggleRoadClass(rc.key)}
-                              className="rounded accent-blue-700"
+                              className="rounded accent-teal-700"
                             />
                             <span
                               className="inline-block w-3.5 rounded-full"
@@ -284,7 +306,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="text-[11px] font-medium text-blue-700 hover:text-blue-900 flex items-center gap-1"
+                className="text-[11px] font-medium text-teal-700 hover:text-teal-900 flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 Xóa lọc
@@ -299,7 +321,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <select
               value={selectedWardCode}
               onChange={(e) => onSelectWardCode(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
             >
               <option value="">Toàn Thành phố Huế</option>
               {filterOptions?.wards.map((w) => (
@@ -325,7 +347,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     onClick={() => onTogglePoiCategory(c.category)}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border transition-colors ${
                       selected
-                        ? 'bg-blue-600 border-blue-600 text-white font-medium'
+                        ? 'bg-teal-700 border-teal-700 text-white font-medium'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -333,7 +355,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
                     )}
                     <span>{meta.short}</span>
-                    <span className={`text-[10px] tabular-nums ${selected ? 'text-blue-100' : 'text-slate-400'}`}>
+                    <span className={`text-[10px] tabular-nums ${selected ? 'text-teal-100' : 'text-slate-400'}`}>
                       {c.count}
                     </span>
                   </button>
@@ -349,7 +371,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <select
               value={selectedIndustry}
               onChange={(e) => onSelectIndustry(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
             >
               <option value="">Tất cả ngành</option>
               {filterOptions?.company_industries.map((ind) => (

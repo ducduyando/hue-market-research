@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Crosshair,
@@ -8,24 +8,21 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Search,
-  SlidersHorizontal,
-  Sparkles,
-  Swords,
+  MapPinned,
+  Radar,
+  Store,
   X,
 } from 'lucide-react';
 import { api } from '../services/api';
 import type { AnalysisMode, SearchResultItem } from '../types/gis';
-import { BASEMAP_OPTIONS } from '../utils/wemapStyles';
+
 
 interface HeaderProps {
   analysisMode: AnalysisMode;
   onChangeMode: (mode: AnalysisMode) => void;
-  basemapId: string;
-  onChangeBasemap: (id: string) => void;
   onSelectSearchResult: (item: SearchResultItem) => void;
   leftOpen: boolean;
   onToggleLeft: () => void;
-  activeLayerCount: number;
   hasActiveFilter: boolean;
   rightOpen: boolean;
   onToggleRight: () => void;
@@ -33,9 +30,9 @@ interface HeaderProps {
 }
 
 export const APP_MODES: Array<{ id: AnalysisMode; label: string; shortLabel: string; icon: React.ReactNode }> = [
-  { id: 'potential', label: 'Gợi ý', shortLabel: 'Gợi ý', icon: <Sparkles className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'potential', label: 'Radar', shortLabel: 'Radar', icon: <Radar className="w-3.5 h-3.5 shrink-0" /> },
   { id: 'tourism', label: 'Du lịch', shortLabel: 'Du lịch', icon: <Landmark className="w-3.5 h-3.5 shrink-0" /> },
-  { id: 'competitors', label: 'Đối thủ', shortLabel: 'Đối thủ', icon: <Swords className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'competitors', label: 'Đối thủ', shortLabel: 'Đối thủ', icon: <Store className="w-3.5 h-3.5 shrink-0" /> },
   { id: 'radius', label: 'Khảo sát', shortLabel: 'Khảo sát', icon: <Crosshair className="w-3.5 h-3.5 shrink-0" /> },
   { id: 'explore', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <BarChart3 className="w-3.5 h-3.5 shrink-0" /> },
 ];
@@ -43,12 +40,9 @@ export const APP_MODES: Array<{ id: AnalysisMode; label: string; shortLabel: str
 export const Header: React.FC<HeaderProps> = ({
   analysisMode,
   onChangeMode,
-  basemapId,
-  onChangeBasemap,
   onSelectSearchResult,
   leftOpen,
   onToggleLeft,
-  activeLayerCount,
   hasActiveFilter,
   rightOpen,
   onToggleRight,
@@ -56,11 +50,22 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [resultsQuery, setResultsQuery] = useState('');
   const [openDropdown, setOpenDropdown] = useState(false);
   const [loading, setLoading] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const skipNextFetchRef = useRef(false);
   const searchSeqRef = useRef(0);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelSearch = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    searchSeqRef.current += 1;
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     if (skipNextFetchRef.current) {
@@ -69,48 +74,76 @@ export const Header: React.FC<HeaderProps> = ({
     }
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      searchSeqRef.current += 1;
+      cancelSearch();
       setResults([]);
-      setLoading(false);
+      setResultsQuery('');
       return;
     }
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     const reqSeq = ++searchSeqRef.current;
-    const timer = setTimeout(async () => {
+    debounceTimerRef.current = setTimeout(async () => {
+      debounceTimerRef.current = null;
+      if (reqSeq !== searchSeqRef.current) return;
       setLoading(true);
       try {
         const res = await api.search(trimmed);
         if (reqSeq !== searchSeqRef.current) return;
         setResults(res.results || []);
+        setResultsQuery(trimmed);
         setOpenDropdown(true);
       } catch {
         if (reqSeq !== searchSeqRef.current) return;
         setResults([]);
+        setResultsQuery(trimmed);
       } finally {
         if (reqSeq === searchSeqRef.current) setLoading(false);
       }
     }, 240);
-    return () => clearTimeout(timer);
-  }, [query]);
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      searchSeqRef.current += 1;
+      setLoading(false);
+    };
+  }, [cancelSearch, query]);
 
   useEffect(() => {
+    const dismissDropdown = () => {
+      cancelSearch();
+      setOpenDropdown(false);
+    };
     const handleClickOutside = (e: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
-        setOpenDropdown(false);
+        dismissDropdown();
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        dismissDropdown();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [cancelSearch]);
 
   const badgeForType = (t: SearchResultItem['type']) => {
-    if (t === 'ward') return { text: 'Xã/Phường', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+    if (t === 'ward') return { text: 'Xã/Phường', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
     if (t === 'poi') return { text: 'Địa điểm', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     return { text: 'Doanh nghiệp', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
   };
 
   return (
     <header className="relative z-50 shrink-0 border-b border-slate-200 bg-white">
-      <div className="flex h-14 items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-3.5">
+      <div className="flex h-15 lg:h-17 items-center justify-between gap-2 px-3 lg:gap-5 lg:px-5">
         {/* Left: Brand + Layers/Filter trigger */}
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -119,58 +152,71 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2 text-left group"
             title="Xem toàn bộ Thành phố Huế"
           >
-            <div className="w-8 h-8 rounded-lg bg-blue-800 text-white flex items-center justify-center shadow-xs shrink-0 group-hover:bg-blue-900 transition-colors">
-              <Layers className="w-4 h-4" />
-            </div>
-            <div className="leading-tight hidden sm:block">
-              <div className="font-semibold text-sm text-slate-900 tracking-tight whitespace-nowrap">
-                Huế GIS
-              </div>
-              <div className="text-[10px] text-slate-500 whitespace-nowrap">Du lịch & Thị trường</div>
-            </div>
+            <span className="brand-mark"><MapPinned size={23} /></span>
+            <span className="brand-name">Huế <span>GIS</span></span>
           </button>
 
           <button
             type="button"
             onClick={onToggleLeft}
+            aria-label="Lớp bản đồ và bộ lọc"
             title={leftOpen ? 'Ẩn lớp bản đồ & bộ lọc' : 'Mở lớp bản đồ & bộ lọc'}
             className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
               leftOpen
-                ? 'bg-blue-50 border-blue-300 text-blue-800'
+                ? 'bg-teal-50 border-teal-300 text-teal-900'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden md:inline">Lớp & Lọc</span>
-            <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-600 tabular-nums">
-              {activeLayerCount}/6
-            </span>
+            <Layers size={17} />
+            <span className="inline xl:hidden">Lớp</span>
+            <span className="hidden xl:inline">Lớp & Lọc</span>
             {hasActiveFilter && <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />}
           </button>
         </div>
 
         {/* Center: Clean generous Search bar */}
-        <div ref={searchBoxRef} className="relative min-w-0 flex-1 max-w-sm">
+        <div
+          ref={searchBoxRef}
+          onBlur={(e) => {
+            if (!searchBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+              cancelSearch();
+              setOpenDropdown(false);
+            }
+          }}
+          className="relative min-w-0 flex-1 max-w-md"
+        >
           <div className="relative flex items-center">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
-                if (e.target.value.trim().length >= 2) setOpenDropdown(true);
+                skipNextFetchRef.current = false;
+                const nextVal = e.target.value;
+                const nextTrimmed = nextVal.trim();
+                setQuery(nextVal);
+                if (nextTrimmed !== resultsQuery) {
+                  setResults([]);
+                  setResultsQuery('');
+                }
+                setOpenDropdown(nextTrimmed.length >= 2);
               }}
-              onFocus={() => results.length > 0 && setOpenDropdown(true)}
-              placeholder="Tìm Đại Nội, xã/phường, quán ăn, khách sạn..."
-              className="w-full h-9 pl-8 pr-7 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
+              onFocus={() => {
+                if (resultsQuery === query.trim() && results.length > 0) setOpenDropdown(true);
+              }}
+              aria-label="Tìm địa điểm" placeholder="Tìm địa điểm ở Huế"
+              className="w-full h-10 pl-9 pr-7 text-[13px] bg-slate-50 border border-slate-200 rounded-full focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 transition-all"
             />
             {query && (
               <button
                 type="button"
                 aria-label="Xóa từ khóa tìm kiếm"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  cancelSearch();
                   setQuery('');
                   setResults([]);
+                  setResultsQuery('');
                   setOpenDropdown(false);
                 }}
                 className="absolute right-2 text-slate-400 hover:text-slate-600"
@@ -180,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {openDropdown && query.trim().length >= 2 && (
+          {openDropdown && query.trim().length >= 2 && (loading || resultsQuery === query.trim()) && (
             <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-80 overflow-y-auto gis-scroll z-50">
               {loading ? (
                 <div className="px-3 py-4 text-xs text-slate-500 text-center">Đang tìm...</div>
@@ -196,9 +242,13 @@ export const Header: React.FC<HeaderProps> = ({
                       <li key={`${item.type}-${item.id}`}>
                         <button
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            skipNextFetchRef.current = true;
+                            skipNextFetchRef.current = query !== item.name;
+                            cancelSearch();
                             onSelectSearchResult(item);
+                            setResults([]);
+                            setResultsQuery('');
                             setOpenDropdown(false);
                             setQuery(item.name);
                           }}
@@ -228,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <nav
             aria-label="Chức năng chính"
-            className="hidden lg:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200"
+            className="hidden lg:flex items-center gap-1"
           >
             {APP_MODES.map((m) => {
               const active = analysisMode === m.id;
@@ -237,13 +287,7 @@ export const Header: React.FC<HeaderProps> = ({
                   key={m.id}
                   type="button"
                   onClick={() => onChangeMode(m.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    active
-                      ? m.id === 'tourism'
-                        ? 'bg-orange-600 text-white shadow-xs'
-                        : 'bg-white text-blue-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  aria-current={active ? "page" : undefined} className="nav-mode"
                 >
                   {m.icon}
                   <span>{m.label}</span>
@@ -252,26 +296,13 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          <select
-            value={basemapId}
-            onChange={(e) => onChangeBasemap(e.target.value)}
-            aria-label="Chọn kiểu bản đồ nền"
-            className="hidden sm:block h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
-          >
-            {BASEMAP_OPTIONS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-
           <button
             type="button"
             onClick={onToggleRight}
             title={rightOpen ? 'Ẩn bảng phân tích' : 'Hiện bảng phân tích'}
-            className={`p-1.5 rounded-lg border transition-colors ${
+            className={`p-2.5 rounded-xl border transition-colors ${
               rightOpen
-                ? 'border-blue-200 bg-blue-50 text-blue-800'
+                ? 'border-teal-100 bg-teal-50 text-teal-900'
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
@@ -283,7 +314,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Compact 5-column mode strip on smaller screens (< lg) so all 5 features fit inside 390px without clipping */}
       <nav
         aria-label="Chức năng chính di động"
-        className="grid grid-cols-5 lg:hidden gap-1 border-t border-slate-100 bg-slate-50/80 px-1.5 py-1.5"
+        className="grid grid-cols-5 lg:hidden gap-1 px-2 pb-2"
       >
         {APP_MODES.map((m) => {
           const active = analysisMode === m.id;
@@ -292,13 +323,7 @@ export const Header: React.FC<HeaderProps> = ({
               key={m.id}
               type="button"
               onClick={() => onChangeMode(m.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-md text-[10px] font-medium whitespace-nowrap transition-colors ${
-                active
-                  ? m.id === 'tourism'
-                    ? 'bg-orange-600 text-white'
-                    : 'bg-blue-800 text-white'
-                  : 'bg-white text-slate-600 border border-slate-200'
-              }`}
+              aria-current={active ? "page" : undefined} className="nav-mode"
             >
               {m.icon}
               <span className="truncate max-w-full">{m.shortLabel}</span>

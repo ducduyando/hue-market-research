@@ -1,20 +1,54 @@
-export interface GeoJSONFeature<P = Record<string, any>> {
+export type GeoJSONPosition = [number, number] | [number, number, number];
+
+export type GeoJSONGeometry =
+  | { type: 'Point'; coordinates: GeoJSONPosition }
+  | { type: 'MultiPoint'; coordinates: GeoJSONPosition[] }
+  | { type: 'LineString'; coordinates: GeoJSONPosition[] }
+  | { type: 'MultiLineString'; coordinates: GeoJSONPosition[][] }
+  | { type: 'Polygon'; coordinates: GeoJSONPosition[][] }
+  | { type: 'MultiPolygon'; coordinates: GeoJSONPosition[][][] }
+  | { type: 'GeometryCollection'; geometries: GeoJSONGeometry[] };
+
+export interface GeoJSONMeta {
+  total: number;
+  page?: number | null;
+  page_size?: number | null;
+  total_pages?: number | null;
+  returned?: number | null;
+}
+
+export interface GeoJSONFeature<
+  P = Record<string, unknown>,
+  G extends GeoJSONGeometry | null = GeoJSONGeometry | null,
+> {
   type: 'Feature';
   id?: string | number;
   properties: P;
-  geometry: any;
+  geometry: G;
 }
 
-export interface GeoJSONFeatureCollection<P = Record<string, any>> {
+export interface GeoJSONFeatureCollection<
+  P = Record<string, unknown>,
+  G extends GeoJSONGeometry | null = GeoJSONGeometry | null,
+> {
   type: 'FeatureCollection';
-  features: GeoJSONFeature<P>[];
-  meta?: {
-    total: number;
-    page?: number;
-    page_size?: number;
-    total_pages?: number;
-    returned?: number;
-  };
+  features: GeoJSONFeature<P, G>[];
+  meta?: GeoJSONMeta | null;
+}
+
+export interface HealthResponse {
+  status: string;
+  storage_engine: string;
+  province: string;
+  ward_count: number;
+  poi_count: number;
+  company_count: number;
+  road_count: number;
+}
+
+export interface PointCoord {
+  lon: number;
+  lat: number;
 }
 
 export interface WardProperties {
@@ -26,7 +60,7 @@ export interface WardProperties {
   population: number;
   density: number;
   stat_year: number;
-  data_type: 'official' | 'aggregated' | 'estimated';
+  data_type: 'official' | 'aggregated' | 'estimated' | string;
   source: string;
   merged_from: string;
   admin_center: string;
@@ -42,94 +76,7 @@ export interface WardProperties {
   pois_per_1k_pop: number;
 }
 
-export type BudgetTier = 'all' | 'under_300' | '300_800' | 'over_800';
-
-export type BudgetFitStatus = 'comfortable' | 'tight' | 'over_budget' | 'unsupported';
-
-export interface BudgetFitInfo {
-  rent_tier: string;
-  rent_tier_label: string;
-  rent_range_million: [number, number];
-  suggested_rent_million: number;
-  required_capital_million: number | null;
-  rainy_cashflow_million: number | null;
-  annual_cashflow_million: number | null;
-  fit_by_tier: {
-    under_300: BudgetFitStatus;
-    '300_800': BudgetFitStatus;
-    over_800: BudgetFitStatus;
-  };
-}
-
-export interface FinanceOverrides {
-  monthly_rent_million?: number;
-  initial_capex_million?: number;
-  avg_ticket_vnd?: number;
-  peak_orders_per_day?: number;
-  adr_vnd?: number;
-  room_count?: number;
-  peak_occupancy_pct?: number;
-}
-
-export interface UnitEconomicsAssumptions {
-  rent_tier: string;
-  rent_tier_label: string;
-  rent_range_million: [number, number];
-  monthly_rent_million: number;
-  initial_capex_million: number;
-  fixed_staff_overhead_million: number;
-  contribution_margin_pct: number;
-  deposit_months: number;
-  avg_ticket_vnd: number | null;
-  peak_orders_per_day: number | null;
-  adr_vnd: number | null;
-  room_count: number | null;
-  peak_occupancy_pct: number | null;
-  baseline_tourist_share_pct: number;
-  rent_source: string;
-}
-
-export interface UnitEconomicsResult {
-  status: 'calculated' | 'unsupported';
-  mode?: 'orders' | 'rooms' | null;
-  note?: string;
-  assumptions?: UnitEconomicsAssumptions;
-  break_even?: {
-    revenue_million: number;
-    orders_per_day: number | null;
-    occupancy_pct: number | null;
-  };
-  peak?: {
-    revenue_million: number;
-    cashflow_million: number;
-  };
-  rainy?: {
-    retention_pct: number;
-    revenue_million: number;
-    cashflow_million: number;
-    four_month_deficit_million: number;
-  };
-  capital?: {
-    deposit_million: number;
-    reserve_million: number;
-    required_million: number;
-  };
-  annual_cashflow_million?: number;
-  payback_months?: number | null;
-  warnings?: string[];
-  disclaimer?: string;
-}
-
-export interface MarketPotentialRanking {
-  ward_code: string;
-  ward_name: string;
-  market_potential_score: number;
-  potential_tier: string;
-  data_status: string;
-  poi_data_sufficient: boolean;
-  budget_fit?: BudgetFitInfo;
-  [key: string]: any;
-}
+export type WardDetailFeature = GeoJSONFeature<WardProperties>;
 
 export interface PoiProperties {
   id: string;
@@ -168,6 +115,478 @@ export interface CompanyProperties {
   source: string;
 }
 
+export interface FinanceOverrides {
+  monthly_rent_million?: number;
+}
+
+export interface Premises {
+  address?: string;
+  area?: string;
+  frontage?: string;
+  parking?: '' | 'Có' | 'Không';
+  flood?: '' | 'Chưa ghi nhận' | 'Đã từng';
+}
+
+export interface CategoryCount {
+  category: string;
+  category_vi: string;
+  count: number;
+}
+
+export interface IndustryCount {
+  industry: string;
+  count: number;
+}
+
+export interface RoadClassOption {
+  road_class: string;
+  road_class_vi: string;
+  count: number;
+  length_km: number;
+}
+
+export interface FilterOptions {
+  wards: Array<{
+    ward_code: string;
+    name: string;
+    unit_type: string;
+    population: number;
+    density: number;
+  }>;
+  poi_categories: CategoryCount[];
+  company_industries: IndustryCount[];
+  road_classes: RoadClassOption[];
+}
+
+export interface ChoroplethBreaks {
+  population: number[];
+  density: number[];
+}
+
+export interface PopulationWardItem {
+  ward_code: string;
+  name: string;
+  unit_type: string;
+  population: number;
+  area_km2: number;
+  density: number;
+  stat_year: number;
+  data_type: string;
+  source: string;
+  poi_count: number;
+  company_count: number;
+  centroid_lon: number;
+  centroid_lat: number;
+  rank: number;
+}
+
+export interface PopulationResponse {
+  summary: {
+    total_population: number;
+    total_area_km2: number;
+    avg_density: number;
+    ward_count: number;
+    data_type_note: string;
+    choropleth_breaks: ChoroplethBreaks;
+  };
+  items: PopulationWardItem[];
+}
+
+export interface ProvinceKPIs {
+  total_population: number;
+  total_area_km2: number;
+  population_density: number;
+  ward_count: number;
+  phuong_count: number;
+  xa_count: number;
+  total_pois: number;
+  total_companies: number;
+  total_roads: number;
+  total_road_length_km: number;
+  companies_per_km2: number;
+  companies_per_1k_pop: number;
+  pois_per_1k_pop: number;
+}
+
+export interface TopPopulationWard {
+  ward_code: string;
+  name: string;
+  unit_type: string;
+  population: number;
+  area_km2: number;
+  density: number;
+  poi_count: number;
+  company_count: number;
+}
+
+export interface TopDensityWard {
+  ward_code: string;
+  name: string;
+  unit_type: string;
+  population: number;
+  area_km2: number;
+  density: number;
+}
+
+export interface PopulationDistWard {
+  ward_code: string;
+  name: string;
+  short_name: string;
+  unit_type: string;
+  population: number;
+  area_km2: number;
+  density: number;
+}
+
+export interface CompanyWardSummary {
+  ward_code: string;
+  name: string;
+  company_count: number;
+  companies_per_km2: number;
+  companies_per_1k_pop: number;
+}
+
+export interface ProvinceStatisticsResponse {
+  scope: string;
+  province_code: string;
+  province_name: string;
+  decree: string;
+  kpis: ProvinceKPIs;
+  top_10_population_wards: TopPopulationWard[];
+  top_10_density_wards: TopDensityWard[];
+  population_by_ward: PopulationDistWard[];
+  poi_by_category: CategoryCount[];
+  companies_by_industry: IndustryCount[];
+  companies_by_ward: CompanyWardSummary[];
+  roads_by_class: RoadClassOption[];
+}
+
+export interface WardKPIs {
+  total_population: number;
+  total_area_km2: number;
+  population_density: number;
+  total_pois: number;
+  total_companies: number;
+  road_length_km: number;
+  road_density_km_per_km2: number;
+  companies_per_km2: number;
+  companies_per_1k_pop: number;
+  pois_per_1k_pop: number;
+}
+
+export interface WardRankings {
+  population_rank: number;
+  density_rank: number;
+  company_rank: number;
+  poi_rank: number;
+  out_of: number;
+}
+
+export interface WardStatisticsResponse {
+  scope: string;
+  ward_code: string;
+  ward_name: string;
+  unit_type: string;
+  merged_from: string;
+  admin_center: string;
+  data_type: string;
+  source: string;
+  kpis: WardKPIs;
+  rankings: WardRankings;
+  poi_by_category: CategoryCount[];
+  companies_by_industry: IndustryCount[];
+}
+
+export interface BusinessConcentrationWard {
+  ward_code: string;
+  name: string;
+  unit_type: string;
+  population: number;
+  area_km2: number;
+  density: number;
+  poi_count: number;
+  company_count: number;
+  road_length_km: number;
+  companies_per_km2: number;
+  companies_per_1k_pop: number;
+  pois_per_1k_pop: number;
+  centroid_lon?: number;
+  centroid_lat?: number;
+}
+
+export interface BusinessConcentrationResponse {
+  summary: {
+    top_commercial_hub: string | null;
+    avg_companies_per_km2: number;
+    avg_companies_per_1k_pop: number;
+    avg_pois_per_1k_pop: number;
+  };
+  wards: BusinessConcentrationWard[];
+}
+
+export interface DataQualityResponse {
+  generated_at: string;
+  province: {
+    code: string;
+    name: string;
+    decree: string;
+    area_km2: number;
+    population: number;
+    density: number;
+    ward_count: number;
+  };
+  integrity_checks: Record<string, boolean>;
+  all_checks_passed: boolean;
+  layers: Record<string, unknown>;
+  cross_layer_osm_entities: {
+    poi_company_overlap_count: number;
+    unique_entity_count: number;
+    identity_key: string[];
+    market_score_counting_policy: string;
+  };
+  poi_data_coverage: {
+    minimum_poi_count_for_competition_score: number;
+    wards_with_sufficient_poi_data: number;
+    wards_with_insufficient_poi_data: number;
+    insufficient_data_ward_codes: string[];
+  };
+}
+
+export interface PotentialComponents {
+  pop_density: number;
+  poi_density: number;
+  low_competition: number;
+  road_access: number;
+  business_activity: number;
+}
+
+export interface MarketPotentialRanking {
+  rank?: number;
+  ward_code: string;
+  ward_name: string;
+  unit_type?: string;
+  market_potential_score: number;
+  potential_tier: string;
+  population?: number;
+  area_km2?: number;
+  density?: number;
+  poi_count?: number;
+  accommodation_count?: number;
+  attraction_count?: number;
+  company_count?: number;
+  unique_company_count?: number;
+  sector_competitors?: number;
+  strength?: string;
+  main_risk?: string;
+  data_status: string;
+  poi_data_sufficient: boolean;
+  road_density_km_per_km2?: number;
+  components?: PotentialComponents;
+}
+
+export interface RecommendationPin {
+  ward_code: string;
+  ward_name: string;
+  business?: string;
+  label?: string;
+}
+
+export interface SensitivityWardRef {
+  ward_code: string;
+  ward_name: string;
+}
+
+export interface SensitivityRankChange {
+  ward_code: string;
+  ward_name: string;
+  baseline_rank: number;
+  scenario_rank: number;
+  rank_delta: number;
+}
+
+export interface SensitivityScenario {
+  weight: string;
+  change_pct: number;
+  baseline_weight: number;
+  scenario_weight: number;
+  top_10_overlap_count: number;
+  entered_top_10: SensitivityWardRef[];
+  left_top_10: SensitivityWardRef[];
+  rank_changes: SensitivityRankChange[];
+}
+
+export interface SensitivityAnalysis {
+  top_n: number;
+  method: string;
+  baseline_top_10: string[];
+  baseline_top_10_wards: SensitivityWardRef[];
+  scenarios: SensitivityScenario[];
+}
+
+export interface MarketPotentialMethodology {
+  formula: string;
+  normalization: string;
+  low_poi_count_threshold: number;
+  low_poi_policy: string;
+  cross_layer_osm_overlap_count: number;
+  business_activity_counting: string;
+  assumptions: string[];
+  limitations_disclaimer: string;
+}
+
+export interface MarketPotentialResponse {
+  business_type: string;
+  business_label: string;
+  weights: PotentialComponents;
+  methodology: MarketPotentialMethodology;
+  rankings: MarketPotentialRanking[];
+  sensitivity_analysis?: SensitivityAnalysis | null;
+}
+
+export interface OpportunityRadarRow {
+  business: string;
+  ward_code: string;
+  ward_name: string;
+  market_potential_score: number;
+  potential_tier: string;
+  poi_data_sufficient: boolean;
+  data_status: string;
+  sector_competitors: number;
+  population: number;
+  poi_count: number;
+  accommodation_count: number;
+  attraction_count: number;
+  density: number;
+  road_density: number;
+  components: PotentialComponents;
+}
+
+export interface OpportunityRadarResponse {
+  rows: OpportunityRadarRow[];
+}
+
+export interface CompetitorPresetOption {
+  key: string;
+  label: string;
+}
+
+export interface CompetitorWardItem {
+  ward_code: string;
+  ward_name: string;
+  unit_type: string;
+  competitor_count: number;
+  area_km2: number;
+  population: number;
+  competitors_per_km2: number;
+  competitors_per_1k_pop: number;
+  competition_level: string;
+}
+
+export interface CompetitorsResponse {
+  business_type: string;
+  business_label: string;
+  available_presets: CompetitorPresetOption[];
+  total_competitors: number;
+  filtered_competitors: number;
+  wards_with_competitors: number;
+  by_ward: CompetitorWardItem[];
+  geojson: GeoJSONFeatureCollection;
+}
+
+export interface NearestLandmark {
+  id: string;
+  name: string;
+  type: string;
+  active_time: string;
+  distance_m: number;
+  distance_km: number;
+}
+
+export interface FbSegmentCount {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface RadiusTourismContext {
+  nearby_accommodations: number;
+  nearby_attractions: number;
+  nearby_fb_count: number;
+  fb_segments: FbSegmentCount[];
+  nearest_landmarks: NearestLandmark[];
+}
+
+export interface IntersectingWard {
+  ward_code: string;
+  ward_name: string;
+  overlap_area_km2: number;
+  overlap_pct: number;
+  ward_official_population: number;
+  estimated_population_in_radius: number;
+}
+
+export interface RadiusCompetitorItem {
+  id: string;
+  name: string;
+  type: string;
+  address: string;
+  ward_name: string;
+  distance_m: number;
+  lon: number;
+  lat: number;
+}
+
+export interface RadiusPoiPreview {
+  id: string;
+  name: string;
+  category: string;
+  category_vi: string;
+  address: string;
+  ward_name: string;
+  distance_m: number;
+  lon: number;
+  lat: number;
+}
+
+export interface RadiusCompanyPreview {
+  id: string;
+  name: string;
+  industry: string;
+  address: string;
+  ward_name: string;
+  distance_m: number;
+  lon: number;
+  lat: number;
+}
+
+export interface RadiusAnalysisResponse {
+  center: PointCoord;
+  center_ward_code: string;
+  center_ward_name: string;
+  radius_m: number;
+  radius_km: number;
+  distance_type: string;
+  distance_note: string;
+  area_km2: number;
+  buffer_coverage_pct: number;
+  is_partially_outside_province: boolean;
+  coverage_note: string | null;
+  intersecting_wards: IntersectingWard[];
+  estimated_population: number;
+  population_estimation_method: string;
+  poi_count: number;
+  company_count: number;
+  poi_by_category: CategoryCount[];
+  companies_by_industry: IndustryCount[];
+  competitor_filter: string | null;
+  competitor_count: number;
+  competitors: RadiusCompetitorItem[];
+  tourism_context: RadiusTourismContext;
+  buffer_geojson: GeoJSONFeatureCollection;
+  pois_in_radius: RadiusPoiPreview[];
+  companies_in_radius: RadiusCompanyPreview[];
+}
+
 export interface LayerVisibility {
   province: boolean;
   wards: boolean;
@@ -188,15 +607,8 @@ export interface RoadClassConfig {
   width: number;
 }
 
-export interface FilterOptions {
-  wards: Array<{ ward_code: string; name: string; unit_type: string; population: number; density: number }>;
-  poi_categories: Array<{ category: string; category_vi: string; count: number }>;
-  company_industries: Array<{ industry: string; count: number }>;
-  road_classes: Array<{ road_class: string; road_class_vi: string; count: number; length_km: number }>;
-}
-
 export interface SearchResultItem {
-  type: 'ward' | 'poi' | 'company';
+  type: 'ward' | 'poi' | 'company' | string;
   id: string;
   name: string;
   subtitle: string;
@@ -204,6 +616,15 @@ export interface SearchResultItem {
   ward_name: string;
   lon: number;
   lat: number;
+  category?: string | null;
+  industry?: string | null;
+  address?: string | null;
+}
+
+export interface SearchResponse {
+  query: string;
+  total: number;
+  results: SearchResultItem[];
 }
 
 export interface PotentialWeights {
@@ -217,141 +638,41 @@ export interface PotentialWeights {
 export interface BusinessPreset {
   key: string;
   label: string;
-  default_weights: {
-    pop_density: number;
-    poi_density: number;
-    low_competition: number;
-    road_access: number;
-    business_activity: number;
-  };
+  default_weights: PotentialComponents;
+}
+
+export interface BusinessPresetsResponse {
+  presets: BusinessPreset[];
 }
 
 export interface TourismWardItem {
   ward_code: string;
   ward_name: string;
-  unit_type: string;
-  cluster_id: string;
-  cluster_name: string;
-  population: number;
-  density: number;
-  area_km2: number;
   food_count: number;
   accommodation_count: number;
   attraction_count: number;
   tourism_poi_count: number;
-  estimated_visitors_year: number;
-  estimated_visitors_month: number;
-  estimated_tourist_spending_bn: number;
-  estimated_local_spending_bn: number;
-  total_spending_bn: number;
-  tourist_spending_share_pct: number;
-  rainy_season_stability: string;
-  service_gap_label: string;
-  service_gap_advice: string;
-  tourism_spending_score: number;
-  tourism_rank: number;
-  centroid_lon: number;
-  centroid_lat: number;
+  poi_index: number;
 }
 
-export interface TourismMacro2026 {
-  year: number;
-  grdp_growth_pct: number;
-  grdp_per_capita_usd: number;
-  estimated_visitors: number;
-  international_visitors: number;
-  estimated_revenue_bn_vnd: number;
-  peak_occupancy_pct_range: [number, number];
+export interface TourismLandmarkProperties {
+  id: string;
+  name: string;
+  type: string;
+  active_time: string;
+  ward_code: string;
+  ward_name: string;
   note: string;
 }
 
-export interface TourismGrowthPole {
-  id: string;
-  name: string;
-  color: string;
-  highlight: string;
-  ward_count: number;
-  population: number;
-  food_count: number;
-  accommodation_count: number;
-  attraction_count: number;
-  estimated_visitors_year: number;
-  estimated_tourist_spending_bn: number;
-  estimated_local_spending_bn: number;
-  total_spending_bn: number;
-  focus_ward_code: string | null;
-  focus_lon: number;
-  focus_lat: number;
-}
-
 export interface TourismOverviewResponse {
-  macro_2025: {
-    year: number;
-    total_visitors: number;
-    international_visitors: number;
-    domestic_visitors: number;
-    international_share_pct: number;
-    total_revenue_bn_vnd: number;
-    avg_spend_million_vnd: number;
-    avg_stay_days: number;
-    source: string;
-  };
-  macro_2026?: TourismMacro2026;
-  growth_poles?: TourismGrowthPole[];
-  scenario: {
-    season: 'all' | 'peak' | 'rainy';
-    season_label: string;
-    season_note: string;
-    time_of_day: 'all' | 'day' | 'night';
-    time_of_day_label: string;
-    avg_spend_million_vnd: number;
-    effective_avg_spend_million_vnd: number;
-    intl_share_pct: number;
-    estimated_annual_visitors: number;
-    estimated_annual_tourist_spending_bn: number;
-  };
   kpis: {
     total_tourism_pois: number;
     food_beverage_count: number;
     accommodation_count: number;
     attraction_count: number;
-    total_population: number;
   };
-  assumptions_note: string;
-  spending_breakdown: Array<{ category: string; share_pct: number; estimated_bn: number }>;
-  fb_segments: Array<{ key: string; label: string; count: number }>;
-  clusters: Array<{
-    id: string;
-    name: string;
-    short_name: string;
-    color: string;
-    peak_time: string;
-    highlight: string;
-    ward_count: number;
-    population: number;
-    food_count: number;
-    accommodation_count: number;
-    attraction_count: number;
-    estimated_visitors_year: number;
-    estimated_tourist_spending_bn: number;
-    estimated_local_spending_bn: number;
-    total_spending_bn: number;
-    focus_ward_code: string | null;
-    focus_lon: number;
-    focus_lat: number;
-  }>;
-  service_gaps: Array<{
-    ward_code: string;
-    ward_name: string;
-    cluster_name: string;
-    gap_label: string;
-    advice: string;
-    food_count: number;
-    accommodation_count: number;
-    attraction_count: number;
-    estimated_visitors_year: number;
-    estimated_tourist_spending_bn: number;
-  }>;
+  fb_segments: FbSegmentCount[];
   wards: TourismWardItem[];
-  landmarks_geojson: GeoJSONFeatureCollection;
+  landmarks_geojson: GeoJSONFeatureCollection<TourismLandmarkProperties, GeoJSONGeometry | null>;
 }

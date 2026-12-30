@@ -3,12 +3,20 @@ import wemapgl from 'wemap-gl-js';
 import 'wemap-gl-js/dist/wemap-gl.css';
 import type {
   AnalysisMode,
+  CompanyProperties,
   GeoJSONFeatureCollection,
   LayerVisibility,
+  MarketPotentialRanking,
+  PoiProperties,
   PopulationMetric,
+  RecommendationPin,
+  TourismLandmarkProperties,
+  TourismWardItem,
+  WardProperties,
 } from '../types/gis';
 import {
   BASEMAP_OPTIONS,
+  BACKUP_MAP,
   CHOROPLETH_DENSITY_STOPS,
   CHOROPLETH_POPULATION_STOPS,
   CHOROPLETH_POTENTIAL_STOPS,
@@ -20,37 +28,150 @@ import {
 } from '../utils/wemapStyles';
 import { MapLegend } from './MapLegend';
 
+interface WeMapLngLat {
+  lng: number;
+  lat: number;
+}
+
+interface WeMapBounds {
+  getWest(): number;
+  getSouth(): number;
+  getEast(): number;
+  getNorth(): number;
+}
+
+interface WeMapPoint {
+  x: number;
+  y: number;
+}
+
+interface WeMapFeatureHit {
+  layer: { id: string };
+  properties: Record<string, unknown>;
+  geometry: { type: string; coordinates?: unknown };
+}
+
+interface WeMapMouseEvent {
+  lngLat: WeMapLngLat;
+  point: WeMapPoint;
+}
+
+interface WeMapSource {
+  setData(data: GeoJSONFeatureCollection<object>): void;
+  getClusterExpansionZoom?(clusterId: number, callback: (err: unknown, zoom: number) => void): void;
+}
+
+interface WeMapPopup {
+  setLngLat(lngLat: WeMapLngLat): WeMapPopup;
+  setHTML(html: string): WeMapPopup;
+  addTo(map: WeMapInstance): WeMapPopup;
+  remove(): void;
+}
+
+interface WeMapMarker {
+  setLngLat(lngLat: [number, number]): WeMapMarker;
+  addTo(map: WeMapInstance): WeMapMarker;
+  remove(): void;
+}
+
+interface WeMapLayerSpec {
+  id: string;
+  type: 'fill' | 'line' | 'circle' | 'symbol';
+  source: string;
+  filter?: unknown[];
+  layout?: Record<string, unknown>;
+  paint?: Record<string, unknown>;
+}
+
+interface WeMapInstance {
+  getSource(id: string): WeMapSource | undefined;
+  addSource(id: string, spec: Record<string, unknown>): void;
+  getLayer(id: string): unknown;
+  addLayer(spec: WeMapLayerSpec): void;
+  setLayoutProperty(layerId: string, name: string, value: unknown): void;
+  setPaintProperty(layerId: string, name: string, value: unknown): void;
+  setFilter(layerId: string, filter: unknown[]): void;
+  addControl(control: unknown, position?: string): void;
+  on(event: 'error', handler: (event: { sourceId?: string }) => void): void;
+  on(event: 'style.load' | 'load' | 'moveend' | 'idle', handler: () => void): void;
+  on(event: 'click' | 'mousemove', handler: (event: WeMapMouseEvent) => void): void;
+  once(event: 'idle', handler: () => void): void;
+  getZoom(): number;
+  getBounds(): WeMapBounds | null;
+  isStyleLoaded(): boolean;
+  queryRenderedFeatures(point: WeMapPoint, options: { layers: string[] }): WeMapFeatureHit[];
+  easeTo(options: { center: [number, number]; zoom: number }): void;
+  fitBounds(bounds: [[number, number], [number, number]], options: { padding: number; maxZoom?: number; duration?: number }): void;
+  flyTo(options: { center: [number, number]; zoom: number; duration?: number }): void;
+  setStyle(style: string | Record<string, unknown>, options?: { diff?: boolean }): void;
+  getCanvas(): HTMLCanvasElement;
+  resize?(): void;
+  remove(): void;
+}
+
+interface WeMapOptions {
+  container: HTMLElement;
+  style: string | Record<string, unknown>;
+  center: [number, number];
+  zoom: number;
+  attributionControl: boolean;
+  accessToken?: string;
+}
+
+interface WeMapGLModule {
+  Map: new (options: WeMapOptions) => WeMapInstance;
+  NavigationControl: new (options?: { showCompass?: boolean }) => unknown;
+  FullscreenControl: new () => unknown;
+  ScaleControl: new (options?: { unit?: string }) => unknown;
+  Popup: new (options?: { closeButton?: boolean; maxWidth?: string }) => WeMapPopup;
+  Marker: new (options?: { element?: HTMLElement; anchor?: string; color?: string }) => WeMapMarker;
+}
+
+const wemapRuntime = wemapgl as unknown as WeMapGLModule;
+
+type MapExpression = unknown[];
+
+type PotentialMapProperties = WardProperties & Partial<MarketPotentialRanking> & {
+  radar?: boolean;
+  opportunity?: string;
+};
+
 interface WeMapCanvasProps {
   basemapId: string;
+  onChangeBasemap?: (id: string) => void;
+  onUsingBackupBasemapChange?: (usingBackup: boolean) => void;
+  recommendations?: RecommendationPin[];
+  onSelectRecommendation?: (code: string) => void;
   layers: LayerVisibility;
   layerOpacity: { wards: number; population: number; roads: number };
   populationMetric: PopulationMetric;
   enabledRoadClasses: string[];
   analysisMode: AnalysisMode;
   provinceData: GeoJSONFeatureCollection | null;
-  wardsData: GeoJSONFeatureCollection | null;
-  roadsData: GeoJSONFeatureCollection | null;
-  poisData: GeoJSONFeatureCollection | null;
-  companiesData: GeoJSONFeatureCollection | null;
-  competitorsData: GeoJSONFeatureCollection | null;
-  potentialData: GeoJSONFeatureCollection | null;
-  tourismData?: GeoJSONFeatureCollection | null;
-  tourismLandmarksData?: GeoJSONFeatureCollection | null;
-  radiusBufferData: GeoJSONFeatureCollection | null;
-  comparisonSites: GeoJSONFeatureCollection;
+  wardsData: GeoJSONFeatureCollection<WardProperties> | GeoJSONFeatureCollection | null;
+  roadsData: GeoJSONFeatureCollection<object> | null;
+  poisData: GeoJSONFeatureCollection<PoiProperties> | null;
+  companiesData: GeoJSONFeatureCollection<CompanyProperties> | null;
+  competitorsData: GeoJSONFeatureCollection<object> | null;
+  potentialData: GeoJSONFeatureCollection<PotentialMapProperties> | null;
+  tourismData?: GeoJSONFeatureCollection<WardProperties & TourismWardItem> | null;
+  tourismLandmarksData?: GeoJSONFeatureCollection<TourismLandmarkProperties> | null;
+  radiusBufferData: GeoJSONFeatureCollection<object> | null;
+  comparisonSites: GeoJSONFeatureCollection<object>;
   siteComparisonMode: boolean;
   radiusPickActive?: boolean;
   hideLegend?: boolean;
   radiusCenter: { lat: number; lon: number } | null;
   selectedWardCode: string;
-  onSelectWard: (wardCode: string) => void;
+  onSelectWard: (wardCode: string, lat?: number, lon?: number) => void;
+  sitePoint?: { lat: number; lon: number } | null;
   onPickRadiusCenter: (lat: number, lon: number) => void;
   onViewportChange: (bbox: string, zoom: number) => void;
   flyToTarget: { lon: number; lat: number; zoom?: number; ts: number } | null;
   resetExtentSignal: number;
 }
 
-const EMPTY_FC: GeoJSONFeatureCollection = { type: 'FeatureCollection', features: [] };
+const EMPTY_FC: GeoJSONFeatureCollection<object> = { type: 'FeatureCollection', features: [] };
 
 function escHtml(v: unknown): string {
   return String(v ?? '')
@@ -60,8 +181,8 @@ function escHtml(v: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
-function buildPoiColorExpr(): any {
-  const expr: any[] = ['match', ['get', 'category']];
+function buildPoiColorExpr(): MapExpression {
+  const expr: MapExpression = ['match', ['get', 'category']];
   Object.entries(POI_CATEGORY_COLORS).forEach(([k, v]) => {
     expr.push(k, v.color);
   });
@@ -69,8 +190,8 @@ function buildPoiColorExpr(): any {
   return expr;
 }
 
-function buildRoadColorExpr(): any {
-  const expr: any[] = ['match', ['get', 'road_class']];
+function buildRoadColorExpr(): MapExpression {
+  const expr: MapExpression = ['match', ['get', 'road_class']];
   ROAD_CLASSES.forEach((rc) => {
     expr.push(rc.key, rc.color);
   });
@@ -78,8 +199,8 @@ function buildRoadColorExpr(): any {
   return expr;
 }
 
-function buildRoadWidthExpr(): any {
-  const expr: any[] = ['match', ['get', 'road_class']];
+function buildRoadWidthExpr(): MapExpression {
+  const expr: MapExpression = ['match', ['get', 'road_class']];
   ROAD_CLASSES.forEach((rc) => {
     expr.push(rc.key, rc.width);
   });
@@ -87,8 +208,8 @@ function buildRoadWidthExpr(): any {
   return expr;
 }
 
-function buildStepExpr(prop: string, stops: Array<[number, string]>): any {
-  const expr: any[] = ['step', ['coalesce', ['to-number', ['get', prop]], 0], stops[0][1]];
+function buildStepExpr(prop: string, stops: Array<[number, string]>): MapExpression {
+  const expr: MapExpression = ['step', ['coalesce', ['to-number', ['get', prop]], 0], stops[0][1]];
   for (let i = 1; i < stops.length; i++) {
     expr.push(stops[i][0], stops[i][1]);
   }
@@ -96,7 +217,7 @@ function buildStepExpr(prop: string, stops: Array<[number, string]>): any {
 }
 
 export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
-  basemapId,
+  basemapId, onChangeBasemap, onUsingBackupBasemapChange, recommendations, onSelectRecommendation, sitePoint,
   layers,
   layerOpacity,
   populationMetric,
@@ -124,13 +245,19 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   flyToTarget,
   resetExtentSignal,
 }) => {
+  const selectRef = useRef(onSelectRecommendation);
+  useEffect(() => { selectRef.current = onSelectRecommendation; }, [onSelectRecommendation]);
+  const [usingBackup, setUsingBackup] = React.useState(false);
+  useEffect(() => {
+    onUsingBackupBasemapChange?.(usingBackup);
+  }, [onUsingBackupBasemapChange, usingBackup]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const popupRef = useRef<any>(null);
-  const radiusMarkerRef = useRef<any>(null);
+  const mapRef = useRef<WeMapInstance | null>(null);
+  const popupRef = useRef<WeMapPopup | null>(null);
+  const radiusMarkerRef = useRef<WeMapMarker | null>(null);
   const styleReadyRef = useRef(false);
   const currentBasemapRef = useRef(basemapId);
-  const lastSourceDataRef = useRef<Map<string, GeoJSONFeatureCollection>>(new Map());
+  const lastSourceDataRef = useRef<Map<string, GeoJSONFeatureCollection<object>>>(new Map());
 
   const effectiveRadiusPickActive = radiusPickActive ?? (analysisMode === 'radius');
 
@@ -192,7 +319,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     if (!map || !styleReadyRef.current) return;
     const s = latestRef.current;
 
-    const ensureSource = (id: string, data: GeoJSONFeatureCollection | null, extra: Record<string, any> = {}) => {
+    const ensureSource = (id: string, data: GeoJSONFeatureCollection<object> | null, extra: Record<string, unknown> = {}) => {
       const nextData = data || EMPTY_FC;
       const src = map.getSource(id);
       if (src) {
@@ -226,7 +353,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     ensureSource('hue-radius-buffer', s.radiusBufferData);
     ensureSource('hue-comparison-sites', s.comparisonSites);
 
-    const addIfMissing = (layerDef: any) => {
+    const addIfMissing = (layerDef: WeMapLayerSpec) => {
       if (!map.getLayer(layerDef.id)) {
         map.addLayer(layerDef);
       }
@@ -241,7 +368,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         'fill-color': [
           'match',
           ['get', 'unit_type'],
-          'Phường', '#3B82F6',
+          'Phường', '#0D9488',
           '#10B981',
         ],
         'fill-opacity': s.layerOpacity.wards,
@@ -268,19 +395,21 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       type: 'fill',
       source: 'hue-potential',
       paint: {
-        'fill-color': buildStepExpr('market_potential_score', CHOROPLETH_POTENTIAL_STOPS),
-        'fill-opacity': 0.72,
+        'fill-color': ['case',
+          ['==', ['get', 'market_potential_score'], -1], '#cbd5e1',
+          buildStepExpr('market_potential_score', CHOROPLETH_POTENTIAL_STOPS)],
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 0.35, 15, 0.12],
       },
     });
 
-    // 3b. Hue Tourism Spending & Footfall Choropleth fill
+    // 3b. Relative number of tourism POIs
     addIfMissing({
       id: 'tourism-fill',
       type: 'fill',
       source: 'hue-tourism',
       paint: {
-        'fill-color': buildStepExpr('tourism_spending_score', CHOROPLETH_TOURISM_STOPS),
-        'fill-opacity': 0.76,
+        'fill-color': buildStepExpr('poi_index', CHOROPLETH_TOURISM_STOPS),
+        'fill-opacity': 0.46,
       },
     });
 
@@ -313,7 +442,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       type: 'fill',
       source: 'hue-province',
       paint: {
-        'fill-color': '#1E3A8A',
+        'fill-color': '#07685E',
         'fill-opacity': 0.04,
       },
     });
@@ -323,7 +452,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       type: 'line',
       source: 'hue-province',
       paint: {
-        'line-color': '#1E3A8A',
+        'line-color': '#07685E',
         'line-width': 2.6,
       },
     });
@@ -350,10 +479,10 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         'fill-color': [
           'match',
           ['get', 'site_label'],
-          'A', '#1D4ED8',
-          'B', '#059669',
+          'A', '#0F766E',
+          'B', '#D97706',
           'C', '#7C3AED',
-          '#F59E0B',
+          '#0D9488',
         ],
         'fill-opacity': 0.16,
       },
@@ -367,8 +496,8 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         'line-color': [
           'match',
           ['get', 'site_label'],
-          'A', '#1D4ED8',
-          'B', '#059669',
+          'A', '#0F766E',
+          'B', '#D97706',
           'C', '#7C3AED',
           '#D97706',
         ],
@@ -492,10 +621,10 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         'circle-color': [
           'match',
           ['get', 'label'],
-          'A', '#1D4ED8',
-          'B', '#059669',
+          'A', '#0F766E',
+          'B', '#D97706',
           'C', '#7C3AED',
-          '#1D4ED8',
+          '#0F766E',
         ],
         'circle-radius': 10,
         'circle-stroke-width': 2.5,
@@ -515,7 +644,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       },
       paint: {
         'text-color': '#FFFFFF',
-        'text-halo-color': '#1E3A8A',
+        'text-halo-color': '#073E3C',
         'text-halo-width': 1,
       },
     });
@@ -547,7 +676,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     setVis('province-fill', s.layers.province);
     setVis('province-outline', s.layers.province);
     setVis('wards-fill', s.layers.wards && !showPop && !showPotential && !showTourism);
-    setVis('wards-outline', s.layers.wards || showPop || showPotential || showTourism);
+    setVis('wards-outline', s.layers.wards);
     setVis('wards-selected-outline', Boolean(s.selectedWardCode));
     setVis('population-fill', showPop);
     setVis('potential-fill', showPotential);
@@ -593,25 +722,37 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     if (!containerRef.current || mapRef.current) return;
 
     const initialBasemap = BASEMAP_OPTIONS.find((b) => b.id === basemapId) || BASEMAP_OPTIONS[0];
-    const mapOptions: Record<string, any> = {
+    const mapOptions: WeMapOptions = {
       container: containerRef.current,
       style: initialBasemap.style,
       center: [107.5905, 16.4637], // Thành phố Huế
-      zoom: 10.6,
+      zoom: containerRef.current.clientWidth < 550 ? 11.9 : 12.3,
       attributionControl: true,
     };
     if (HAS_WEMAP_KEY) {
       mapOptions.accessToken = WEMAP_API_KEY;
     }
 
-    const map = new (wemapgl as any).Map(mapOptions);
+    const map = new wemapRuntime.Map(mapOptions);
     mapRef.current = map;
 
-    map.addControl(new (wemapgl as any).NavigationControl({ showCompass: true }), 'bottom-right');
-    map.addControl(new (wemapgl as any).FullscreenControl(), 'bottom-right');
-    map.addControl(new (wemapgl as any).ScaleControl({ unit: 'metric' }), 'bottom-left');
+    map.addControl(new wemapRuntime.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.addControl(new wemapRuntime.FullscreenControl(), 'bottom-right');
+    map.addControl(new wemapRuntime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
+    // A blocked WeMap style request leaves the canvas empty, including local data.
+    const recoverStyle = () => {
+      const native = BASEMAP_OPTIONS.find((b) => b.id === currentBasemapRef.current)?.isWeMapNative;
+      if (native && !styleReadyRef.current && map === mapRef.current && onChangeBasemap) {
+        setUsingBackup(true);
+        onChangeBasemap(BACKUP_MAP.id);
+      }
+    };
+    map.on('error', (event: { sourceId?: string }) => {
+      if (!event.sourceId) recoverStyle();
+    });
     const emitViewport = () => {
+      containerRef.current?.classList.toggle('compact-pins', map.getZoom() < 11.5);
       const b = map.getBounds();
       if (!b) return;
       const bbox = `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`;
@@ -634,7 +775,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     map.on('moveend', emitViewport);
 
     // Unified click handler prioritizing Points -> Clusters -> Wards -> Radius Pick
-    map.on('click', (e: any) => {
+    map.on('click', (e: WeMapMouseEvent) => {
       const s = latestRef.current;
 
       // Radius survey / comparison mode: clicking anywhere picks center
@@ -643,9 +784,9 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         return;
       }
 
-      const showPopup = (lngLat: any, html: string) => {
+      const showPopup = (lngLat: WeMapLngLat, html: string) => {
         if (popupRef.current) popupRef.current.remove();
-        popupRef.current = new (wemapgl as any).Popup({ closeButton: true, maxWidth: '310px' })
+        popupRef.current = new wemapRuntime.Popup({ closeButton: true, maxWidth: '310px' })
           .setLngLat(lngLat)
           .setHTML(html)
           .addTo(map);
@@ -695,11 +836,15 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
           const f = cHits[0];
           const srcId = f.layer.id === 'pois-clusters' ? 'hue-pois' : 'hue-companies';
           const src = map.getSource(srcId);
-          src.getClusterExpansionZoom(f.properties.cluster_id, (err: any, zoom: number) => {
-            if (!err) {
-              map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(zoom + 0.8, 17) });
-            }
-          });
+          const clusterId = Number(f.properties.cluster_id);
+          const coords = Array.isArray(f.geometry.coordinates) ? f.geometry.coordinates : null;
+          if (src?.getClusterExpansionZoom && Number.isFinite(clusterId) && coords && coords.length >= 2) {
+            src.getClusterExpansionZoom(clusterId, (err: unknown, zoom: number) => {
+              if (!err) {
+                map.easeTo({ center: [Number(coords[0]), Number(coords[1])], zoom: Math.min(zoom + 0.8, 17) });
+              }
+            });
+          }
           return;
         }
       }
@@ -752,34 +897,25 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
         if (wHits.length > 0) {
           const p = wHits[0].properties;
           const wardCode = String(p.ward_code);
-          s.onSelectWard(wardCode);
+          s.onSelectWard(wardCode, e.lngLat.lat, e.lngLat.lng);
+          if (p.radar) {
+            popupRef.current?.remove();
+            return;
+          }
           const wardFeat = s.wardsData?.features.find((f) => String(f.properties.ward_code) === wardCode);
-          const wp = wardFeat ? wardFeat.properties : p;
+          const wp: Record<string, unknown> = wardFeat ? { ...wardFeat.properties } : p;
           const potentialLine =
             p.market_potential_score !== undefined
               ? `<div class="mt-1 px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">Điểm tiềm năng: ${Number(p.market_potential_score).toFixed(1)}/100 (${escHtml(p.potential_tier)})</div>`
               : '';
-          const isSeasonalTourism = Boolean(p.tourism_season && p.tourism_season !== 'all');
-          const popupSpendBn = isSeasonalTourism
-            ? Number(p.estimated_tourist_spending_bn) / 12
-            : Number(p.estimated_tourist_spending_bn);
-          const popupVisitors = isSeasonalTourism
-            ? Number(p.estimated_visitors_month ?? Math.round(Number(p.estimated_visitors_year) / 12))
-            : Number(p.estimated_visitors_year);
-          const popupUnit = isSeasonalTourism ? 'tháng' : 'năm';
-          const tourismLine =
-            p.estimated_tourist_spending_bn !== undefined
-              ? `<div class="mt-1 px-2 py-1.5 rounded bg-orange-50 border border-orange-200 text-orange-900 space-y-0.5">
-                  <div class="font-semibold">Chi tiêu du lịch ước tính: ~${popupSpendBn.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ/${popupUnit}</div>
-                  <div class="text-[10px] text-orange-800">~${popupVisitors.toLocaleString('vi-VN')} lượt khách/${popupUnit} · ${escHtml(p.service_gap_label)}</div>
-                </div>`
-              : '';
+          const tourismLine = p.tourism_poi_count == null ? '' :
+            `<div class="mt-1 text-teal-900">${Number(p.food_count)} điểm ăn uống · ${Number(p.accommodation_count)} lưu trú · ${Number(p.attraction_count)} tham quan</div>`;
           showPopup(
             e.lngLat,
             `<div class="text-xs space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-semibold text-slate-900 text-sm">${escHtml(wp.name)}</span>
-                <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 text-[10px] font-medium border border-blue-200">Mã ${escHtml(wardCode)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 text-[10px] font-medium border border-teal-200">Mã ${escHtml(wardCode)}</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2 rounded border border-slate-100 tabular-nums">
                 <div><div class="text-[10px] text-slate-500">Dân số (2025)</div><div class="font-semibold text-slate-900">${Number(wp.population).toLocaleString('vi-VN')}</div></div>
@@ -798,7 +934,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     });
 
     // Cursor hover feedback
-    map.on('mousemove', (e: any) => {
+    map.on('mousemove', (e: WeMapMouseEvent) => {
       if (latestRef.current.radiusPickActive) {
         map.getCanvas().style.cursor = 'crosshair';
         return;
@@ -838,7 +974,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       mapRef.current = null;
       styleReadyRef.current = false;
     };
-  }, [syncAllLayersAndData]);
+  }, [syncAllLayersAndData, onChangeBasemap]);
 
   // Dismiss stale popups whenever mode, analytical datasets, filters, or point layer visibility change
   useEffect(() => {
@@ -848,12 +984,72 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
     }
   }, [analysisMode, tourismData, potentialData, competitorsData, poisData, companiesData, layers.pois, layers.companies]);
 
+  // Only reframe when the set of displayed Radar locations changes, never
+  // when opening a card, scrolling, or panning the map.
+  const pinCodes = analysisMode === 'potential' && !selectedWardCode && recommendations?.[0]?.business
+    ? recommendations.map(r => r.ward_code).join(',') : '';
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pinCodes || !wardsData) return;
+    const codes = new Set(pinCodes.split(','));
+    const points = wardsData.features.flatMap((f) => {
+      const p = f.properties;
+      return codes.has(String(p.ward_code))
+        && typeof p.centroid_lon === 'number' && Number.isFinite(p.centroid_lon)
+        && typeof p.centroid_lat === 'number' && Number.isFinite(p.centroid_lat)
+        ? [{ lon: p.centroid_lon, lat: p.centroid_lat }]
+        : [];
+    });
+    if (!points.length) return;
+    const lons = points.map((p) => p.lon);
+    const lats = points.map((p) => p.lat);
+    const width = containerRef.current?.clientWidth ?? 400;
+    const height = containerRef.current?.clientHeight ?? 300;
+    const padding = Math.min(90, width / 4, height / 4);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+      { padding, maxZoom: 12.4, duration: 450 });
+  }, [pinCodes, wardsData]);
+
+  // The marker number is the position after filtering, not the citywide rank.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || analysisMode !== 'potential' || !recommendations?.length || !wardsData) return;
+    const markers = recommendations.map((row, index) => {
+      const ward = wardsData.features.find((f) => String(f.properties.ward_code) === String(row.ward_code))?.properties;
+      const wardLon = ward?.centroid_lon;
+      const wardLat = ward?.centroid_lat;
+      if (!ward || typeof wardLon !== 'number' || !Number.isFinite(wardLon) || typeof wardLat !== 'number' || !Number.isFinite(wardLat)) return;
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'area-pin';
+      el.setAttribute('aria-label', 'Xem ' + row.ward_name);
+      el.setAttribute('aria-pressed', String(row.ward_code === selectedWardCode));
+      const number = document.createElement('b');
+      number.textContent = String(index + 1);
+      const label = document.createElement('span');
+      const rowLabel = typeof row.label === 'string' && row.label ? row.label : '';
+      const wardShortName = typeof ward.short_name === 'string' ? ward.short_name : '';
+      label.textContent = rowLabel || wardShortName || row.ward_name;
+      if (rowLabel) el.classList.add('radar-pin');
+      el.title = rowLabel ? rowLabel + ' · ' + row.ward_name : row.ward_name;
+      el.append(number, label);
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        selectRef.current?.(row.ward_code);
+      });
+      return new wemapRuntime.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([wardLon, wardLat]).addTo(map);
+    });
+    return () => markers.forEach((m) => m?.remove());
+  }, [analysisMode, recommendations, wardsData, selectedWardCode]);
+
   // Switch basemap style
   useEffect(() => {
     const map = mapRef.current;
     if (!map || currentBasemapRef.current === basemapId) return;
     const opt = BASEMAP_OPTIONS.find((b) => b.id === basemapId);
     if (!opt) return;
+    if (basemapId !== BACKUP_MAP.id) setUsingBackup(false);
     currentBasemapRef.current = basemapId;
     styleReadyRef.current = false;
     lastSourceDataRef.current.clear();
@@ -898,12 +1094,13 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
       radiusMarkerRef.current.remove();
       radiusMarkerRef.current = null;
     }
-    if (analysisMode === 'radius' && radiusCenter) {
-      radiusMarkerRef.current = new (wemapgl as any).Marker({ color: '#D97706' })
-        .setLngLat([radiusCenter.lon, radiusCenter.lat])
+    const point = analysisMode === 'radius' ? radiusCenter : sitePoint;
+    if (point) {
+      radiusMarkerRef.current = new wemapRuntime.Marker({ color: '#D97706' })
+        .setLngLat([point.lon, point.lat])
         .addTo(map);
     }
-  }, [analysisMode, radiusCenter]);
+  }, [analysisMode, radiusCenter, sitePoint]);
 
   // Auto-fit bounds to Hue City 2025 boundary on first province load or resetExtentSignal
   const fitHueBounds = useCallback(() => {
@@ -940,9 +1137,14 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
   }, [flyToTarget]);
 
   return (
-    <div className="relative flex-1 h-full bg-slate-100 overflow-hidden">
+    <div className="relative flex-1 min-h-0 min-w-0 bg-slate-100 overflow-hidden">
       <div ref={containerRef} className="w-full h-full" />
 
+      {usingBackup && !hideLegend && !effectiveRadiusPickActive && (
+        <div role="status" className="absolute left-3 top-3 rounded-md bg-white/95 px-2 py-1 text-[10px] text-slate-600 shadow-sm">
+          Đang dùng nền Esri thay WeMap
+        </div>
+      )}
       {/* Radius and comparison mode prompt */}
       {effectiveRadiusPickActive && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber-50/95 border border-amber-300 text-amber-900 text-xs font-medium px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-2 z-10 pointer-events-none max-w-[90%]">
@@ -962,6 +1164,7 @@ export const WeMapCanvas: React.FC<WeMapCanvasProps> = ({
             layers={layers}
             populationMetric={populationMetric}
             analysisMode={analysisMode}
+            radar={Boolean(potentialData?.features[0]?.properties.radar)}
             hasPotentialData={Boolean(potentialData?.features?.length)}
             hasTourismData={Boolean(tourismData?.features?.length)}
             enabledRoadClasses={enabledRoadClasses}

@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Query
 import pandas as pd
 
+from app.schemas import SearchResponse
 from app.services.spatial_store import normalize_search, store
 
 router = APIRouter(prefix="/api", tags=["Search"])
@@ -12,7 +13,7 @@ POI_SEARCH_ALIASES = {
 }
 
 
-@router.get("/search")
+@router.get("/search", response_model=SearchResponse)
 def unified_search(
     q: str = Query(..., min_length=1, max_length=120, description="Từ khóa tìm kiếm địa điểm, xã/phường hoặc doanh nghiệp"),
     limit: int = Query(20, ge=1, le=50),

@@ -2,19 +2,25 @@
 
 from fastapi import APIRouter, HTTPException
 
+from app.schemas import (
+    DataQualityResponse,
+    FilterOptionsResponse,
+    ProvinceStatisticsResponse,
+    WardStatisticsResponse,
+)
 from app.services.analytics import get_province_statistics, get_ward_statistics
 from app.services.spatial_store import store
 
 router = APIRouter(prefix="/api", tags=["Statistics & Metadata"])
 
 
-@router.get("/statistics")
+@router.get("/statistics", response_model=ProvinceStatisticsResponse)
 def statistics_overview():
     """Province-wide KPIs and chart datasets for Right Sidebar Analytics."""
     return get_province_statistics(store)
 
 
-@router.get("/statistics/wards/{ward_code}")
+@router.get("/statistics/wards/{ward_code}", response_model=WardStatisticsResponse)
 def statistics_by_ward(ward_code: str):
     """Ward-specific KPIs, rankings & chart breakdown when a ward is selected on the map."""
     res = get_ward_statistics(store, ward_code)
@@ -23,7 +29,7 @@ def statistics_by_ward(ward_code: str):
     return res
 
 
-@router.get("/metadata/filters")
+@router.get("/metadata/filters", response_model=FilterOptionsResponse)
 def get_filter_options():
     """Return available dropdown filter options (wards, POI categories, company industries, road classes)."""
     wards = (
@@ -56,7 +62,7 @@ def get_filter_options():
     }
 
 
-@router.get("/data-quality")
+@router.get("/data-quality", response_model=DataQualityResponse)
 def data_quality():
     """Return the ETL Data Sources & Quality Audit Report."""
     return store.quality_report

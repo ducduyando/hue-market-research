@@ -7,7 +7,7 @@ export interface BasemapOption {
   id: string;
   label: string;
   isWeMapNative: boolean;
-  style: string | Record<string, any>;
+  style: string | Record<string, unknown>;
 }
 
 function makeRasterStyle(id: string, tiles: string[], attribution: string, maxzoom = 19) {
@@ -36,6 +36,17 @@ function makeRasterStyle(id: string, tiles: string[], attribution: string, maxzo
   };
 }
 
+export const BACKUP_MAP: BasemapOption = {
+  id: 'esri-street',
+  label: 'Bản đồ Đường phố',
+  isWeMapNative: false,
+  style: makeRasterStyle(
+    'esri-street',
+    ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+    'Tiles © Esri | Rendered via WeMap GL JS'
+  ),
+};
+
 export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
   ? [
       {
@@ -56,6 +67,7 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
         isWeMapNative: true,
         style: 'wemap://tomtom-night/style.json',
       },
+      BACKUP_MAP,
       {
         id: 'satellite',
         label: 'Ảnh vệ tinh',
@@ -78,16 +90,7 @@ export const BASEMAP_OPTIONS: BasemapOption[] = HAS_WEMAP_KEY
           'Tiles © Esri | Rendered via WeMap GL JS'
         ),
       },
-      {
-        id: 'esri-street',
-        label: 'Bản đồ Đường phố',
-        isWeMapNative: false,
-        style: makeRasterStyle(
-          'esri-street',
-          ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
-          'Tiles © Esri | Rendered via WeMap GL JS'
-        ),
-      },
+      BACKUP_MAP,
       {
         id: 'osm-standard',
         label: 'OSM Chi tiết',
@@ -114,7 +117,7 @@ export const ROAD_CLASSES: RoadClassConfig[] = [
   { key: 'expressway', label: 'Đường cao tốc', color: '#DC2626', width: 3.6 },
   { key: 'national', label: 'Quốc lộ', color: '#EA580C', width: 2.9 },
   { key: 'provincial', label: 'Tỉnh lộ', color: '#D97706', width: 2.3 },
-  { key: 'main', label: 'Đường chính', color: '#2563EB', width: 1.9 },
+  { key: 'main', label: 'Đường chính', color: '#0F766E', width: 1.9 },
   { key: 'residential', label: 'Đường dân sinh', color: '#64748B', width: 1.25 },
   { key: 'internal', label: 'Đường nội bộ', color: '#94A3B8', width: 0.9 },
   { key: 'alley', label: 'Ngõ, ngách / Kiệt', color: '#CBD5E1', width: 0.75 },
@@ -122,43 +125,43 @@ export const ROAD_CLASSES: RoadClassConfig[] = [
 
 export const POI_CATEGORY_COLORS: Record<string, { label: string; color: string; short: string }> = {
   food_beverage: { label: 'Nhà hàng, quán ăn, cà phê', color: '#EA580C', short: 'F&B' },
-  retail_market: { label: 'Siêu thị, chợ, tiện lợi', color: '#16A34A', short: 'Bán lẻ' },
+  retail_market: { label: 'Siêu thị, chợ, tiện lợi', color: '#059669', short: 'Bán lẻ' },
   shopping_mall: { label: 'Trung tâm thương mại', color: '#DB2777', short: 'TTTM' },
-  education: { label: 'Trường học, đại học', color: '#2563EB', short: 'Giáo dục' },
+  education: { label: 'Trường học, đại học', color: '#0284C7', short: 'Giáo dục' },
   healthcare: { label: 'Bệnh viện, nhà thuốc', color: '#DC2626', short: 'Y tế' },
   finance: { label: 'Ngân hàng, ATM', color: '#0D9488', short: 'Tài chính' },
   accommodation: { label: 'Khách sạn, lưu trú', color: '#7C3AED', short: 'Lưu trú' },
   tourism_leisure: { label: 'Du lịch, vui chơi', color: '#D97706', short: 'Du lịch' },
-  government: { label: 'Cơ quan hành chính', color: '#1E3A8A', short: 'Hành chính' },
+  government: { label: 'Cơ quan hành chính', color: '#115E59', short: 'Hành chính' },
   industrial: { label: 'Khu công nghiệp', color: '#475569', short: 'KCN' },
   other: { label: 'Dịch vụ & bán lẻ khác', color: '#64748B', short: 'Khác' },
 };
 
 export const CHOROPLETH_DENSITY_STOPS: Array<[number, string]> = [
-  [0, '#D6E6F5'],
-  [100, '#B1D0EB'],
-  [500, '#83B5DD'],
-  [1500, '#5596CA'],
-  [4000, '#2F75B5'],
-  [9000, '#1D5792'],
-  [13000, '#123B6A'],
+  [0, '#E6F4F1'],
+  [100, '#BFE4DC'],
+  [500, '#8AD0C2'],
+  [1500, '#4FB5A5'],
+  [4000, '#1D9484'],
+  [9000, '#07685E'],
+  [13000, '#05443E'],
 ];
 
 export const CHOROPLETH_POPULATION_STOPS: Array<[number, string]> = [
-  [0, '#EFF6FF'],
-  [15000, '#BFDBFE'],
-  [28000, '#60A5FA'],
-  [45000, '#2563EB'],
-  [70000, '#1D4ED8'],
-  [100000, '#1E3A8A'],
+  [0, '#F0FDFA'],
+  [15000, '#CCFBF1'],
+  [28000, '#5EEAD4'],
+  [45000, '#14B8A6'],
+  [70000, '#0F766E'],
+  [100000, '#134E4A'],
 ];
 
 export const CHOROPLETH_POTENTIAL_STOPS: Array<[number, string]> = [
-  [0, '#FEF3C7'],
-  [35, '#FDE68A'],
-  [50, '#6EE7B7'],
-  [65, '#10B981'],
-  [78, '#047857'],
+  [0, '#fff3c5'],
+  [35, '#facb78'],
+  [50, '#93e2c8'],
+  [65, '#39bba9'],
+  [78, '#047469'],
 ];
 
 export const CHOROPLETH_TOURISM_STOPS: Array<[number, string]> = [

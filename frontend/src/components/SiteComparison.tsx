@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, X } from 'lucide-react';
-import type { FinanceOverrides } from '../types/gis';
+import type { FinanceOverrides, Premises, RadiusAnalysisResponse } from '../types/gis';
+import { describePremises } from '../utils/marketPotential';
 
 export interface ComparisonSite {
   id: string;
@@ -8,14 +9,22 @@ export interface ComparisonSite {
   lat: number;
   lon: number;
   overrides?: FinanceOverrides;
+  premises?: Premises;
+}
+
+export interface ComparisonSiteEntry {
+  result?: Partial<RadiusAnalysisResponse>;
+  loading?: boolean;
+  error?: string;
 }
 
 interface SiteComparisonProps {
   sites: ComparisonSite[];
-  data: Record<string, { result?: any; loading?: boolean; error?: string }>;
+  data: Record<string, ComparisonSiteEntry>;
   radiusM: number;
   businessLabel: string;
   scenarioLabel?: string;
+  duplicateNotice?: string | null;
   onRemoveSite: (id: string) => void;
   onRetrySite?: (id: string) => void;
   onClear: () => void;
@@ -23,142 +32,70 @@ interface SiteComparisonProps {
 }
 
 const SITE_DOT_COLORS: Record<string, string> = {
-  A: 'bg-blue-700',
-  B: 'bg-emerald-600',
+  A: 'bg-teal-700',
+  B: 'bg-amber-600',
   C: 'bg-violet-600',
 };
+
+type MetricValue = number | string | undefined;
 
 interface MetricDef {
   key: string;
   label: string;
-  getValue: (result: any) => unknown;
-  format: (value: any) => string;
-  render?: (result: any) => React.ReactNode;
+  bestMode?: 'max' | 'min';
+  getValue: (result?: Partial<RadiusAnalysisResponse>) => MetricValue;
+  format: (value: number | string) => string;
+  render?: (result?: Partial<RadiusAnalysisResponse>) => React.ReactNode;
 }
 
 const CORE_METRICS: MetricDef[] = [
   {
     key: 'estimated_population',
     label: 'Dân số ước tính',
+    bestMode: 'max',
     getValue: (r) => r?.estimated_population,
-    format: (value: number) => `~${value.toLocaleString('vi-VN')}`,
+    format: (value) => `~${Number(value).toLocaleString('vi-VN')}`,
   },
   {
     key: 'competitor_count',
     label: 'Đối thủ',
+    bestMode: 'min',
     getValue: (r) => r?.competitor_count,
-    format: (value: number) => value.toLocaleString('vi-VN'),
+    format: (value) => Number(value).toLocaleString('vi-VN'),
   },
   {
     key: 'poi_count',
     label: 'POI',
+    bestMode: 'max',
     getValue: (r) => r?.poi_count,
-    format: (value: number) => value.toLocaleString('vi-VN'),
+    format: (value) => Number(value).toLocaleString('vi-VN'),
   },
 ];
 
 const TOURISM_METRICS: MetricDef[] = [
   {
     key: 'primary_ward',
-    label: 'Khu vực chính',
-    getValue: (r) => r?.intersecting_wards?.[0]?.ward_name,
-    format: (value: string) => value,
+    label: 'Phường / Xã chứa điểm',
+    getValue: (r) => r?.center_ward_name || r?.intersecting_wards?.[0]?.ward_name,
+    format: (value) => String(value),
   },
   {
     key: 'nearby_accommodations',
     label: 'Chỗ ở gần đó',
+    bestMode: 'max',
     getValue: (r) => r?.tourism_context?.nearby_accommodations,
-    format: (value: number) => `${value.toLocaleString('vi-VN')} cơ sở`,
+    format: (value) => `${Number(value).toLocaleString('vi-VN')} cơ sở`,
   },
   {
     key: 'nearby_attractions',
     label: 'Điểm tham quan',
+    bestMode: 'max',
     getValue: (r) => r?.tourism_context?.nearby_attractions,
-    format: (value: number) => `${value.toLocaleString('vi-VN')} điểm`,
-  },
-  {
-    key: 'monthly_spending',
-    label: 'Sức mua ước tính/tháng',
-    getValue: (r) => r?.tourism_context?.estimated_monthly_total_spending_bn,
-    format: (value: number) => `~${value.toLocaleString('vi-VN')} tỷ`,
-  },
-  {
-    key: 'tourist_share',
-    label: 'Tỷ trọng từ du lịch',
-    getValue: (r) => r?.tourism_context?.tourist_share_pct,
-    format: (value: number) => `${value.toLocaleString('vi-VN')}%`,
+    format: (value) => `${Number(value).toLocaleString('vi-VN')} điểm`,
   },
 ];
 
-function fmtSignedMillion(value: number): string {
-  const normalized = Math.abs(value) < 0.05 ? 0 : value;
-  const prefix = normalized > 0 ? '+' : '';
-  return `${prefix}${normalized.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-}
-
-const FINANCIAL_METRICS: MetricDef[] = [
-  {
-    key: 'suggested_rent',
-    label: 'Thuê tham khảo/tháng',
-    getValue: (r) => (r?.unit_economics?.status === 'calculated' ? r?.unit_economics?.assumptions?.monthly_rent_million : undefined),
-    format: (value: number) => `~${Math.round(value).toLocaleString('vi-VN')} tr`,
-  },
-  {
-    key: 'break_even_daily',
-    label: 'Hòa vốn mỗi ngày',
-    getValue: (r) => {
-      const ue = r?.unit_economics;
-      if (ue?.status !== 'calculated') return undefined;
-      if (ue.mode === 'rooms') {
-        const occ = ue.break_even?.occupancy_pct;
-        if (typeof occ !== 'number' || !Number.isFinite(occ)) return undefined;
-        return occ > 100
-          ? '>100% phòng'
-          : `${occ.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% phòng`;
-      }
-      const orders = ue.break_even?.orders_per_day;
-      if (typeof orders !== 'number' || !Number.isFinite(orders)) return undefined;
-      return `${orders.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} đơn/ng`;
-    },
-    format: (value: string) => value,
-  },
-  {
-    key: 'rainy_survival',
-    label: 'Gồng mùa mưa (T9–T12)',
-    getValue: (r) => {
-      const ue = r?.unit_economics;
-      if (ue?.status !== 'calculated') return undefined;
-      const cf = ue.rainy?.cashflow_million;
-      const reserve = ue.capital?.reserve_million;
-      if (typeof cf !== 'number' || !Number.isFinite(cf) || typeof reserve !== 'number' || !Number.isFinite(reserve)) {
-        return undefined;
-      }
-      return `${fmtSignedMillion(cf)} tr/th · Dự phòng ${Math.round(reserve).toLocaleString('vi-VN')} tr`;
-    },
-    format: (value: string) => value,
-    render: (r) => {
-      const ue = r?.unit_economics;
-      if (ue?.status !== 'calculated') return '—';
-      const cf = ue.rainy?.cashflow_million;
-      const reserve = ue.capital?.reserve_million;
-      if (typeof cf !== 'number' || !Number.isFinite(cf) || typeof reserve !== 'number' || !Number.isFinite(reserve)) {
-        return '—';
-      }
-      return (
-        <span className="inline-flex flex-col leading-tight">
-          <span className={cf >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-            {fmtSignedMillion(cf)} tr/th
-          </span>
-          <span className="text-[10px] font-normal text-slate-500">
-            Dự phòng {Math.round(reserve).toLocaleString('vi-VN')} tr
-          </span>
-        </span>
-      );
-    },
-  },
-];
-
-function formatCellValue(metric: MetricDef, result: any): string {
+function formatCellValue(metric: MetricDef, result?: Partial<RadiusAnalysisResponse>): string {
   const val = metric.getValue(result);
   if (typeof val === 'string' && val.trim().length > 0) return metric.format(val);
   if (typeof val === 'number' && Number.isFinite(val)) return metric.format(val);
@@ -189,57 +126,41 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
   radiusM,
   businessLabel,
   scenarioLabel,
+  duplicateNotice = null,
   onRemoveSite,
   onRetrySite,
   onClear,
   onExportPdf,
 }) => {
+  const siteNote = (site: ComparisonSite) => [
+    describePremises(site.premises, site.overrides?.monthly_rent_million),
+    site.overrides?.monthly_rent_million != null && 'Thuê bạn nhập ' + site.overrides.monthly_rent_million.toLocaleString('vi-VN') + ' tr/tháng',
+  ].filter(Boolean).join(' · ');
+
   const readySites = sites.filter((site) => Boolean(data[site.id]?.result));
+  const failedSites = sites.filter((site) => Boolean(data[site.id]?.error));
   const canExport = sites.length >= 2 && readySites.length === sites.length;
   const radiusLabel = radiusM >= 1000 ? `${(radiusM / 1000).toLocaleString('vi-VN')} km` : `${radiusM} m`;
   const hasTourismContext = sites.some((site) => Boolean(data[site.id]?.result?.tourism_context));
-  const hasFinancialMetrics = sites.some((site) => data[site.id]?.result?.unit_economics?.status === 'calculated');
-
   const metricGroups: Array<{ key: string; title: string; metrics: MetricDef[] }> = [
     { key: 'core', title: 'Thị trường', metrics: CORE_METRICS },
     ...(hasTourismContext ? [{ key: 'tourism', title: 'Du lịch', metrics: TOURISM_METRICS }] : []),
-    ...(hasFinancialMetrics ? [{ key: 'finance', title: 'Tài chính', metrics: FINANCIAL_METRICS }] : []),
   ];
   const activeMetrics = metricGroups.flatMap((group) => group.metrics);
 
-  // Short trade-off summary when >= 2 sites are ready (never pick an arbitrary tie winner!)
+  // Short trade-off summary ONLY when all selected sites are ready (never pick an arbitrary tie winner!)
   let tradeoffSummary = '';
-  if (readySites.length >= 2) {
+  if (canExport) {
     const popWinner = findUniqueExtreme(readySites, (s) => data[s.id]?.result?.estimated_population, 'max');
     const compWinner = findUniqueExtreme(readySites, (s) => data[s.id]?.result?.competitor_count, 'min');
     const accomWinner = hasTourismContext
       ? findUniqueExtreme(readySites, (s) => data[s.id]?.result?.tourism_context?.nearby_accommodations, 'max')
       : null;
-    const sitesWithEconomics = readySites.filter(
-      (site) => data[site.id]?.result?.unit_economics?.status === 'calculated'
-        && typeof data[site.id]?.result?.unit_economics?.rainy?.cashflow_million === 'number'
-        && Number.isFinite(data[site.id]?.result?.unit_economics?.rainy?.cashflow_million),
-    );
-    const rainyWinner = sitesWithEconomics.length >= 2
-      ? findUniqueExtreme(
-          sitesWithEconomics,
-          (s) => data[s.id]?.result?.unit_economics?.rainy?.cashflow_million,
-          'max',
-        )
-      : null;
-
     const parts: string[] = [];
     if (popWinner) parts.push(`Điểm ${popWinner.site.label} đông dân nhất`);
     if (compWinner) parts.push(`Điểm ${compWinner.site.label} ít đối thủ nhất`);
     if (accomWinner && accomWinner.value > 0) {
       parts.push(`Điểm ${accomWinner.site.label} nhiều chỗ ở du lịch nhất`);
-    }
-    if (rainyWinner) {
-      parts.push(
-        rainyWinner.value >= 0
-          ? `Điểm ${rainyWinner.site.label} dễ gồng mùa mưa nhất`
-          : `Điểm ${rainyWinner.site.label} lỗ mùa mưa ít nhất`,
-      );
     }
     tradeoffSummary = parts.join(' · ');
   }
@@ -255,19 +176,30 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
           <button
             type="button"
             onClick={onClear}
-            className="shrink-0 rounded px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100"
+            className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium text-teal-800 hover:bg-teal-50"
           >
             Xóa điểm
           </button>
         )}
       </div>
 
-      <div className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-[11px] text-sky-900">
-        {sites.length < 2
-          ? `Đã chọn ${sites.length}/3 điểm · chọn thêm ít nhất ${2 - sites.length} điểm trên bản đồ để so sánh.`
-          : readySites.length < 2
-            ? `${readySites.length}/${sites.length} điểm đã có dữ liệu · chờ ít nhất 2 điểm sẵn sàng để so sánh.`
-            : tradeoffSummary || `${readySites.length}/${sites.length} điểm đã sẵn sàng so sánh.`}
+      {duplicateNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900"
+        >
+          {duplicateNotice}
+        </div>
+      )}
+
+      <div className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-[11px] font-medium text-teal-950">
+        {failedSites.length > 0
+          ? `${readySites.length}/${sites.length} điểm đã có dữ liệu · ${failedSites.length} điểm gặp lỗi — bấm Thử lại trong bảng.`
+          : sites.length < 2
+            ? `Đã chọn ${sites.length}/3 điểm · chọn thêm ít nhất ${2 - sites.length} điểm trên bản đồ để so sánh.`
+            : readySites.length < sites.length
+              ? `${readySites.length}/${sites.length} điểm đã có dữ liệu · đang chờ các điểm còn lại...`
+              : tradeoffSummary || `${readySites.length}/${sites.length} điểm đã sẵn sàng so sánh.`}
       </div>
 
       {sites.length > 0 && (
@@ -281,7 +213,7 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
                     <div className="flex items-center justify-between gap-1">
                       <span className="inline-flex items-center gap-1.5">
                         <span
-                          className={`inline-block h-2 w-2 rounded-full ${SITE_DOT_COLORS[site.label] || 'bg-blue-700'}`}
+                          className={`inline-block h-2.5 w-2.5 rounded-full ${SITE_DOT_COLORS[site.label] || 'bg-teal-700'}`}
                         />
                         <span>Điểm {site.label}</span>
                       </span>
@@ -294,6 +226,7 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
                         <X className="h-3 w-3" />
                       </button>
                     </div>
+                    {siteNote(site) && <div className="mt-1 break-words text-[10px] font-normal text-slate-500">{siteNote(site)}</div>}
                   </th>
                 ))}
               </tr>
@@ -301,48 +234,60 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
             <tbody className="divide-y divide-slate-100 tabular-nums">
               {metricGroups.map((group) => (
                 <React.Fragment key={group.key}>
-                  <tr className="bg-slate-50/70">
+                  <tr className="bg-teal-50/40">
                     <th
                       colSpan={sites.length + 1}
-                      className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500"
+                      className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-teal-900"
                     >
                       {group.title}
                     </th>
                   </tr>
-                  {group.metrics.map((metric) => (
-                    <tr key={metric.key}>
-                      <th className="sticky left-0 bg-white px-2 py-2 text-left font-medium text-slate-700">
-                        {metric.label}
-                      </th>
-                      {sites.map((site) => {
-                        const item = data[site.id];
-                        return (
-                          <td key={site.id} className="px-2 py-2 font-semibold text-slate-900">
-                            {item?.loading
-                              ? 'Đang tính…'
-                              : item?.error
-                                ? (
-                                  <span className="inline-flex flex-col items-start gap-1 font-normal text-rose-700">
-                                    <span>Lỗi: {item.error}</span>
-                                    {onRetrySite && metric.key === 'estimated_population' && (
-                                      <button
-                                        type="button"
-                                        onClick={() => onRetrySite(site.id)}
-                                        className="rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-800 hover:bg-rose-100"
-                                      >
-                                        Thử lại
-                                      </button>
-                                    )}
-                                  </span>
-                                )
-                                : metric.render
-                                  ? metric.render(item?.result)
-                                  : formatCellValue(metric, item?.result)}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                  {group.metrics.map((metric) => {
+                    const uniqueWinner = metric.bestMode && canExport
+                      ? findUniqueExtreme(readySites, (s) => {
+                          const v = metric.getValue(data[s.id]?.result);
+                          return typeof v === 'number' && Number.isFinite(v) ? v : null;
+                        }, metric.bestMode)
+                      : null;
+                    return (
+                      <tr key={metric.key}>
+                        <th className="sticky left-0 bg-white px-2 py-2 text-left font-medium text-slate-700">
+                          {metric.label}
+                        </th>
+                        {sites.map((site) => {
+                          const item = data[site.id];
+                          const isBest = uniqueWinner?.site.id === site.id;
+                          return (
+                            <td
+                              key={site.id}
+                              className={`px-2 py-2 font-semibold ${isBest ? 'bg-teal-50/70 text-teal-900' : 'text-slate-900'}`}
+                            >
+                              {item?.loading
+                                ? 'Đang tính…'
+                                : item?.error
+                                  ? (
+                                    <span className="inline-flex flex-col items-start gap-1 font-normal text-rose-700">
+                                      <span>Lỗi: {item.error}</span>
+                                      {onRetrySite && metric.key === 'estimated_population' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onRetrySite(site.id)}
+                                          className="rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-800 hover:bg-rose-100"
+                                        >
+                                          Thử lại
+                                        </button>
+                                      )}
+                                    </span>
+                                  )
+                                  : metric.render
+                                    ? metric.render(item?.result)
+                                    : formatCellValue(metric, item?.result)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
                 </React.Fragment>
               ))}
             </tbody>
@@ -360,7 +305,7 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
         type="button"
         onClick={onExportPdf}
         disabled={!canExport}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-800 px-3 py-2 text-xs font-medium text-white hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-teal-800 px-3 py-2.5 text-xs font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300 transition-colors"
       >
         <Download className="h-3.5 w-3.5" />
         In / Lưu PDF
@@ -368,24 +313,25 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
 
       {canExport && (
         <section id="site-comparison-print" className="hidden print:block">
-          <h1 className="text-xl font-bold text-slate-900">Báo cáo So sánh Vị trí Đầu tư — TP. Huế</h1>
+          <h1 className="text-xl font-bold text-slate-900">Báo cáo So sánh Vị trí Khảo sát — TP. Huế</h1>
           <p className="mb-3 text-sm text-slate-600">
             Bán kính: {radiusLabel} · Mô hình: {businessLabel}
             {scenarioLabel ? ` · Kịch bản du lịch: ${scenarioLabel}` : ''} · {new Date().toLocaleDateString('vi-VN')}
           </p>
           {tradeoffSummary && (
-            <p className="mb-3 rounded border border-slate-300 bg-slate-50 p-2 text-sm font-medium text-slate-800">
+            <p className="mb-3 rounded border border-teal-300 bg-teal-50 p-2 text-sm font-medium text-teal-950">
               Tóm tắt nhanh: {tradeoffSummary}
             </p>
           )}
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className="border border-slate-300 p-2 text-left">Chỉ số</th>
+                <th className="border border-slate-300 bg-slate-50 p-2 text-left">Chỉ số</th>
                 {sites.map((site) => (
-                  <th key={site.id} className="border border-slate-300 p-2 text-left">
+                  <th key={site.id} className="border border-slate-300 bg-slate-50 p-2 text-left">
                     Điểm {site.label}<br />
-                    {site.lat.toFixed(5)}, {site.lon.toFixed(5)}
+                    <span className="font-normal text-xs">{site.lat.toFixed(5)}, {site.lon.toFixed(5)}</span>
+                    {siteNote(site) && <><br /><span className="font-normal text-xs">{siteNote(site)}</span></>}
                   </th>
                 ))}
               </tr>
@@ -409,7 +355,7 @@ export const SiteComparison: React.FC<SiteComparisonProps> = ({
             </p>
           )}
           <p className="mt-3 text-xs text-slate-600">
-            Lưu ý: Dân số và sức mua là ước tính minh họa theo giả định du lịch và diện tích giao cắt (không phải doanh thu cam kết); cần khảo sát thêm giá thuê mặt bằng, lưu lượng giao thông và mùa mưa thực tế.
+            Dân số ước tính theo phần diện tích giao cắt với số liệu chính thức 2025. Giá thuê và ghi chú mặt bằng do bạn nhập.
           </p>
         </section>
       )}

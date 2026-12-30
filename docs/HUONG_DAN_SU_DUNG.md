@@ -7,7 +7,7 @@ Tài liệu hướng dẫn chi tiết cách cài đặt, chạy cục bộ (loca
 ## 1. Yêu cầu môi trường
 
 - **Python:** `3.11` (khuyến nghị dùng môi trường ảo `.venv` riêng trong thư mục dự án)
-- **Node.js:** `20+` (kèm `npm`)
+- **Node.js:** `22.22.2+` (hoặc `24.15+` / `26+`, kèm `npm` — khớp yêu cầu `jsdom` trong `frontend/package-lock.json`)
 - **Trình duyệt:** Chrome / Edge / Firefox bản mới có hỗ trợ WebGL
 - **WeMap API Key** *(tùy chọn)*:
   - Có key từ WeMap (`wemap.vn` / FIMO): bật bản đồ vector sắc nét **WeMap Bright / WeMap Carto / WeMap Tối**.
@@ -104,11 +104,11 @@ Truy cập web tại `http://localhost:5173` và API tại `http://localhost:800
 
 ### Chạy kiểm thử tự động (tùy chọn)
 ```powershell
-# Backend (34 tests)
+# Backend (38 tests)
 cd backend
 ..\.venv\Scripts\python.exe -m pytest tests -v
 
-# Frontend (24 tests + build production)
+# Frontend (32 tests + build production)
 cd ..\frontend
 npm test
 npm run build
@@ -119,35 +119,35 @@ npm run build
 ## 4. Danh sách chức năng hiện tại & Hướng dẫn thao tác từng bước
 
 Giao diện gồm **3 khu vực**:
-- **Thanh đầu trang (Header):** Logo (bấm để thu về toàn cảnh TP Huế), nút **Lớp & Lọc**, **Ô tìm kiếm gộp**, **5 chế độ phân tích** (`Gợi ý → Du lịch → Đối thủ → Khảo sát → Tổng quan`), **Chọn bản đồ nền**, nút **Ẩn/Hiện bảng phân tích**.
+- **Thanh đầu trang (Header):** Logo **`Huế GIS`** (bấm để thu về toàn cảnh TP Huế), nút **`Lớp & Lọc`**, **Ô tìm kiếm gộp**, **5 chế độ phân tích** (`Radar → Du lịch → Đối thủ → Khảo sát → Tổng quan`), nút **Ẩn/Hiện bảng phân tích**.
 - **Bản đồ trung tâm (WeMap GL JS):** Phóng to/thu nhỏ, kéo xoay, bấm vào từng cụm số (cluster), từng điểm hoặc từng xã/phường để xem popup chi tiết.
-- **Bảng phân tích bên phải** *(trên điện thoại/tablet tự chuyển thành bảng kéo từ dưới lên)*: Hiển thị số liệu và công cụ ra quyết định theo chế độ đang chọn.
+- **Bảng phân tích bên phải** *(trên điện thoại/tablet tự chuyển thành bảng kéo từ dưới lên)*: Hiển thị số liệu GIS trung thực và công cụ khảo sát theo chế độ đang chọn.
 
 ---
 
-### Chức năng 1: Tìm kiếm địa điểm & Chuyển bản đồ nền (Header)
+### Chức năng 1: Tìm kiếm địa điểm & Điều khiển bản đồ (Header)
 - **Tìm kiếm gộp:**
-  1. Bấm vào ô **`Tìm Đại Nội, xã/phường, quán ăn, khách sạn...`** ở giữa thanh đầu trang.
+  1. Bấm vào ô **`Tìm địa điểm ở Huế`** ở giữa thanh đầu trang.
   2. Gõ từ khóa có dấu hoặc không dấu (ví dụ: `Đại Nội`, `Thuan Hoa`, `Phu Xuan`, `Lang Co`, `Highlands`, `Khách sạn`).
   3. Bấm chọn 1 kết quả trong danh sách xổ xuống → bản đồ tự động bay mượt đến đúng tọa độ và khoanh viền xã/phường tương ứng.
-- **Đổi kiểu bản đồ nền:** Bấm dropdown bên phải thanh điều hướng để chuyển giữa **`WeMap Bright`** / **`WeMap Carto`** / **`WeMap Tối`** / **`Ảnh vệ tinh`** *(khi có WeMap Key)* hoặc các nền mở Esri/OSM *(khi chưa gắn key)*.
 - **Xem toàn cảnh Huế / Mở rộng bản đồ:** Bấm vào logo **`Huế GIS`** góc trên trái để đưa bản đồ về toàn bộ địa giới Huế; bấm nút **Ẩn bảng phân tích** góc trên phải để xem bản đồ toàn màn hình.
 
 ---
 
-### Chức năng 2: Quản lý 6 lớp dữ liệu GIS & Bộ lọc (`Lớp & Lọc`)
-Phục vụ bật/tắt đầy đủ **6 lớp dữ liệu GIS theo đề bài** và lọc dữ liệu trên bản đồ.
+### Chức năng 2: Chọn bản đồ nền, Quản lý 6 lớp dữ liệu GIS & Bộ lọc (`Lớp & Lọc`)
+Phục vụ chọn kiểu bản đồ nền, bật/tắt đầy đủ **6 lớp dữ liệu GIS theo đề bài** và lọc dữ liệu trên bản đồ.
 
 **Cách thao tác:**
 1. Bấm nút **`Lớp & Lọc`** ở góc trên trái (bên cạnh logo) để mở ngăn kéo bên trái.
-2. **Phần 6 lớp bản đồ GIS (nằm trên cùng):**
-   - **Màu mật độ dân số:** Bật/tắt bản đồ nhiệt dân số, chuyển đổi giữa **`Mật độ (ng/km²)`** và **`Tổng dân số`**, kéo thanh trượt chỉnh độ đậm. *(Lưu ý: khi đang ở chế độ `Gợi ý` hoặc `Du lịch`, bản đồ tự ưu tiên tô màu theo điểm gợi ý/du lịch.)*
+2. **Chọn `Bản đồ nền` (ngay đầu ngăn kéo):** Chuyển giữa **`WeMap Bright`** / **`WeMap Carto`** / **`WeMap Tối`** / **`Ảnh vệ tinh`** *(khi có WeMap Key)* hoặc các nền mở Esri/OSM *(khi chưa gắn key)*.
+3. **Phần 6 lớp bản đồ GIS:**
+   - **Màu mật độ dân số:** Bật/tắt bản đồ nhiệt dân số, chuyển đổi giữa **`Mật độ (ng/km²)`** và **`Tổng dân số`**, kéo thanh trượt chỉnh độ đậm. *(Lưu ý: khi đang ở chế độ `Radar` hoặc `Du lịch`, bản đồ tự ưu tiên tô màu theo điểm GIS / mật độ điểm du lịch.)*
    - **Địa điểm (POI — 2.067 điểm):** Bật/tắt các cụm điểm ăn uống, lưu trú, du lịch, y tế, giáo dục...
-   - **Hệ thống đường phố (29.234 tuyến):** Bật công tắc để hiển thị mạng lưới đường; bấm mở rộng để lọc riêng từng cấp trong **7 cấp đường** (Cao tốc, Quốc lộ, Tỉnh lộ, Đường chính, Đường dân sinh, Đường nội bộ và **Ngõ, ngách / Kiệt**). Phóng to vào trung tâm Huế để xem rõ ngõ ngách.
-   - **Doanh nghiệp (343 cơ sở):** Bật công tắc để xem các cụm doanh nghiệp có tọa độ.
-   - **Ranh giới 40 xã/phường:** Bật/tắt viền 40 ĐVHC mới năm 2025 và kéo độ mờ nền.
-   - **Ranh giới TP Huế:** Bật/tắt đường bao toàn thành phố (`4.947,11 km²`).
-3. **Phần Bộ lọc khu vực & ngành hàng (phía dưới):**
+   - **Doanh nghiệp & Cơ sở KD (343 cơ sở):** Bật công tắc để xem các cụm doanh nghiệp có tọa độ.
+   - **Đường giao thông (29.234 tuyến):** Bật công tắc để hiển thị mạng lưới đường; bấm mở rộng để lọc riêng từng cấp trong **7 cấp đường** (Cao tốc, Quốc lộ, Tỉnh lộ, Đường chính, Đường dân sinh, Đường nội bộ và **Ngõ, ngách / Kiệt**). Phóng to vào trung tâm Huế để xem rõ ngõ ngách.
+   - **Ranh giới 40 xã / phường:** Bật/tắt viền 40 ĐVHC mới năm 2025 và kéo độ mờ nền.
+   - **Đường viền TP. Huế:** Bật/tắt đường bao toàn thành phố (`4.947,11 km²`).
+4. **Phần Bộ lọc khu vực & ngành hàng (phía dưới):**
    - Chọn **1 xã/phường** cụ thể trong dropdown để chỉ lọc POI và Doanh nghiệp của xã/phường đó.
    - Bấm các chip **Loại địa điểm (POI)** (F&B, Lưu trú, Du lịch, Bán lẻ...) để chỉ giữ các nhóm cần xem.
    - Chọn **Ngành doanh nghiệp** để lọc riêng lớp doanh nghiệp.
@@ -155,37 +155,35 @@ Phục vụ bật/tắt đầy đủ **6 lớp dữ liệu GIS theo đề bài**
 
 ---
 
-### Chức năng 3: Gợi ý khu vực mở quán & Lọc ngân sách (`Gợi ý` — Màn hình mặc định)
-Giúp nhà đầu tư trả lời ngay câu hỏi: *“Với mô hình X và số vốn Y, nên khảo sát khu vực nào trước?”*
+### Chức năng 3: Radar cơ hội & 3 tab hợp nhất (`Radar` — Màn hình mặc định)
+Tích hợp 3 góc nhìn sàng lọc khu vực trên cùng một thanh tab: **`Gợi ý` | `Khu vực` | `Ngành`**.
 
 **Cách thao tác:**
-1. Tại mục **`Bạn dự định mở mô hình nào?`**, chọn 1 trong **9 mô hình** (`Quán cà phê & Trà sữa`, `Quán đặc sản Huế`, `Nhà hàng & Quán ăn`, `Homestay & Lưu trú nhỏ`, `Khách sạn & Lưu trú du lịch`, `Siêu thị & Cửa hàng tiện lợi`, `Nhà thuốc & Phòng khám`, `Ngân hàng & Tài chính`, `Giáo dục & Đào tạo`).
-2. Tại hàng **`Ngân sách dự kiến`**, bấm chọn mức vốn của bạn: **`Tất cả`** | **`Dưới 300tr`** | **`300–800tr`** | **`Trên 800tr`**.
-   - Danh sách **Top 3 khu vực nên khảo sát trước** tự động ưu tiên các khu vực **Hợp vốn** có dòng tiền dương.
-   - Nếu mô hình có vốn tối thiểu cao hơn ngân sách bạn chọn (ví dụ Nhà hàng với vốn dưới 300tr), hệ thống sẽ thông báo rõ vốn tối thiểu kèm nút **`Xem tất cả mức vốn`** thay vì gợi ý sai khu vượt vốn.
-3. Đọc từng thẻ **Top 3**: xem điểm tiềm năng (`0–100`), dân số, số chỗ ở, số điểm di sản, số đối thủ, **Mặt bằng tham khảo (tr/th)**, **Vốn cần (~tr)**, nhãn trạng thái (**`Hợp vốn`** / **`Sát vốn`** / **`Đủ vốn · Dòng tiền âm`** / **`Vượt vốn`**), **Điểm mạnh** và **Rủi ro chính**.
-4. Bấm 2 nút hành động trên thẻ Top 3:
-   - **`Xem đối thủ`**: Chuyển ngay sang bản đồ chấm đỏ đối thủ của đúng phường đó.
-   - **`Khảo sát vị trí`**: Bay thẳng vào phường đó, vẽ vòng tròn bán kính `1 km` và mở bảng tính **Hòa vốn & Gồng mùa mưa**.
-5. *(Tùy chọn nâng cao)*:
-   - Bấm **`Tùy chỉnh trọng số`** để kéo 5 thanh ưu tiên (Mật độ dân số, Mức độ sầm uất, Ít đối thủ, Mạng lưới đường, Hoạt động kinh doanh) và bấm **`Mặc định ngành`** khi muốn đặt lại.
-   - Mở mục **`Bảng xếp hạng đầy đủ 40 xã/phường & 5 tiêu chí`** ở dưới để tìm kiếm từng xã và bấm vào 1 dòng xem chi tiết 5 thanh điểm thành phần.
-   - Mở **`Lưu ý cách tính & Kiểm tra độ ổn định Top 10`** để xem phân tích độ nhạy khi đổi trọng số `±20%`.
+1. **Tab `Gợi ý` (mặc định):**
+   - So sánh chéo **6 ngành** trên **40 xã/phường** bằng điểm GIS thực tế (chỉ giữ các khu vực đủ dữ liệu POI).
+   - Ưu tiên **3 thẻ khu vực khác nhau & đa dạng ngành** kèm ghim đánh số `1–3` trên bản đồ.
+   - Bấm vào 1 thẻ để xem chi tiết **5 tiêu chí thành phần (0–100)** (`Dân cư`, `Sầm uất`, `Ít đối thủ`, `Giao thông`, `Doanh nghiệp`), so sánh với khu vực tương đồng gần nhất (nếu có), và bấm **`Đối thủ`** hoặc **`Khảo sát khu vực`**.
+2. **Tab `Khu vực`:**
+   - Chọn 1 xã/phường bất kỳ (hoặc bấm trực tiếp trên bản đồ) để so sánh mức độ phù hợp giữa **6 ngành** ngay trong địa bàn đó.
+3. **Tab `Ngành`:**
+   - Chọn 1 trong **9 loại hình kinh doanh** (`Cà phê & trà sữa`, `Đặc sản Huế`, `Nhà hàng & quán ăn`, `Homestay`, `Khách sạn`, `Siêu thị & tiện lợi`, `Nhà thuốc & Phòng khám`, `Ngân hàng & Tài chính`, `Giáo dục & Đào tạo`).
+   - Bấm biểu tượng **`Tùy chỉnh trọng số`** để kéo 5 thanh trượt ưu tiên (0–60%, bước 5%) và bấm **`Mặc định ngành`** khi muốn đặt lại.
+   - Xem Top 3 khu vực, bảng xếp hạng đầy đủ 40 xã/phường và lưu ý phương pháp tính.
+
+*(Lưu ý minh bạch dữ liệu: Hệ thống chỉ dùng điểm GIS để sàng lọc nơi khảo sát; không nội suy vốn mở quán, lợi nhuận hay thời gian hoàn vốn.)*
 
 ---
 
-### Chức năng 4: Du lịch Huế 2025 → 2026 & Lưu lượng chi tiêu (`Du lịch`)
-Giúp nhà đầu tư nhìn rõ dòng khách du lịch, tính mùa vụ đặc thù của Huế và 3 cực tăng trưởng.
+### Chức năng 4: Du lịch Huế 2025 & Điểm đến OSM (`Du lịch`)
+Hiển thị song song số liệu chính thức toàn thành phố và số điểm thực tế ghi nhận trên OpenStreetMap (OSM).
 
 **Cách thao tác:**
-1. Bấm chế độ **`Du lịch`** trên thanh đầu trang → bản đồ chuyển sang bản đồ nhiệt sức mua du lịch (cam → đỏ đậm) và ghim các **Điểm du lịch nổi bật** (Đại Nội, Phố Tây, Chùa Thiên Mụ, Lăng Khải Định, Lăng Cô, Bạch Mã, Phá Tam Giang...).
-2. **Thử các kịch bản bằng 1 hàng nút ở đầu bảng:**
-   - Chọn **Khung giờ:** **`Cả ngày`** | **`Ngày`** *(ưu tiên vùng di sản tham quan)* | **`Đêm`** *(ưu tiên vùng lưu trú & phố đêm)*.
-   - Chọn **Mùa:** **`Cả năm`** *(đơn vị `/năm`)* | **`Lễ hội`** *(cao điểm T1–T8, tự đổi đơn vị sang `/tháng`)* | **`Mùa mưa`** *(thấp điểm T9–T12, tự đổi sang `/tháng`)*.
-3. Bấm dòng **`Giả định: 2,1 tr/khách · 30% quốc tế`** để mở 2 thanh trượt tự điều chỉnh mức chi tiêu bình quân và tỷ lệ khách quốc tế.
-4. Bấm vào bất kỳ thẻ nào trong **`3 cực tăng trưởng du lịch Huế`** (Lõi Di sản & Kinh tế đêm / Chân Mây – Lăng Cô / Biển & Đầm phá Tam Giang) hoặc **`Điểm nóng & Vùng đáng khảo sát`** để bản đồ bay thẳng tới khu vực đó.
-5. Bấm trực tiếp lên 1 xã/phường hoặc 1 chấm cam di sản trên bản đồ để xem popup chi tiêu du lịch & ghi chú điểm đến.
-6. Mở mục **`Phân loại quán ăn, 5 cụm & Bảng 40 xã/phường`** ở cuối bảng khi cần xem cơ cấu chi tiêu, phân loại F&B Huế (quán đặc sản Huế, cà phê, nhà hàng, bar/pub) và bảng chi tiết 40 xã/phường.
+1. Bấm chế độ **`Du lịch`** trên thanh đầu trang → bản đồ chuyển sang thang màu mật độ điểm du lịch theo 40 xã/phường (chỉ số màu = số điểm của địa phương / số điểm cao nhất × 100) và đánh dấu **11 điểm biểu tượng Huế**.
+2. **Thẻ số liệu chính thức toàn thành phố năm 2025** ([hue.gov.vn](https://hue.gov.vn/Trang-chu/Tin-%C4%91ieu-hanh-UBND-thanh-pho/tb/Thong-cao-bao-chi-ve-viec-cong-bo-10-noi-bat-cua-thanh-pho-Hue-Nam-2025-747077)): hiển thị **`Khách du lịch: >6,3 triệu lượt`** và **`Doanh thu ước tính: >13.000 tỷ đồng`** (chỉ báo ở cấp toàn thành phố, không nội suy xuống từng phường).
+3. **3 thẻ KPI điểm OSM thực tế trên bản đồ:** **Ăn uống**, **Lưu trú**, **Tham quan**.
+4. **Top 3 khu vực nổi bật** (kèm ảnh thực tế TP. Huế và thanh tỷ trọng Ăn uống / Lưu trú / Tham quan): bấm để bay thẳng tới phường tương ứng.
+5. **Băng chuyền `Điểm đến biểu tượng Huế` (11 mốc):** Đại Nội, Chợ Đông Ba, Cầu Trường Tiền, Phố Tây, Tòa Khâm, Chùa Thiên Mụ, Lăng Tự Đức, Lăng Khải Định, Vịnh Lăng Cô, Bạch Mã, Phá Tam Giang — bấm để bay tới vị trí và khung giờ hoạt động.
+6. **Phân khúc ẩm thực trên bản đồ** và **bảng tìm kiếm 40 xã/phường**: gõ tên xã/phường và bấm 1 dòng để chọn trên bản đồ.
 
 ---
 
@@ -200,19 +198,20 @@ Giúp nhà đầu tư nhìn rõ dòng khách du lịch, tính mùa vụ đặc t
 
 ---
 
-### Chức năng 6: Khảo sát vị trí 1 điểm & Mô phỏng Hòa vốn – Gồng mùa mưa (`Khảo sát → Đo 1 điểm`)
-Đây là công cụ thẩm định sâu trước khi quyết định đặt cọc mặt bằng.
+### Chức năng 6: Khảo sát vị trí 1 điểm & Ghi chú mặt bằng (`Khảo sát → Đo 1 điểm`)
+Công cụ đo đạc bán kính thực địa và ghi nhận thông tin mặt bằng khi đi khảo sát.
 
 **Cách thao tác:**
 1. Bấm chế độ **`Khảo sát`** trên thanh đầu trang (mặc định ở tab **`Đo 1 điểm`**).
 2. Chọn **Loại hình kinh doanh** và bấm chọn **Bán kính**: **`500 m`** | **`1 km`** | **`2 km`** | **`5 km`**.
-3. **Bấm vào bất kỳ vị trí nào trong địa giới Thành phố Huế trên bản đồ** → hệ thống vẽ vòng tròn bán kính, cắm ghim và tính ngay 2 khối kết quả:
-   - **Khối `Khu vực trong bán kính`:** Dân số ước tính, số đối thủ, sức mua/tháng (tỷ lệ Du lịch vs Dân cư theo kịch bản mùa/giờ đang chọn), số chỗ ở/di sản/quán ăn, 3 mốc du lịch gần nhất và nhận xét nhanh.
-   - **Khối `Hòa vốn & Gồng mùa mưa`:**
-     - Xem ngay 4 chỉ số: **Hòa vốn mỗi ngày** (đơn/ngày hoặc % công suất phòng), **Thu hồi vốn setup** (số tháng), **Cao điểm (T1–T8) vs Mùa mưa (T9–T12)**, và **Quỹ dự phòng T9–T12 & Tổng vốn mở (gồm cọc)**.
-     - Bấm nút **`Chỉnh số`** để nhập trực tiếp **Tiền thuê/tháng**, **Vốn mở quán**, **Giá đơn / Giá phòng**, **Số phòng** *(với Homestay/Khách sạn)*, **Khách cao điểm** → mọi con số hòa vốn, dòng tiền và hoàn vốn cập nhật **tức thì**; bấm **`Mặc định`** để quay về khung gợi ý theo khu vực.
-4. *(Tùy chọn)* Mở **`Xem danh sách đối thủ gần nhất`** để xem tên và khoảng cách (mét) tới 20 đối thủ sát nhất, hoặc mở **`Lưu ý phương pháp ước tính`** để xem giải thích khoảng cách đường chim bay & phạm vi mô phỏng.
-5. Bấm nút **`+ So sánh (X/3)`** ở góc trên phải thẻ `Khu vực trong bán kính` để đẩy thẳng vị trí này (giữ nguyên cả các số tài chính bạn vừa chỉnh!) sang bảng so sánh.
+3. **Bấm vào bất kỳ vị trí nào trong địa giới Thành phố Huế trên bản đồ** → hệ thống vẽ vòng tròn bán kính, cắm ghim và trả về:
+   - Dân số ước tính trong bán kính, số đối thủ trực tiếp, tổng POI, số chỗ ở / điểm tham quan / quán ăn và **3 mốc du lịch gần nhất**.
+   - Danh sách đối thủ gần nhất kèm khoảng cách (mét) và ghi chú phương pháp ước tính khoảng cách đường chim bay.
+4. Điền trực tiếp vào khối **`Ghi chú mặt bằng`** ngay trong bảng (tự động giữ nguyên khi chuyển sang so sánh):
+   - **Địa chỉ / tên đường**, **Diện tích (m²)**, **Mặt tiền (m)**
+   - **Giá thuê chủ nhà báo (triệu/tháng)** *(để trống nếu chưa hỏi giá, nhập `0` nếu miễn thuê; hệ thống tự quy đổi **`đ/m²/tháng`** khi có diện tích)*
+   - Tình trạng **Đỗ xe** (`Có` / `Không`) và **Ngập lụt** (`Chưa ghi nhận` / `Đã từng`)
+5. Bấm nút **`+ So sánh (X/3)`** để đưa vị trí vừa đo (kèm ghi chú mặt bằng và giá thuê tự nhập) vào bảng so sánh.
 
 ---
 
@@ -221,14 +220,13 @@ Giúp đặt 2 hoặc 3 mặt bằng ứng viên cạnh nhau để ra quyết đ
 
 **Cách thao tác:**
 1. Trong chế độ **`Khảo sát`**, bấm chuyển sang tab **`So sánh 2–3 điểm`** (nếu trước đó bạn đã đo 1 điểm, hệ thống tự giữ điểm đó làm **Điểm A**).
-2. **Bấm tiếp lên bản đồ** để chọn **Điểm B** và **Điểm C** (tối đa 3 điểm; mỗi điểm vẽ 1 vòng tròn màu riêng: A xanh dương, B xanh lá, C tím).
-3. Đọc **Dòng tóm tắt đánh đổi** màu xanh ở đầu bảng (tự chỉ ra điểm đông dân nhất, ít đối thủ nhất, nhiều chỗ ở du lịch nhất và dễ gồng mùa mưa nhất / lỗ mùa mưa ít nhất).
-4. Xem bảng so sánh chia 3 nhóm rõ ràng:
-   - **Thị trường:** Dân số ước tính, Đối thủ, Tổng POI
-   - **Du lịch:** Khu vực chính, Chỗ ở gần đó, Điểm tham quan, Sức mua ước tính/tháng, Tỷ trọng từ du lịch
-   - **Tài chính:** Thuê tham khảo/tháng, Hòa vốn mỗi ngày, Gồng mùa mưa (T9–T12)
-5. Bấm dấu **`×`** ở tiêu đề cột để xóa 1 điểm, hoặc **`Xóa điểm`** để chọn lại từ đầu.
-6. Khi có ít nhất 2 điểm đã tính xong, bấm nút **`In / Lưu PDF`** ở cuối bảng → chọn **Lưu dưới dạng PDF (Save as PDF)** trong hộp thoại in của trình duyệt để xuất báo cáo so sánh hoàn chỉnh (kèm tọa độ GPS, kịch bản mùa và đầy đủ 3 nhóm chỉ số).
+2. **Bấm tiếp lên bản đồ** để chọn **Điểm B** và **Điểm C** (tối đa 3 điểm; mỗi điểm vẽ 1 vòng tròn màu riêng: A xanh ngọc, B vàng cam, C tím).
+3. Đối chiếu trực quan các chỉ số thực tế của từng điểm:
+   - **Thị trường:** Dân số ước tính, Đối thủ, POI
+   - **Du lịch:** Phường / Xã chứa điểm, Chỗ ở gần đó, Điểm tham quan
+   - **Mặt bằng tự ghi nhận:** Giá thuê chủ nhà báo, đơn giá `đ/m²/tháng` và ghi chú diện tích / mặt tiền / đỗ xe / ngập lụt
+4. Bấm dấu **`×`** ở tiêu đề cột để xóa 1 điểm, hoặc **`Xóa điểm`** để chọn lại từ đầu.
+5. Khi đã chọn ít nhất 2 điểm và toàn bộ điểm đã chọn đều tải xong dữ liệu, bấm nút **`In / Lưu PDF`** ở cuối bảng → chọn **Lưu dưới dạng PDF (Save as PDF)** trong hộp thoại in của trình duyệt để xuất báo cáo so sánh hoàn chỉnh.
 
 ---
 
@@ -249,14 +247,32 @@ Phục vụ xem số liệu hành chính, nhân khẩu học và kiểm chứng 
 
 ## 5. Kịch bản demo nhanh 3 phút (khi báo cáo / thuyết trình)
 
-1. **Mở đầu (30s — Màn `Gợi ý`):** Chọn mô hình `Quán đặc sản Huế` → bấm lọc ngân sách `Dưới 300tr` → chỉ rõ Top 3 khu vực hợp vốn, mặt bằng tham khảo và cảnh báo rủi ro.
-2. **Chứng minh đủ 6 lớp GIS & Tìm kiếm (45s):** Mở **`Lớp & Lọc`** bật lớp **Hệ thống đường phố** (zoom vào trung tâm để thấy ngõ ngách/kiệt trên nền vector **WeMap Bright**) và lớp **Doanh nghiệp**; gõ `Đại Nội` vào thanh tìm kiếm để bay thẳng tới Hoàng Thành Huế.
-3. **Bức tranh Du lịch 2025 → 2026 (45s — Màn `Du lịch`):** Bấm qua `Mùa mưa` và `Ban đêm` để thấy bản đồ nhiệt & chi tiêu đổi theo thời gian/mùa; bấm 1 thẻ trong **3 cực tăng trưởng** (ví dụ Chân Mây – Lăng Cô).
-4. **Thẩm định & So sánh mặt bằng (60s — Màn `Khảo sát`):** Bấm 1 điểm ở **Phố Tây (Thuận Hóa)**, mở **`Chỉnh số`** thử nhập tiền thuê `45 tr` để thấy cảnh báo dòng tiền mùa mưa → bấm **`+ So sánh`** → bấm thêm **Điểm B** bên **Phú Xuân / Vỹ Dạ** → chỉ dòng tóm tắt đánh đổi và bấm thử **`In / Lưu PDF`**.
+1. **Mở đầu (30s — Màn `Radar`):** Giữ ở tab **`Gợi ý`** để giới thiệu Top 3 khu vực khác nhau & đa dạng ngành theo điểm GIS → bấm qua tab **`Khu vực`** xem so sánh ngành trong 1 phường → bấm qua tab **`Ngành`** để xem xếp hạng 40 xã/phường theo từng loại hình.
+2. **Chứng minh đủ 6 lớp GIS & Tìm kiếm (45s):** Mở **`Lớp & Lọc`**, đổi thử **`Bản đồ nền`**, bật lớp **Đường giao thông** (zoom vào trung tâm để thấy ngõ ngách/kiệt) và lớp **Doanh nghiệp & Cơ sở KD**; gõ `Đại Nội` vào ô tìm kiếm trên Header để bay thẳng tới Hoàng Thành Huế.
+3. **Bức tranh Du lịch 2025 (45s — Màn `Du lịch`):** Chỉ rõ nguồn chính thức **hue.gov.vn 2025** (`>6,3 triệu lượt khách`, `>13.000 tỷ đồng`) tách bạch khỏi số điểm OSM thực tế; bấm 1 thẻ trong **Top 3 khu vực nổi bật** và 1 ảnh trong **11 điểm đến biểu tượng Huế**.
+4. **Thẩm định & So sánh mặt bằng (60s — Màn `Khảo sát`):** Bấm 1 điểm ở **Thuận Hóa**, nhập ghi chú địa chỉ, diện tích `80 m²` và giá thuê chủ nhà báo `20 tr` vào khối **`Ghi chú mặt bằng`** (tự tính `đ/m²/tháng`) → bấm **`+ So sánh`** → bấm thêm **Điểm B** bên **Phú Xuân / Vỹ Dạ** → đối chiếu bảng và bấm thử **`In / Lưu PDF`**.
 
 ---
 
-## 6. Xử lý nhanh lỗi thường gặp
+## 6. Nguồn ảnh thực tế TP. Huế (Wikimedia Commons)
+
+Toàn bộ 9 ảnh minh họa trong `frontend/public/hue/` là ảnh chụp thực tế tại TP. Huế từ Wikimedia Commons:
+
+| Tệp ảnh | Địa danh / Chủ đề | Tệp nguồn Wikimedia Commons | Tác giả | Giấy phép |
+|---|---|---|---|---|
+| `citadel.jpg` | Ngọ Môn, Hoàng Thành Huế | [File:Huế (2024) - Meridian Gate - Ngọ Môn (Hoàng thành Huế) - img 02.jpg](https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_(2024)_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_(Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF)_-_img_02.jpg) | Chainwit. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| `bridge.jpg` | Cầu Trường Tiền & Sông Hương | [File:2024-07 Cầu Trường Tiền - Truong Tien Bridge - Huế - img 09.jpg](https://commons.wikimedia.org/wiki/File:2024-07_C%E1%BA%A7u_Tr%C6%B0%E1%BB%9Dng_Ti%E1%BB%81n_-_Truong_Tien_Bridge_-_Hu%E1%BA%BF_-_img_09.jpg) | Chainwit. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| `garden.jpg` | Lăng Tự Đức (Khiêm Lăng) | [File:Hue - Tomb of Emperor Tu Duc - 002.jpg](https://commons.wikimedia.org/wiki/File:Hue_-_Tomb_of_Emperor_Tu_Duc_-_002.jpg) | Nowic | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `pagoda.jpg` | Chùa Thiên Mụ | [File:Hue Vietnam Thien-Mu-Temple-and-Pagoda-01.jpg](https://commons.wikimedia.org/wiki/File:Hue_Vietnam_Thien-Mu-Temple-and-Pagoda-01.jpg) | CEphoto, Uwe Aranas | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `beach.jpg` | Vịnh Lăng Cô | [File:LăngCô.jpg](https://commons.wikimedia.org/wiki/File:L%C4%83ngC%C3%B4.jpg) | Vincent Guth | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `lagoon.jpg` | Phá Tam Giang | [File:Aerial view of the Tam Giang Lagoon.jpg](https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Tam_Giang_Lagoon.jpg) | Christophe95 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `hills.jpg` | Đèo Hải Vân / Núi rừng Huế | [File:Haivan2.jpg](https://commons.wikimedia.org/wiki/File:Haivan2.jpg) | Viethavvh | [Public Domain](https://commons.wikimedia.org/wiki/Public_domain) |
+| `field.jpg` | Cầu ngói Thanh Toàn | [File:Cầu ngói Thanh Toàn1.jpg](https://commons.wikimedia.org/wiki/File:C%E1%BA%A7u_ng%C3%B3i_Thanh_To%C3%A0n1.jpg) | Lưu Ly | [Public Domain](https://commons.wikimedia.org/wiki/Public_domain) |
+| `town.jpg` | Thành phố Huế nhìn từ trên cao | [File:Thành phố Huế nhìn từ trên cao (2).jpg](https://commons.wikimedia.org/wiki/File:Th%C3%A0nh_ph%E1%BB%91_Hu%E1%BA%BF_nh%C3%ACn_t%E1%BB%AB_tr%C3%AAn_cao_(2).jpg) | Lê Huy Hoàng Hải | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+
+---
+
+## 7. Xử lý nhanh lỗi thường gặp
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|

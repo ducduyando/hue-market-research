@@ -7,6 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.schemas import GeoJSONFeatureModel, GeoJSONResponse, PopulationResponse
 from app.services.spatial_store import normalize_search, store
 
 router = APIRouter(prefix="/api", tags=["GIS Layers"])
@@ -27,13 +28,13 @@ def _paginate(items: list, page: int, page_size: int) -> tuple[list, dict]:
     }
 
 
-@router.get("/province")
+@router.get("/province", response_model=GeoJSONResponse)
 def get_province():
     """Layer 1: Official 2025 Hue City province boundary (EPSG:4326 GeoJSON)."""
     return store.province_geojson
 
 
-@router.get("/wards")
+@router.get("/wards", response_model=GeoJSONResponse)
 def get_wards(
     unit_type: Optional[str] = Query(None, description="Lọc theo loại đơn vị: Phường hoặc Xã"),
     search: Optional[str] = Query(None, description="Tìm kiếm theo tên xã/phường"),
@@ -68,7 +69,7 @@ def get_wards(
     }
 
 
-@router.get("/wards/{ward_code}")
+@router.get("/wards/{ward_code}", response_model=GeoJSONFeatureModel)
 def get_ward_detail(ward_code: str):
     """Retrieve a single 2025 ward/commune feature with full metadata and geometry."""
     feat = store.wards_by_code.get(ward_code)
@@ -77,7 +78,7 @@ def get_ward_detail(ward_code: str):
     return feat
 
 
-@router.get("/roads")
+@router.get("/roads", response_model=GeoJSONResponse)
 def get_roads(
     road_class: Optional[str] = Query(
         None,
@@ -127,7 +128,7 @@ def get_roads(
     }
 
 
-@router.get("/pois")
+@router.get("/pois", response_model=GeoJSONResponse)
 def get_pois(
     ward_code: Optional[str] = Query(None, description="Lọc theo mã xã/phường"),
     category: Optional[str] = Query(None, description="Danh sách mã danh mục POI, cách nhau bằng dấu phẩy"),
@@ -171,7 +172,7 @@ def get_pois(
     }
 
 
-@router.get("/companies")
+@router.get("/companies", response_model=GeoJSONResponse)
 def get_companies(
     ward_code: Optional[str] = Query(None, description="Lọc theo mã xã/phường"),
     industry: Optional[str] = Query(None, description="Danh sách ngành nghề, cách nhau bằng dấu phẩy"),
@@ -215,7 +216,7 @@ def get_companies(
     }
 
 
-@router.get("/population")
+@router.get("/population", response_model=PopulationResponse)
 def get_population(
     sort_by: str = Query("population", pattern="^(population|density|area_km2|name)$"),
     order: str = Query("desc", pattern="^(asc|desc)$"),
